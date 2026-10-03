@@ -91,15 +91,21 @@ confirmed and returns to guest state without deleting saved account data.
 creator profiles, demo posts, and demo Reels. Every profile and post carries
 `is_system_seed: true`; this is provenance metadata only and does not bypass
 rate limits, CAPTCHA, KYC, identity checks, or any other platform safeguards.
-The Home and Reels feeds label seeded creators and their static likes/views as
-simulated demo data. No engagement scheduler changes these counts. Clicking a
-seed creator in the feed opens its profile, where following is a local,
-authenticated demo action and posts open in the standard media viewer.
+The Home and Reels feeds label seeded creators and their likes/views as
+simulated demo data. The Profile tab's Seed Control panel shows aggregate demo
+metrics, controls simulated comments, like/view increments, and mock DM replies,
+and provides a Reset Seed Engagement action. Live increments are off by default;
+when enabled they update local demo counters only. No real users, platform
+engagement, or outbound messages are involved. Clicking a seed creator in the
+feed opens its profile, where following is a local, authenticated demo action
+and posts open in the standard media viewer.
 
 The comments sheet works for posts and Reels. Seed posts and Reels receive
 contextual sample comments from their creator niche; every such entry is marked
-`SIMULATED SEED` and is a local test fixture, not a live account or automated
-engagement service. Comments written by the signed-in local user are stored by
+`SIMULATED SEED` and remains a local test fixture, not a live account or
+automated engagement service. The Seed Control panel can enable/disable these
+fixtures and reset them with any opt-in demo count increments. Comments written
+by the signed-in local user are stored by
 post ID in `vinsta_custom_comments`; comment counts and liked-comment IDs are
 stored in `vinsta_engagement_state`. Both keys are included in the per-account
 local snapshot and persist only in this browser.
@@ -111,6 +117,10 @@ creator conversations; each opens a local mock chat with an explicitly
 simulated welcome and delayed auto-reply. Per-creator message histories and
 unread flags persist in `vinsta_dm_messages`. These mock conversations are not
 delivered to bots or people and are included in the per-account local snapshot.
+Seed Control preferences and custom profiles persist locally in
+`vinsta_seed_admin_config`; the custom profile catalog is also stored in
+`vinsta_seed_catalog`. These settings are browser-local and are not shared with
+the backend or other devices.
 
 To serve Vinsta on port 8002 on Windows, run:
 
@@ -120,6 +130,65 @@ python .\agent.py
 ```
 
 Then open `http://127.0.0.1:8002`.
+
+## Part 7.1: viral content and recommendations
+
+The local For You feed and Reels preview rank posts using a weighted virality,
+topic-preference, and freshness score. Post/Reel shares, observed watch time,
+likes, and comments contribute to a 0–100 virality score; content scoring above
+85 receives a Trending badge. Share choices open a local modal with WhatsApp,
+Twitter, and Copy Link actions. Boosting a user-owned post only simulates
+estimated reach and views; it does not collect payment or promote content on an
+external service. Boost settings, estimated metrics, and virality scores persist
+in `vinsta_boosted_posts`; share totals and the latest copied links persist in
+`vinsta_share_metrics`. All are stored only in this browser.
+
+## Part 7.2: gamified rewards and virtual gifts
+
+The profile wallet starts with 500 V-Coins and grants another 50 once per
+local calendar day. User-owned posts that become Trending above 85% earn one
+50-coin reward per post. Feed posts and Reels offer local virtual gifts (Rose,
+Fire, Super Diamond, and Crown); sending one deducts its price and credits the
+recipient's simulated creator earnings. Gift particles animate over the media
+for two seconds. Wallet balance, transaction history, gift receipts, creator
+earnings, and reward claims persist in `vinsta_wallet_data`. The earnings
+dashboard uses a demo estimate of 1,000 V-Coins per $1; coins have no cash value
+and cannot be withdrawn. No real payment is collected.
+
+## Part 7.3: creator leaderboard and viral challenges
+
+The Home and Explore views show daily viral challenges and a creator leaderboard.
+Joining a challenge records participation for the local day and prepares its
+hashtag in the local post-caption draft; publishing is not enabled. Rankings are
+recalculated from creators' earned gift coins and post/Reel virality points.
+Rank badges appear on the signed-in and seed creator profiles. Creators in the
+Top 10 can claim one +200 V-Coin reward per ISO week, with a local celebration
+popup. Challenge participation, rank placements, and weekly claims persist in
+`vinsta_leaderboard_data`; this demo state is stored only in the current browser.
+
+## Part 7.4: streaks, viral sharing, and trending tags
+
+Signed-in daily visits maintain a consecutive streak and award +25 V-Coins once
+per local calendar day, with the streak shown in the profile. The
+profile's locked Viral Creator badge unlocks after three explicit profile-share
+actions or successfully recorded post shares. Explore shows locally calculated
+trending hashtags and filters its grid when a tag is selected. Bottom-corner
+network activity messages are simulated demo events. Streaks are mirrored in
+`vinsta_daily_streak`; the broader Part 7 snapshot in `vinsta_part7_state` tracks
+badge progress, hashtag interactions, wallet balance, virality metrics, boosts,
+share totals, and leaderboard placements. These features are browser-local;
+the activity events and engagement metrics do not represent a live network.
+
+## Part 8.1: Camera Studio capture
+
+The Camera view requests local camera and microphone permission and provides
+camera switching, microphone mute, six live preview filters, photo capture,
+and up-to-15-second video recording. Photos are captured at up to 1920 pixels
+and can receive a text overlay before publishing. Captures are stored in this
+browser's `vinsta_posts` or `vinsta_reels` localStorage collection and inserted
+at the top of the corresponding feed. Camera access requires localhost or
+HTTPS; no media is uploaded to the server. Browser localStorage limits apply,
+so unusually large recordings must be shortened before saving.
 
 ## Run in the cloud
 
