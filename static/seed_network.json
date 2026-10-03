@@ -1,0 +1,171 @@
+{
+  "version": 1,
+  "description": "Local-only simulated creator content with static demo metrics.",
+  "label": "SIMULATED DEMO ACCOUNTS AND ENGAGEMENT",
+  "profiles": [
+    {
+      "id": "seed-fit-aya",
+      "username": "aya.moves",
+      "display_name": "Aya Moves",
+      "avatar": "🏃",
+      "bio": "Small steps, strong days. Beginner-friendly movement and recovery.",
+      "niche_tags": ["Fitness", "Wellness"],
+      "followers": 1240,
+      "is_system_seed": true
+    },
+    {
+      "id": "seed-game-neo",
+      "username": "neo.arcade",
+      "display_name": "Neo Arcade",
+      "avatar": "🎮",
+      "bio": "Indie games, cozy quests, and honest first impressions.",
+      "niche_tags": ["Gaming", "Indie"],
+      "followers": 3860,
+      "is_system_seed": true
+    },
+    {
+      "id": "seed-style-luna",
+      "username": "luna.stitches",
+      "display_name": "Luna Stitches",
+      "avatar": "🧵",
+      "bio": "Wear what you love. Thrift finds, outfit notes, and slow fashion.",
+      "niche_tags": ["Fashion", "Lifestyle"],
+      "followers": 2180,
+      "is_system_seed": true
+    },
+    {
+      "id": "seed-tech-ravi",
+      "username": "ravi.builds",
+      "display_name": "Ravi Builds",
+      "avatar": "💡",
+      "bio": "Friendly tech explainers, tiny experiments, and maker projects.",
+      "niche_tags": ["Tech", "Makers"],
+      "followers": 5120,
+      "is_system_seed": true
+    }
+  ],
+  "posts": [
+    {
+      "id": "seed-post-aya-run",
+      "username": "aya.moves",
+      "type": "post",
+      "location": "Fitness · Demo seed",
+      "caption": "A ten-minute reset counts. Stretch, breathe, and make today yours. #Fitness #Wellness",
+      "comment_preview": "A little movement goes a long way.",
+      "comments": 12,
+      "demo_likes": 128,
+      "demo_views": 940,
+      "slides": [
+        {"scene": "coast", "label": "A calm morning movement break"}
+      ],
+      "is_system_seed": true
+    },
+    {
+      "id": "seed-reel-aya-mobility",
+      "username": "aya.moves",
+      "type": "reel",
+      "location": "Fitness · Demo seed",
+      "caption": "Desk break mobility in under a minute. #Fitness",
+      "comment_preview": "Saving this for my next break.",
+      "comments": 8,
+      "demo_likes": 342,
+      "demo_views": 2800,
+      "video_src": "/media/user/VN20260624_104607.mp4",
+      "scene": "mountain",
+      "label": "Demo fitness reel · simulated metrics",
+      "is_system_seed": true
+    },
+    {
+      "id": "seed-post-neo-cozy",
+      "username": "neo.arcade",
+      "type": "post",
+      "location": "Gaming · Demo seed",
+      "caption": "A cozy little quest for a rainy evening. What are you playing this week? #Gaming #Indie",
+      "comment_preview": "Adding this to my weekend list.",
+      "comments": 24,
+      "demo_likes": 486,
+      "demo_views": 4100,
+      "slides": [
+        {"scene": "city", "label": "A neon-lit demo game scene"},
+        {"scene": "sky", "label": "A quiet pause between quests"}
+      ],
+      "is_system_seed": true
+    },
+    {
+      "id": "seed-reel-neo-pixel",
+      "username": "neo.arcade",
+      "type": "reel",
+      "location": "Gaming · Demo seed",
+      "caption": "Three tiny details hiding in this level. #Gaming",
+      "comment_preview": "I spotted the little star!",
+      "comments": 19,
+      "demo_likes": 921,
+      "demo_views": 7600,
+      "video_src": "/media/user/VN20260626_114755.mp4",
+      "scene": "night",
+      "label": "Demo gaming reel · simulated metrics",
+      "is_system_seed": true
+    },
+    {
+      "id": "seed-post-luna-thrift",
+      "username": "luna.stitches",
+      "type": "post",
+      "location": "Fashion · Demo seed",
+      "caption": "Found a second life for this vintage jacket. Wear it your way. #Fashion #SlowFashion",
+      "comment_preview": "The color is everything.",
+      "comments": 16,
+      "demo_likes": 264,
+      "demo_views": 2200,
+      "slides": [
+        {"scene": "flower", "label": "A colorful thrifted outfit detail"}
+      ],
+      "is_system_seed": true
+    },
+    {
+      "id": "seed-reel-luna-style",
+      "username": "luna.stitches",
+      "type": "reel",
+      "location": "Fashion · Demo seed",
+      "caption": "One jacket, three ways to wear it. #Fashion",
+      "comment_preview": "The layered look is my favorite.",
+      "comments": 11,
+      "demo_likes": 614,
+      "demo_views": 5300,
+      "video_src": "",
+      "scene": "desert",
+      "label": "Demo outfit reel · simulated metrics",
+      "is_system_seed": true
+    },
+    {
+      "id": "seed-post-ravi-lab",
+      "username": "ravi.builds",
+      "type": "post",
+      "location": "Tech · Demo seed",
+      "caption": "A tiny weekend sensor project, built slowly and documented simply. #Tech #Makers",
+      "comment_preview": "Could you share the parts list?",
+      "comments": 31,
+      "demo_likes": 738,
+      "demo_views": 6900,
+      "slides": [
+        {"scene": "cafe", "label": "A small electronics workbench"},
+        {"scene": "sky", "label": "The finished weekend prototype"}
+      ],
+      "is_system_seed": true
+    },
+    {
+      "id": "seed-reel-ravi-circuit",
+      "username": "ravi.builds",
+      "type": "reel",
+      "location": "Tech · Demo seed",
+      "caption": "A quick look at the little circuit that made it work. #Tech",
+      "comment_preview": "Love seeing the build process.",
+      "comments": 14,
+      "demo_likes": 1104,
+      "demo_views": 9800,
+      "video_src": "",
+      "scene": "city",
+      "label": "Demo maker reel · simulated metrics",
+      "is_system_seed": true
+    }
+  ]
+}

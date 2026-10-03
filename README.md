@@ -29,22 +29,97 @@ The app uses Python's standard library; no pip packages are required.
 
 ## Vinsta reel test video
 
-The first demo Reel uses `static/media/vinsta-test-reel.mp4`. The local server
-streams it from `/media/vinsta-test-reel.mp4` with byte-range support for browser
-playback and seeking. This personal test video is served only when the server is
-bound to localhost; public-interface deployments return 404 for that media route.
-It is also excluded from Git and Docker builds. Replace the `data-video-src` on the
-first `.reel-card` in `static/index.html` to use a different video source.
-The Home feed's sample video slide uses the same local clip and native playback
-controls; audio is enabled when the viewer starts playback.
+The demo uses the JPG, WebP, JPEG, and MP4 files in `C:\vinsta user` for the
+profile grid, camera-roll post, and Reels. The two test MP4s contain AAC audio.
+They are served from a fixed local-media allowlist with byte-range support, and
+only when the server is bound to localhost; public-interface deployments return
+404 for these files. Reels and feed videos retain the viewer's sound preference;
+audible autoplay may be blocked by the browser, but interacting with a Reel
+starts playback with sound. Use the Reel sound button or native feed controls to
+toggle audio. Profile grid images and videos open in a full-screen viewer, and
+videos have an explicit volume toggle; click the profile avatar to choose a
+photo, which is cropped and saved in this browser. The original bundled sample
+remains available at `/media/vinsta-test-reel.mp4` and is excluded from Git and
+Docker builds.
 
 ## Vinsta live preview
 
 The Live tab opens a full-screen interactive preview with chat, audience Q&A,
-guest split-screen tiles, reactions, and demo gifts. It currently uses local
-placeholder tiles and sample audience data; real camera capture, multi-user
-streaming, chat delivery, and payment processing require a streaming/backend
-service and are not enabled by this front-end demo.
+guest split-screen tiles, reactions, and demo gifts. **Start camera & mic**
+requests browser permission and shows a local `getUserMedia` preview; the local
+camera preview is stopped when leaving Live. This does not publish a WebRTC
+stream to other users; multi-user streaming, chat delivery, and payment
+processing require a streaming/backend service.
+
+The top-bar chat and activity buttons open a recent-message panel and an
+activity dialog. Messages are local to this browser. Home stories have timed
+full-screen viewers, Explore searches usernames, captions, locations, and tags,
+and its media tiles open the full-screen preview.
+
+## Vinsta Part 5: creator profile
+
+The Profile tab includes an editable profile, a Settings Dashboard, a Ghost Grid
+Vault for posts and reels hidden from the public profile and Explore grid, and
+Level-Up Badges earned through profile completion, saves, and likes. Opening the
+vault requires the demo PIN `1234` or the clearly labeled simulated biometric
+unlock. Hidden-media IDs persist in `localStorage` under
+`vinsta.ghost-vault.v1`; this is a client-side demo gate, not server-side
+encryption or access control. Restored demo reels persist as profile media in
+`vinsta.restored-profile-media.v1`. Profile details, preferences, saves, and
+likes also persist in this browser only; they are not synced to a server.
+Creator gamification stores XP and daily streak state in
+`vinsta.gamification.v1`: likes award 5 XP once per content item, comments
+award 10 XP, each Reel awards 2 XP once per local calendar day, and selecting
+media in the upload control awards 20 demo XP (publishing remains disabled).
+Levels advance for each 100 XP; creator ranks unlock at Levels 1, 6, 16, and
+31. Streaks count consecutive local calendar days on which the app is opened
+or activity is recorded. Existing profile-completion, save, and like badge
+points are carried into the XP total when the gamification state is first
+created.
+The Settings Dashboard includes privacy and app preferences, theme selection,
+Data Saver Mode, and a local account switcher for up to five profiles.
+Per-account profile, settings, activity, messages, vault, comments, and XP
+state are stored in this browser under `vinsta.accounts.v1`; they are not
+encrypted or synced. Theme and Data Saver preferences are applied locally.
+Clear Local Cache only removes Cache Storage entries with the `vinsta-media-`
+prefix, leaving account data and Ghost Grid Vault entries intact. Logout is
+confirmed and returns to guest state without deleting saved account data.
+
+## Part 6: transparent seed network demo
+
+`static/seed_network.json` provides a small backend-served catalog of simulated
+creator profiles, demo posts, and demo Reels. Every profile and post carries
+`is_system_seed: true`; this is provenance metadata only and does not bypass
+rate limits, CAPTCHA, KYC, identity checks, or any other platform safeguards.
+The Home and Reels feeds label seeded creators and their static likes/views as
+simulated demo data. No engagement scheduler changes these counts. Clicking a
+seed creator in the feed opens its profile, where following is a local,
+authenticated demo action and posts open in the standard media viewer.
+
+The comments sheet works for posts and Reels. Seed posts and Reels receive
+contextual sample comments from their creator niche; every such entry is marked
+`SIMULATED SEED` and is a local test fixture, not a live account or automated
+engagement service. Comments written by the signed-in local user are stored by
+post ID in `vinsta_custom_comments`; comment counts and liked-comment IDs are
+stored in `vinsta_engagement_state`. Both keys are included in the per-account
+local snapshot and persist only in this browser.
+
+Seed creator Follow buttons are available on creator profiles, feed cards, and
+Reels. Follow IDs persist in `vinsta_followed_bots` and update the displayed
+demo follower count locally. The top-bar Direct Messages inbox lists seed
+creator conversations; each opens a local mock chat with an explicitly
+simulated welcome and delayed auto-reply. Per-creator message histories and
+unread flags persist in `vinsta_dm_messages`. These mock conversations are not
+delivered to bots or people and are included in the per-account local snapshot.
+
+To serve Vinsta on port 8002 on Windows, run:
+
+```powershell
+$env:PORT = "8002"
+python .\agent.py
+```
+
+Then open `http://127.0.0.1:8002`.
 
 ## Run in the cloud
 

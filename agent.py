@@ -14,8 +14,18 @@ import urllib.request
 import xml.etree.ElementTree as ET
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+from seed_network import load_seed_network
+
 
 ROOT = Path(__file__).resolve().parent
+USER_MEDIA_DIR = Path(r"C:\vinsta user")
+USER_MEDIA_FILES = {
+    "1782994890985.jpg": "image/jpeg",
+    "IMG_20260622_073632_238.webp": "image/webp",
+    "VN20260624_104607.mp4": "video/mp4",
+    "VN20260626_114755.mp4": "video/mp4",
+    "vortex.jpeg": "image/jpeg",
+}
 MAX_REQUEST_BYTES = 64_000
 MAX_TOOL_ROUNDS = 5
 MAX_SEARCH_RESULTS = 5
@@ -365,57 +375,93 @@ class AadiHandler(BaseHTTPRequestHandler):
             return False
         return hmac.compare_digest(supplied[7:], expected)
 
+    def serve_media(self, media, content_type):
+        if not media.is_file():
+            return self.send_json(404, {"error": "The requested local media file is not available."})
+
+        file_size = media.stat().st_size
+        range_header = self.headers.get("Range")
+        start, end = 0, file_size - 1
+        status = 200
+        if range_header:
+            match = re.fullmatch(r"bytes=(\d*)-(\d*)", range_header.strip())
+            if not match or (not match.group(1) and not match.group(2)):
+                self.send_response(416)
+                self.send_header("Content-Range", f"bytes */{file_size}")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
+            first, last = match.groups()
+            if first:
+                start = int(first)
+                end = int(last) if last else end
+            else:
+                suffix_length = int(last)
+                start = max(0, file_size - suffix_length)
+            if start >= file_size or end < start:
+                self.send_response(416)
+                self.send_header("Content-Range", f"bytes */{file_size}")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
+            end = min(end, file_size - 1)
+            status = 206
+
+        response_length = end - start + 1
+        self.send_response(status)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(response_length))
+        self.send_header("Accept-Ranges", "bytes")
+        if status == 206:
+            self.send_header("Content-Range", f"bytes {start}-{end}/{file_size}")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.end_headers()
+        if self.command == "HEAD":
+            return
+
+        with media.open("rb") as source:
+            source.seek(start)
+            remaining = response_length
+            while remaining:
+                chunk = source.read(min(64 * 1024, remaining))
+                if not chunk:
+                    break
+                try:
+                    self.wfile.write(chunk)
+                except (BrokenPipeError, ConnectionAbortedError, ConnectionResetError):
+                    return
+                remaining -= len(chunk)
+
     def do_GET(self):
+        if urllib.parse.urlsplit(self.path).path == "/api/seed-network":
+            try:
+                return self.send_json(200, load_seed_network())
+            except (OSError, ValueError) as error:
+                print(f"[Aadi] Could not load the seed network catalog: {error}")
+                return self.send_json(500, {"error": "The demo creator catalog is unavailable."})
         if self.path == "/api/health":
             return self.send_json(200, {"ok": True})
-        if urllib.parse.urlsplit(self.path).path == "/media/vinsta-test-reel.mp4":
+        media_path = urllib.parse.unquote(urllib.parse.urlsplit(self.path).path)
+        if media_path == "/media/vinsta-test-reel.mp4":
             host = os.environ.get("AADI_BIND", "127.0.0.1").strip()
             if host not in ("127.0.0.1", "localhost", "::1"):
-                return self.send_json(404, {"error": "This local test video is not served publicly."})
+                self.send_response(404)
+                self.end_headers()
+                return
             media = ROOT / "static" / "media" / "vinsta-test-reel.mp4"
-            if not media.is_file():
-                return self.send_json(404, {"error": "The Vinsta test reel is not available."})
-            file_size = media.stat().st_size
-            range_header = self.headers.get("Range")
-            start, end = 0, file_size - 1
-            status = 200
-            if range_header:
-                match = re.fullmatch(r"bytes=(\d*)-(\d*)", range_header.strip())
-                if not match or (not match.group(1) and not match.group(2)):
-                    self.send_response(416)
-                    self.send_header("Content-Range", f"bytes */{file_size}")
-                    self.send_header("Content-Length", "0")
-                    self.end_headers()
-                    return
-                first, last = match.groups()
-                if first:
-                    start = int(first)
-                    end = int(last) if last else end
-                else:
-                    suffix_length = int(last)
-                    start = max(0, file_size - suffix_length)
-                if start >= file_size or end < start:
-                    self.send_response(416)
-                    self.send_header("Content-Range", f"bytes */{file_size}")
-                    self.send_header("Content-Length", "0")
-                    self.end_headers()
-                    return
-                end = min(end, file_size - 1)
-                status = 206
-            with media.open("rb") as video:
-                video.seek(start)
-                body = video.read(end - start + 1)
-            self.send_response(status)
-            self.send_header("Content-Type", "video/mp4")
-            self.send_header("Content-Length", str(len(body)))
-            self.send_header("Accept-Ranges", "bytes")
-            if status == 206:
-                self.send_header("Content-Range", f"bytes {start}-{end}/{file_size}")
-            self.send_header("Cache-Control", "no-store")
-            self.send_header("X-Content-Type-Options", "nosniff")
-            self.end_headers()
-            self.wfile.write(body)
-            return
+            return self.serve_media(media, "video/mp4")
+        if media_path.startswith("/media/user/"):
+            host = os.environ.get("AADI_BIND", "127.0.0.1").strip()
+            if host not in ("127.0.0.1", "localhost", "::1"):
+                self.send_response(404)
+                self.end_headers()
+                return
+            filename = media_path.removeprefix("/media/user/")
+            content_type = USER_MEDIA_FILES.get(filename)
+            if not content_type:
+                return self.send_json(404, {"error": "The requested user test media is not available."})
+            return self.serve_media(USER_MEDIA_DIR / filename, content_type)
         if self.path != "/":
             return self.send_json(404, {"error": "Not found."})
         page = ROOT / "static" / "index.html"
@@ -426,6 +472,29 @@ class AadiHandler(BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         self.end_headers()
         self.wfile.write(body)
+
+    def do_HEAD(self):
+        media_path = urllib.parse.unquote(urllib.parse.urlsplit(self.path).path)
+        if media_path == "/media/vinsta-test-reel.mp4":
+            host = os.environ.get("AADI_BIND", "127.0.0.1").strip()
+            if host not in ("127.0.0.1", "localhost", "::1"):
+                self.send_response(404)
+                self.end_headers()
+                return
+            return self.serve_media(ROOT / "static" / "media" / "vinsta-test-reel.mp4", "video/mp4")
+        if media_path.startswith("/media/user/"):
+            host = os.environ.get("AADI_BIND", "127.0.0.1").strip()
+            if host not in ("127.0.0.1", "localhost", "::1"):
+                self.send_response(404)
+                self.end_headers()
+                return
+            filename = media_path.removeprefix("/media/user/")
+            content_type = USER_MEDIA_FILES.get(filename)
+            if not content_type:
+                return self.send_json(404, {"error": "The requested user test media is not available."})
+            return self.serve_media(USER_MEDIA_DIR / filename, content_type)
+        self.send_response(404)
+        self.end_headers()
 
     def do_POST(self):
         if self.path != "/api/chat":
