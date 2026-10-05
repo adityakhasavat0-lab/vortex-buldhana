@@ -27,24 +27,33 @@ The starter deliberately cannot run shell commands, change files, or operate acc
 
 The app uses Python's standard library; no pip packages are required.
 
-## Vinsta reel test video
+## Vortex reel test video
 
 The demo uses the JPG, WebP, JPEG, and MP4 files in `C:\vinsta user` for the
 profile grid, camera-roll post, and Reels. The two test MP4s contain AAC audio.
 They are served from a fixed local-media allowlist with byte-range support, and
 only when the server is bound to localhost; public-interface deployments return
-404 for these files. Reels and feed videos retain the viewer's sound preference;
-audible autoplay may be blocked by the browser, but interacting with a Reel
-starts playback with sound. Use the Reel sound button or native feed controls to
-toggle audio. Profile grid images and videos open in a full-screen viewer, and
+404 for these files. Reels and feed videos start muted for autoplay; the
+explicit speaker button toggles audio without starting or pausing playback,
+and feed videos retain their native controls. A muted-video badge points to the
+speaker control. Profile grid images and videos open in a full-screen viewer, and
 videos have an explicit volume toggle; click the profile avatar to choose a
 photo, which is cropped and saved in this browser. The original bundled sample
 remains available at `/media/vinsta-test-reel.mp4` and is excluded from Git and
 Docker builds.
 
-## Vinsta live preview
+## Camera Studio filters and editing
 
-The Live tab opens a full-screen interactive preview with chat, audience Q&A,
+The Camera view includes a live aesthetic filter library, including a canvas
+film-grain overlay. Photo and video captures open an editor with simulated AI
+auto-enhance, brightness/contrast/saturation/warmth controls, aspect-ratio crop,
+text/sticker overlays, and one-tap Feed or Reels publishing. Photo edits are
+rendered into the saved image; video filter and overlay settings are retained
+for local playback. Captures remain in this browser's localStorage.
+
+## Vortex live preview
+
+The Live button beside Notifications in the top header opens a full-screen interactive preview with chat, audience Q&A,
 guest split-screen tiles, reactions, and demo gifts. **Start camera & mic**
 requests browser permission and shows a local `getUserMedia` preview; the local
 camera preview is stopped when leaving Live. This does not publish a WebRTC
@@ -56,19 +65,19 @@ activity dialog. Messages are local to this browser. Home stories have timed
 full-screen viewers, Explore searches usernames, captions, locations, and tags,
 and its media tiles open the full-screen preview.
 
-## Vinsta Part 5: creator profile
+## Vortex Part 5: creator profile
 
 The Profile tab includes an editable profile, a Settings Dashboard, a Ghost Grid
 Vault for posts and reels hidden from the public profile and Explore grid, and
 Level-Up Badges earned through profile completion, saves, and likes. Opening the
 vault requires the demo PIN `1234` or the clearly labeled simulated biometric
 unlock. Hidden-media IDs persist in `localStorage` under
-`vinsta.ghost-vault.v1`; this is a client-side demo gate, not server-side
+`vortex.ghost-vault.v1`; this is a client-side demo gate, not server-side
 encryption or access control. Restored demo reels persist as profile media in
-`vinsta.restored-profile-media.v1`. Profile details, preferences, saves, and
+`vortex.restored-profile-media.v1`. Profile details, preferences, saves, and
 likes also persist in this browser only; they are not synced to a server.
 Creator gamification stores XP and daily streak state in
-`vinsta.gamification.v1`: likes award 5 XP once per content item, comments
+`vortex.gamification.v1`: likes award 5 XP once per content item, comments
 award 10 XP, each Reel awards 2 XP once per local calendar day, and selecting
 media in the upload control awards 20 demo XP (publishing remains disabled).
 Levels advance for each 100 XP; creator ranks unlock at Levels 1, 6, 16, and
@@ -79,9 +88,9 @@ created.
 The Settings Dashboard includes privacy and app preferences, theme selection,
 Data Saver Mode, and a local account switcher for up to five profiles.
 Per-account profile, settings, activity, messages, vault, comments, and XP
-state are stored in this browser under `vinsta.accounts.v1`; they are not
+state are stored in this browser under `vortex.accounts.v1`; they are not
 encrypted or synced. Theme and Data Saver preferences are applied locally.
-Clear Local Cache only removes Cache Storage entries with the `vinsta-media-`
+Clear Local Cache only removes Cache Storage entries with the `vortex-media-`
 prefix, leaving account data and Ghost Grid Vault entries intact. Logout is
 confirmed and returns to guest state without deleting saved account data.
 
@@ -106,23 +115,23 @@ contextual sample comments from their creator niche; every such entry is marked
 automated engagement service. The Seed Control panel can enable/disable these
 fixtures and reset them with any opt-in demo count increments. Comments written
 by the signed-in local user are stored by
-post ID in `vinsta_custom_comments`; comment counts and liked-comment IDs are
-stored in `vinsta_engagement_state`. Both keys are included in the per-account
+post ID in `vortex_custom_comments`; comment counts and liked-comment IDs are
+stored in `vortex_engagement_state`. Both keys are included in the per-account
 local snapshot and persist only in this browser.
 
 Seed creator Follow buttons are available on creator profiles, feed cards, and
-Reels. Follow IDs persist in `vinsta_followed_bots` and update the displayed
+Reels. Follow IDs persist in `vortex_followed_bots` and update the displayed
 demo follower count locally. The top-bar Direct Messages inbox lists seed
 creator conversations; each opens a local mock chat with an explicitly
 simulated welcome and delayed auto-reply. Per-creator message histories and
-unread flags persist in `vinsta_dm_messages`. These mock conversations are not
+unread flags persist in `vortex_dm_messages`. These mock conversations are not
 delivered to bots or people and are included in the per-account local snapshot.
 Seed Control preferences and custom profiles persist locally in
-`vinsta_seed_admin_config`; the custom profile catalog is also stored in
-`vinsta_seed_catalog`. These settings are browser-local and are not shared with
+`vortex_seed_admin_config`; the custom profile catalog is also stored in
+`vortex_seed_catalog`. These settings are browser-local and are not shared with
 the backend or other devices.
 
-To serve Vinsta on port 8002 on Windows, run:
+To serve Vortex on port 8002 on Windows, run:
 
 ```powershell
 $env:PORT = "8002"
@@ -140,8 +149,8 @@ likes, and comments contribute to a 0–100 virality score; content scoring abov
 Twitter, and Copy Link actions. Boosting a user-owned post only simulates
 estimated reach and views; it does not collect payment or promote content on an
 external service. Boost settings, estimated metrics, and virality scores persist
-in `vinsta_boosted_posts`; share totals and the latest copied links persist in
-`vinsta_share_metrics`. All are stored only in this browser.
+in `vortex_boosted_posts`; share totals and the latest copied links persist in
+`vortex_share_metrics`. All are stored only in this browser.
 
 ## Part 7.2: gamified rewards and virtual gifts
 
@@ -151,7 +160,7 @@ local calendar day. User-owned posts that become Trending above 85% earn one
 Fire, Super Diamond, and Crown); sending one deducts its price and credits the
 recipient's simulated creator earnings. Gift particles animate over the media
 for two seconds. Wallet balance, transaction history, gift receipts, creator
-earnings, and reward claims persist in `vinsta_wallet_data`. The earnings
+earnings, and reward claims persist in `vortex_wallet_data`. The earnings
 dashboard uses a demo estimate of 1,000 V-Coins per $1; coins have no cash value
 and cannot be withdrawn. No real payment is collected.
 
@@ -164,7 +173,7 @@ recalculated from creators' earned gift coins and post/Reel virality points.
 Rank badges appear on the signed-in and seed creator profiles. Creators in the
 Top 10 can claim one +200 V-Coin reward per ISO week, with a local celebration
 popup. Challenge participation, rank placements, and weekly claims persist in
-`vinsta_leaderboard_data`; this demo state is stored only in the current browser.
+`vortex_leaderboard_data`; this demo state is stored only in the current browser.
 
 ## Part 7.4: streaks, viral sharing, and trending tags
 
@@ -174,21 +183,88 @@ profile's locked Viral Creator badge unlocks after three explicit profile-share
 actions or successfully recorded post shares. Explore shows locally calculated
 trending hashtags and filters its grid when a tag is selected. Bottom-corner
 network activity messages are simulated demo events. Streaks are mirrored in
-`vinsta_daily_streak`; the broader Part 7 snapshot in `vinsta_part7_state` tracks
+`vortex_daily_streak`; the broader Part 7 snapshot in `vortex_part7_state` tracks
 badge progress, hashtag interactions, wallet balance, virality metrics, boosts,
 share totals, and leaderboard placements. These features are browser-local;
 the activity events and engagement metrics do not represent a live network.
 
+## Part 9.1: earning and store page
+
+The bottom navigation replaces Live with Earning / Store beside Profile; Live
+remains available from the top header. The store offers simulated V-Coin packs,
+a five-second ad reward, 500-coin recharge/UPI redemption, follower boosts,
+account marketplace actions, and movie/anime unlocks with an embedded local
+preview. No payments, cashouts, real followers, account transfers, or external
+streams occur. Store transactions, redemptions, unlocks, and listings persist
+in `vortex_store_data`; the shared V-Coin balance remains synchronized with
+`vortex_wallet_data`. Open `http://127.0.0.1:8002/#earning-store` for local UI
+testing.
+
+## Part 9.2: creator earnings and digital store
+
+The Earning / Store page includes a local creator earnings estimate based on
+the active creator's saved post impressions at $0.05 per 1,000 views, alongside
+the demo rate of 1,000 V-Coins per $1. A cashout simulation requires at least
+$10 (shown as ₹800), validates UPI or bank details, and records only a masked
+destination plus processing/completed status; payment details are not saved
+and no funds are transferred. VIP passes cost 300 V-Coins for 30 days and
+unlock a simulated subscriber badge/private-post preview. Unlocked media opens
+in a full-screen native video player, and episode selections/watch progress are
+saved locally. Subscriptions, cashout state, and watch history are stored in
+`vortex_store_data`. These estimates and actions are demonstrations, not
+monetization, financial advice, or real transactions.
+
+## Part 10.2: interactive Live streaming
+
+The Live view provides a persistent chat drawer with simulated viewer messages,
+live gift buttons (Rose, Fire, Super Diamond, and Crown), a private-stream
+toggle with a 50 V-Coin one-session ticket gate, and host viewer/gift analytics
+with an End Live Stream action. Chat, gift receipts and session state are
+stored in `vortex_live_data`; ticket purchases also debit the shared
+`vortex_wallet_data` balance. Gift and ticket interactions are browser-local
+simulations and do not connect to a broadcast service or transfer real value.
+
+## Part 11: Vortex release readiness
+
+The single-page UI is branded Vortex, with a neon-purple theme, inline SVG
+favicon, responsive overflow clipping, and reduced-motion-aware view
+transitions. Its compact header groups a single Account entry with persistent
+Notifications, Live, V-Coins wallet, and Direct Messages controls. The wallet
+button opens a balance popup with the demo rupee equivalent and shortcuts to
+earning, coin packs, and redemption. Browser-local app state uses the `vortex_` /
+`vortex.` namespaces, including
+`vortex_user_profile`, `vortex_store_data`, `vortex_ai_copilot`,
+`vortex_live_data`, and the shared `vortex_wallet_data`. On first load, legacy
+`vinsta_` / `vinsta.` keys are migrated without replacing already-existing
+Vortex values; account snapshots are migrated as well. Profile Settings
+contains **Reset App Data / Factory Reset**, which asks for confirmation before
+removing app-owned browser data and app media caches. The reset is local to
+this browser and cannot remove data from a server.
+
 ## Part 8.1: Camera Studio capture
 
 The Camera view requests local camera and microphone permission and provides
-camera switching, microphone mute, six live preview filters, photo capture,
+camera switching, microphone mute, 18 live aesthetic filter presets, photo capture,
 and up-to-15-second video recording. Photos are captured at up to 1920 pixels
 and can receive a text overlay before publishing. Captures are stored in this
-browser's `vinsta_posts` or `vinsta_reels` localStorage collection and inserted
+browser's `vortex_posts` or `vortex_reels` localStorage collection and inserted
 at the top of the corresponding feed. Camera access requires localhost or
 HTTPS; no media is uploaded to the server. Browser localStorage limits apply,
 so unusually large recordings must be shortened before saving.
+
+## Part 8.2: Camera Studio and Create composer
+
+The Camera Studio adds AR-style filter presets, audio-track selection, recording
+speed, countdown, beauty, torch, and aspect-ratio controls. After capture, continue
+to the Create composer to add captions, local hashtag suggestions, Reel links,
+polls, prompt questions, people, products, locations, and publishing options.
+Photo and Video open the local gallery picker, as does the Gallery tile; choosing
+supported media opens its preview in the Create composer.
+Save Draft stores the selected media and metadata in this browser; publishing
+adds the post or Reel to its local feed collection. The audio picker changes the
+saved track label only, and recording speed is applied to playback rather than
+changing the camera's capture cadence. Camera access depends on browser permission
+and supported hardware; selecting an existing image or video is an alternative.
 
 ## Run in the cloud
 
