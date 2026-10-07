@@ -1,18 +1,23 @@
 import hmac
 import html
 from html.parser import HTMLParser
+import ipaddress
 import json
+import math
 import os
 from pathlib import Path
 import re
 import socket
+import ssl
 import sqlite3
 from contextlib import contextmanager
+import uuid
 import urllib.error
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from threading import Lock, Thread
 
 from seed_network import load_seed_network
 
@@ -27,6 +32,20 @@ USER_MEDIA_FILES = {
     "vortex.jpeg": "image/jpeg",
 }
 MAX_REQUEST_BYTES = 64_000
+UPLOAD_CHUNK_BYTES = 5 * 1024 * 1024
+UPLOAD_DIR = ROOT / "data" / "uploads"
+UPLOAD_STAGING_DIR = UPLOAD_DIR / ".staging"
+SHARED_VIDEOS_PATH = ROOT / "data" / "shared-videos.json"
+SHARED_VIDEOS_LOCK = Lock()
+MAX_SHARED_VIDEO_RECORDS = 100
+SHARED_AVATAR_PATH = ROOT / "data" / "shared-profile-avatar.json"
+SHARED_AVATAR_LOCK = Lock()
+PWA_ASSETS = {
+    "/manifest.json": ("manifest.json", "application/manifest+json; charset=utf-8", "no-cache"),
+    "/sw.js": ("sw.js", "application/javascript; charset=utf-8", "no-cache"),
+    "/icon-192.svg": ("icon-192.svg", "image/svg+xml", "public, max-age=31536000, immutable"),
+    "/icon-512.svg": ("icon-512.svg", "image/svg+xml", "public, max-age=31536000, immutable"),
+}
 MAX_TOOL_ROUNDS = 5
 MAX_SEARCH_RESULTS = 5
 MAX_NOTES_IN_CONTEXT = 8
@@ -366,6 +385,41 @@ class AadiHandler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def serve_pwa_asset(self, asset_path, head_only=False):
+        filename, content_type, cache_control = PWA_ASSETS[asset_path]
+        try:
+            body = (ROOT / "static" / filename).read_bytes()
+        except OSError as error:
+            print(f"[Aadi] Could not read PWA asset {filename}: {error}")
+            return self.send_json(500, {"error": "A required Vortex app asset is unavailable."})
+        self.send_response(200)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", cache_control)
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.end_headers()
+        if not head_only:
+            self.wfile.write(body)
+
+    def serve_local_ca(self, head_only=False):
+        ca_file = os.environ.get("AADI_TLS_CA_FILE", "").strip()
+        if not ca_file:
+            return self.send_json(404, {"error": "The local HTTPS certificate is not configured."})
+        try:
+            body = Path(ca_file).read_bytes()
+        except OSError as error:
+            print(f"[Aadi] Could not read the local HTTPS CA certificate: {error}")
+            return self.send_json(500, {"error": "The local HTTPS certificate is unavailable."})
+        self.send_response(200)
+        self.send_header("Content-Type", "application/x-x509-ca-cert")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Content-Disposition", 'attachment; filename="vortex-local-ca.crt"')
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.end_headers()
+        if not head_only:
+            self.wfile.write(body)
+
     def authorized(self):
         expected = os.environ.get("AADI_ACCESS_TOKEN", "").strip()
         if not expected:
@@ -374,6 +428,435 @@ class AadiHandler(BaseHTTPRequestHandler):
         if not supplied.startswith("Bearer "):
             return False
         return hmac.compare_digest(supplied[7:], expected)
+
+    def local_uploads_enabled(self):
+        bind = os.environ.get("AADI_BIND", "127.0.0.1").strip()
+        if bind in ("127.0.0.1", "localhost", "::1"):
+            return True
+        if os.environ.get("AADI_LAN_SHARE") != "1":
+            return False
+        try:
+            allowed_network = ipaddress.ip_network(os.environ["AADI_LAN_CIDR"], strict=False)
+            remote_address = ipaddress.ip_address(self.client_address[0])
+        except (KeyError, ValueError):
+            return False
+        return remote_address.is_loopback or remote_address in allowed_network
+
+    def media_authorized(self):
+        bind = os.environ.get("AADI_BIND", "127.0.0.1").strip()
+        if bind in ("127.0.0.1", "localhost", "::1"):
+            return self.authorized()
+        return self.local_uploads_enabled()
+
+    def read_shared_videos(self):
+        if not SHARED_VIDEOS_PATH.is_file():
+            return []
+        try:
+            shared = json.loads(SHARED_VIDEOS_PATH.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as error:
+            print(f"[Aadi] Could not read shared video records: {error}")
+            raise
+        if not isinstance(shared, list):
+            raise ValueError("Shared video records must be a list.")
+        return shared
+
+    def clean_shared_media(self, capture):
+        if not isinstance(capture, dict):
+            raise ValueError("A shared media record must be an object.")
+        capture_match = re.fullmatch(
+            r"capture-(post|reel)-[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}",
+            str(capture.get("id", ""))
+        )
+        restored_match = re.fullmatch(r"restored-[A-Za-z0-9._-]{1,100}", str(capture.get("id", "")))
+        media_type = capture.get("type")
+        if (not capture_match and not restored_match) or media_type not in ("photo", "video"):
+            raise ValueError("Only valid published photo and video records can be shared.")
+        destination = capture_match.group(1) if capture_match else capture.get("destination")
+        if destination not in ("post", "reel"):
+            raise ValueError("The shared media destination is invalid.")
+        if capture.get("destination", destination) != destination:
+            raise ValueError("The shared media destination is invalid.")
+        if restored_match and destination != "reel":
+            raise ValueError("Restored media records can only be shared as Reels.")
+        if destination == "reel" and media_type != "video":
+            raise ValueError("Reels can only contain published videos.")
+        source = capture.get("src")
+        extensions = {
+            "video": ("mp4", "webm", "mov"),
+            "photo": ("jpg", "png", "webp")
+        }
+        extension_pattern = "|".join(extensions[media_type])
+        media_match = re.fullmatch(
+            rf"/media/uploads/([a-f0-9]{{32}})\.({extension_pattern})",
+            str(source or "")
+        )
+        if not media_match:
+            raise ValueError("Shared media must reference completed server uploads.")
+        upload_id, extension = media_match.groups()
+        uploaded = self.media_upload_metadata(upload_id)
+        if not uploaded or uploaded.get("extension") != extension:
+            raise ValueError("The uploaded media for this post is not available on this server.")
+        caption = capture.get("caption", "")
+        if not isinstance(caption, str):
+            raise ValueError("The shared video caption is invalid.")
+        edits = capture.get("edits")
+        clean_edits = {}
+        if isinstance(edits, dict):
+            for key in ("brightness", "contrast", "saturation", "warmth", "beauty"):
+                value = edits.get(key, 0)
+                if (isinstance(value, (int, float)) and not isinstance(value, bool)
+                        and math.isfinite(value)):
+                    lower, upper = (0, 100) if key == "beauty" else (-50, 50)
+                    clean_edits[key] = max(lower, min(upper, value))
+            clean_edits["softFocus"] = edits.get("softFocus") is True
+        allowed_filters = {
+            "normal", "indie-kid", "wild-freckles", "smooth-glow", "vintage-film",
+            "cyberpunk", "vintage", "bw", "warm", "sunset-glow", "anime-comic",
+            "pastel", "hdr-vivid", "golden-hour", "retro-grain", "teal-orange",
+            "midnight", "cinema-noir", "neon"
+        }
+        audio_track = capture.get("audioTrack")
+        clean_audio_track = None
+        if isinstance(audio_track, dict) and isinstance(audio_track.get("title"), str):
+            clean_audio_track = {
+                "id": str(audio_track.get("id", "custom"))[:80],
+                "title": audio_track["title"][:80],
+                "artist": str(audio_track.get("artist", ""))[:80],
+                "mood": str(audio_track.get("mood", ""))[:80]
+            }
+        created_at = capture.get("createdAt")
+        if (isinstance(created_at, bool) or not isinstance(created_at, (int, float))
+                or abs(created_at) > 9_000_000_000_000_000 or not math.isfinite(created_at)):
+            created_at = 0
+        speed = capture.get("speed", 1)
+        if isinstance(speed, bool) or speed not in (0.5, 1, 2, 3):
+            speed = 1
+        cleaned_capture = {
+            "id": capture["id"],
+            "destination": destination,
+            "type": media_type,
+            "src": source,
+            "caption": caption[:500],
+            "textOverlay": capture.get("textOverlay", "")[:80] if isinstance(capture.get("textOverlay", ""), str) else "",
+            "stickerOverlay": capture.get("stickerOverlay", "")[:8] if capture.get("stickerOverlay", "") in ("✨", "💖", "🌈", "🔥", "🌸", "⭐") else "",
+            "filter": capture.get("filter") if isinstance(capture.get("filter"), str) and capture["filter"] in allowed_filters else "normal",
+            "edits": clean_edits,
+            "aspectRatio": capture.get("aspectRatio") if capture.get("aspectRatio") in ("square", "story", "portrait") else "portrait",
+            "speed": speed,
+            "audioTrack": clean_audio_track,
+            "metadata": {},
+            "createdAt": created_at
+        }
+        if media_type == "photo":
+            cleaned_capture.pop("speed")
+            cleaned_capture.pop("audioTrack")
+        return cleaned_capture
+
+    def share_media(self):
+        if not self.media_authorized() or not self.local_uploads_enabled():
+            return self.send_json(403, {"error": "Media sharing is available only to devices on the enabled private Wi-Fi network."})
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            if length < 1 or length > MAX_REQUEST_BYTES:
+                raise ValueError("Shared media metadata is invalid.")
+            request = json.loads(self.rfile.read(length))
+            capture = self.clean_shared_media(request.get("capture") if isinstance(request, dict) else None)
+            with SHARED_VIDEOS_LOCK:
+                shared_videos = self.read_shared_videos()
+                shared_videos = [item for item in shared_videos if item.get("id") != capture["id"]]
+                shared_videos.append(capture)
+                shared_videos = shared_videos[-MAX_SHARED_VIDEO_RECORDS:]
+                SHARED_VIDEOS_PATH.parent.mkdir(parents=True, exist_ok=True)
+                temporary_path = SHARED_VIDEOS_PATH.with_name(f"{SHARED_VIDEOS_PATH.name}.tmp")
+                temporary_path.write_text(json.dumps(shared_videos, ensure_ascii=False), encoding="utf-8")
+                temporary_path.replace(SHARED_VIDEOS_PATH)
+            return self.send_json(201, {"saved": True, "id": capture["id"]})
+        except (json.JSONDecodeError, UnicodeDecodeError) as error:
+            return self.send_json(400, {"error": f"Invalid shared video JSON: {error}"})
+        except ValueError as error:
+            return self.send_json(400, {"error": str(error)})
+        except OSError as error:
+            print(f"[Aadi] Could not save shared video: {error}")
+            return self.send_json(500, {"error": "Could not save the media post on this server."})
+
+    def get_shared_profile_avatar(self):
+        if not self.local_uploads_enabled():
+            return self.send_json(403, {"error": "Profile media is available only on the enabled private Wi-Fi network."})
+        try:
+            with SHARED_AVATAR_LOCK:
+                if not SHARED_AVATAR_PATH.is_file():
+                    return self.send_json(200, {"src": ""})
+                avatar = json.loads(SHARED_AVATAR_PATH.read_text(encoding="utf-8"))
+            return self.send_json(200, avatar)
+        except (OSError, json.JSONDecodeError) as error:
+            print(f"[Aadi] Could not read the shared profile photo: {error}")
+            return self.send_json(500, {"error": "Could not load the shared profile photo."})
+
+    def save_shared_profile_avatar(self):
+        if not self.media_authorized() or not self.local_uploads_enabled():
+            return self.send_json(403, {"error": "Profile media is available only on the enabled private Wi-Fi network."})
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            if length < 1 or length > MAX_REQUEST_BYTES:
+                raise ValueError("Profile photo metadata is invalid.")
+            request = json.loads(self.rfile.read(length))
+            source = request.get("src") if isinstance(request, dict) else None
+            match = re.fullmatch(r"/media/uploads/([a-f0-9]{32})\.(jpg|png|webp)", str(source or ""))
+            if not match:
+                raise ValueError("The profile photo must be an uploaded JPEG, PNG, or WebP.")
+            upload_id, extension = match.groups()
+            metadata = self.media_upload_metadata(upload_id)
+            if not metadata or metadata.get("extension") != extension:
+                raise ValueError("The uploaded profile photo is not available on this server.")
+            with SHARED_AVATAR_LOCK:
+                SHARED_AVATAR_PATH.parent.mkdir(parents=True, exist_ok=True)
+                temporary_path = SHARED_AVATAR_PATH.with_name(f"{SHARED_AVATAR_PATH.name}.tmp")
+                temporary_path.write_text(json.dumps({"src": source}), encoding="utf-8")
+                temporary_path.replace(SHARED_AVATAR_PATH)
+            return self.send_json(200, {"saved": True, "src": source})
+        except (json.JSONDecodeError, UnicodeDecodeError) as error:
+            return self.send_json(400, {"error": f"Invalid profile photo JSON: {error}"})
+        except ValueError as error:
+            return self.send_json(400, {"error": str(error)})
+        except OSError as error:
+            print(f"[Aadi] Could not save the shared profile photo: {error}")
+            return self.send_json(500, {"error": "Could not save the shared profile photo."})
+
+    def upload_manifest_path(self, upload_id):
+        return UPLOAD_STAGING_DIR / f"{upload_id}.json"
+
+    def read_upload_manifest(self, upload_id):
+        path = self.upload_manifest_path(upload_id)
+        if not path.is_file():
+            return None
+        try:
+            manifest = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as error:
+            print(f"[Aadi] Could not read upload manifest {upload_id}: {error}")
+            return None
+        return manifest if isinstance(manifest, dict) else None
+
+    def media_upload_metadata(self, upload_id):
+        path = UPLOAD_DIR / f"{upload_id}.json"
+        if not path.is_file():
+            return None
+        try:
+            metadata = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as error:
+            print(f"[Aadi] Could not read uploaded media metadata {upload_id}: {error}")
+            return None
+        return metadata if isinstance(metadata, dict) else None
+
+    def get_upload_status(self, upload_id):
+        if not self.local_uploads_enabled():
+            return self.send_json(403, {"error": "Local media uploads are disabled when the server is exposed publicly."})
+        if not self.media_authorized():
+            return self.send_json(401, {"error": "Upload authorization is required."})
+        completed = self.media_upload_metadata(upload_id)
+        if completed:
+            return self.send_json(200, {
+                "uploadId": upload_id,
+                "complete": True,
+                "size": completed["size"],
+                "fileName": completed["fileName"],
+                "mediaUrl": f"/media/uploads/{upload_id}.{completed['extension']}"
+            })
+        manifest = self.read_upload_manifest(upload_id)
+        if not manifest or not isinstance(manifest.get("chunkCount"), int):
+            return self.send_json(404, {"error": "Upload session not found."})
+        received = [
+            index for index in range(manifest["chunkCount"])
+            if (UPLOAD_STAGING_DIR / f"{upload_id}.{index:08d}.part").is_file()
+        ]
+        return self.send_json(200, {
+            "uploadId": upload_id,
+            "complete": False,
+            "size": manifest["size"],
+            "fileName": manifest["fileName"],
+            "chunkSize": UPLOAD_CHUNK_BYTES,
+            "chunkCount": manifest["chunkCount"],
+            "receivedChunks": received
+        })
+
+    def initialize_upload(self):
+        if not self.local_uploads_enabled():
+            return self.send_json(403, {"error": "Local media uploads are disabled when the server is exposed publicly."})
+        if not self.media_authorized():
+            return self.send_json(401, {"error": "Upload authorization is required."})
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            if length < 1 or length > MAX_REQUEST_BYTES:
+                raise ValueError("Upload metadata is invalid.")
+            request = json.loads(self.rfile.read(length))
+            if not isinstance(request, dict):
+                raise ValueError("Upload metadata must be an object.")
+            raw_file_name = str(request.get("fileName", ""))
+            file_name = re.split(r"[\\/]", raw_file_name)[-1][:160]
+            content_type = str(request.get("contentType", "")).lower()
+            extensions = {
+                "video/mp4": "mp4",
+                "video/webm": "webm",
+                "video/quicktime": "mov",
+                "image/jpeg": "jpg",
+                "image/png": "png",
+                "image/webp": "webp"
+            }
+            if not file_name or content_type not in extensions:
+                raise ValueError("Choose a JPEG, PNG, WebP, MP4, WebM, or MOV media file.")
+            size = request.get("size")
+            if isinstance(size, bool) or not isinstance(size, int) or size < 1:
+                raise ValueError("The selected media has an invalid file size.")
+            upload_id = uuid.uuid4().hex
+            chunk_count = (size + UPLOAD_CHUNK_BYTES - 1) // UPLOAD_CHUNK_BYTES
+            manifest = {
+                "fileName": file_name,
+                "contentType": content_type,
+                "extension": extensions[content_type],
+                "size": size,
+                "chunkCount": chunk_count
+            }
+            UPLOAD_STAGING_DIR.mkdir(parents=True, exist_ok=True)
+            self.upload_manifest_path(upload_id).write_text(
+                json.dumps(manifest), encoding="utf-8"
+            )
+            return self.send_json(201, {
+                "uploadId": upload_id,
+                "chunkSize": UPLOAD_CHUNK_BYTES,
+                "chunkCount": chunk_count
+            })
+        except (json.JSONDecodeError, UnicodeDecodeError) as error:
+            return self.send_json(400, {"error": f"Invalid upload metadata: {error}"})
+        except ValueError as error:
+            return self.send_json(400, {"error": str(error)})
+        except OSError as error:
+            print(f"[Aadi] Could not initialize media upload: {error}")
+            return self.send_json(500, {"error": "Could not create an upload session on this device."})
+
+    def receive_upload_chunk(self, upload_id, chunk_index):
+        if not self.local_uploads_enabled():
+            return self.send_json(403, {"error": "Local media uploads are disabled when the server is exposed publicly."})
+        if not self.media_authorized():
+            return self.send_json(401, {"error": "Upload authorization is required."})
+        manifest = self.read_upload_manifest(upload_id)
+        if not manifest:
+            return self.send_json(404, {"error": "Upload session not found."})
+        if chunk_index < 0 or chunk_index >= manifest["chunkCount"]:
+            return self.send_json(400, {"error": "Upload chunk index is out of range."})
+        expected_size = min(
+            UPLOAD_CHUNK_BYTES,
+            manifest["size"] - chunk_index * UPLOAD_CHUNK_BYTES
+        )
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            if length != expected_size:
+                return self.send_json(400, {"error": "Upload chunk size does not match the expected range."})
+            expected_range = (
+                f"bytes {chunk_index * UPLOAD_CHUNK_BYTES}-"
+                f"{chunk_index * UPLOAD_CHUNK_BYTES + expected_size - 1}/"
+                f"{manifest['size']}"
+            )
+            if self.headers.get("Content-Range") != expected_range:
+                return self.send_json(400, {"error": "Upload chunk range is invalid."})
+            chunk = self.rfile.read(length)
+            if len(chunk) != length:
+                return self.send_json(400, {"error": "Upload chunk was incomplete. Retry this chunk."})
+            temporary = UPLOAD_STAGING_DIR / f"{upload_id}.{chunk_index:08d}.part.tmp"
+            target = UPLOAD_STAGING_DIR / f"{upload_id}.{chunk_index:08d}.part"
+            temporary.write_bytes(chunk)
+            temporary.replace(target)
+            return self.send_json(200, {"received": chunk_index})
+        except (OSError, ValueError) as error:
+            print(f"[Aadi] Could not store upload chunk {upload_id}/{chunk_index}: {error}")
+            return self.send_json(500, {"error": "Could not store this upload chunk. Retry it."})
+
+    def complete_upload(self, upload_id):
+        if not self.local_uploads_enabled():
+            return self.send_json(403, {"error": "Local media uploads are disabled when the server is exposed publicly."})
+        if not self.media_authorized():
+            return self.send_json(401, {"error": "Upload authorization is required."})
+        existing = self.media_upload_metadata(upload_id)
+        if existing:
+            return self.send_json(200, {
+                "uploadId": upload_id,
+                "mediaUrl": f"/media/uploads/{upload_id}.{existing['extension']}",
+                "size": existing["size"]
+            })
+        manifest = self.read_upload_manifest(upload_id)
+        if not manifest:
+            return self.send_json(404, {"error": "Upload session not found."})
+        chunks = [
+            UPLOAD_STAGING_DIR / f"{upload_id}.{index:08d}.part"
+            for index in range(manifest["chunkCount"])
+        ]
+        if any(not chunk.is_file() or chunk.stat().st_size != min(
+            UPLOAD_CHUNK_BYTES, manifest["size"] - index * UPLOAD_CHUNK_BYTES
+        ) for index, chunk in enumerate(chunks)):
+            return self.send_json(409, {"error": "Some upload chunks are missing. Resume the upload before finishing."})
+        UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+        media_name = f"{upload_id}.{manifest['extension']}"
+        media_path = UPLOAD_DIR / media_name
+        temporary = UPLOAD_DIR / f".{upload_id}.assembling"
+        metadata_path = UPLOAD_DIR / f"{upload_id}.json"
+        metadata = {
+            "fileName": manifest["fileName"],
+            "contentType": manifest["contentType"],
+            "extension": manifest["extension"],
+            "size": manifest["size"]
+        }
+        try:
+            with temporary.open("wb") as destination:
+                for chunk_path in chunks:
+                    with chunk_path.open("rb") as source:
+                        while data := source.read(1024 * 1024):
+                            destination.write(data)
+            temporary.replace(media_path)
+            metadata_temporary = UPLOAD_DIR / f".{upload_id}.json.tmp"
+            metadata_temporary.write_text(json.dumps(metadata), encoding="utf-8")
+            metadata_temporary.replace(metadata_path)
+            for chunk_path in chunks:
+                chunk_path.unlink()
+            self.upload_manifest_path(upload_id).unlink()
+        except OSError as error:
+            print(f"[Aadi] Could not complete media upload {upload_id}: {error}")
+            try:
+                temporary.unlink(missing_ok=True)
+            except OSError as cleanup_error:
+                print(f"[Aadi] Could not clean temporary upload {upload_id}: {cleanup_error}")
+            return self.send_json(500, {"error": "Could not finish assembling the uploaded media."})
+        return self.send_json(201, {
+            "uploadId": upload_id,
+            "mediaUrl": f"/media/uploads/{media_name}",
+            "size": manifest["size"]
+        })
+
+    def cancel_upload(self, upload_id):
+        if not self.local_uploads_enabled():
+            return self.send_json(403, {"error": "Local media uploads are disabled when the server is exposed publicly."})
+        if not self.media_authorized():
+            return self.send_json(401, {"error": "Upload authorization is required."})
+        if self.media_upload_metadata(upload_id):
+            return self.send_json(409, {"error": "A completed media upload cannot be cancelled."})
+        manifest_path = self.upload_manifest_path(upload_id)
+        if not manifest_path.is_file():
+            return self.send_json(404, {"error": "Upload session not found."})
+        try:
+            manifest_path.unlink()
+            for chunk_path in UPLOAD_STAGING_DIR.glob(f"{upload_id}.*.part*"):
+                chunk_path.unlink()
+        except OSError as error:
+            print(f"[Aadi] Could not cancel media upload {upload_id}: {error}")
+            return self.send_json(500, {"error": "Could not cancel this upload session."})
+        return self.send_json(200, {"cancelled": True})
+
+    def serve_uploaded_media(self, filename):
+        match = re.fullmatch(r"([a-f0-9]{32})\.(mp4|webm|mov|jpg|png|webp)", filename)
+        if not match:
+            return self.send_json(404, {"error": "Uploaded media not found."})
+        upload_id, extension = match.groups()
+        metadata = self.media_upload_metadata(upload_id)
+        if not metadata or metadata.get("extension") != extension:
+            return self.send_json(404, {"error": "Uploaded media not found."})
+        return self.serve_media(UPLOAD_DIR / filename, metadata["contentType"])
 
     def serve_media(self, media, content_type):
         if not media.is_file():
@@ -414,7 +897,7 @@ class AadiHandler(BaseHTTPRequestHandler):
         self.send_header("Accept-Ranges", "bytes")
         if status == 206:
             self.send_header("Content-Range", f"bytes {start}-{end}/{file_size}")
-        self.send_header("Cache-Control", "no-store")
+        self.send_header("Cache-Control", "private, max-age=3600")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.end_headers()
         if self.command == "HEAD":
@@ -434,15 +917,42 @@ class AadiHandler(BaseHTTPRequestHandler):
                 remaining -= len(chunk)
 
     def do_GET(self):
-        if urllib.parse.urlsplit(self.path).path == "/api/seed-network":
+        request_path = urllib.parse.urlsplit(self.path).path
+        if request_path in ("/api/shared-media", "/api/shared-videos"):
+            if not self.local_uploads_enabled():
+                return self.send_json(403, {"error": "Shared media is available only on the enabled private Wi-Fi network."})
+            try:
+                with SHARED_VIDEOS_LOCK:
+                    records = self.read_shared_videos()
+                    response_key = "media" if request_path == "/api/shared-media" else "videos"
+                    return self.send_json(200, {response_key: records})
+            except (OSError, ValueError) as error:
+                print(f"[Aadi] Could not load shared videos: {error}")
+                return self.send_json(500, {"error": "Could not load shared videos from this server."})
+        if request_path == "/api/profile-avatar":
+            return self.get_shared_profile_avatar()
+        if request_path == "/api/seed-network":
             try:
                 return self.send_json(200, load_seed_network())
             except (OSError, ValueError) as error:
                 print(f"[Aadi] Could not load the seed network catalog: {error}")
                 return self.send_json(500, {"error": "The demo creator catalog is unavailable."})
-        if self.path == "/api/health":
+        upload_status = re.fullmatch(r"/api/uploads/([a-f0-9]{32})", request_path)
+        if upload_status:
+            return self.get_upload_status(upload_status.group(1))
+        if request_path == "/api/health":
             return self.send_json(200, {"ok": True})
+        if request_path == "/.well-known/vortex-local-ca.crt":
+            return self.serve_local_ca()
+        if request_path in PWA_ASSETS:
+            return self.serve_pwa_asset(request_path)
         media_path = urllib.parse.unquote(urllib.parse.urlsplit(self.path).path)
+        if media_path.startswith("/media/uploads/"):
+            if not self.media_authorized():
+                self.send_response(404)
+                self.end_headers()
+                return
+            return self.serve_uploaded_media(media_path.removeprefix("/media/uploads/"))
         if media_path == "/media/vinsta-test-reel.mp4":
             host = os.environ.get("AADI_BIND", "127.0.0.1").strip()
             if host not in ("127.0.0.1", "localhost", "::1"):
@@ -475,6 +985,16 @@ class AadiHandler(BaseHTTPRequestHandler):
 
     def do_HEAD(self):
         media_path = urllib.parse.unquote(urllib.parse.urlsplit(self.path).path)
+        if media_path == "/.well-known/vortex-local-ca.crt":
+            return self.serve_local_ca(head_only=True)
+        if media_path in PWA_ASSETS:
+            return self.serve_pwa_asset(media_path, head_only=True)
+        if media_path.startswith("/media/uploads/"):
+            if not self.media_authorized():
+                self.send_response(404)
+                self.end_headers()
+                return
+            return self.serve_uploaded_media(media_path.removeprefix("/media/uploads/"))
         if media_path == "/media/vinsta-test-reel.mp4":
             host = os.environ.get("AADI_BIND", "127.0.0.1").strip()
             if host not in ("127.0.0.1", "localhost", "::1"):
@@ -497,7 +1017,17 @@ class AadiHandler(BaseHTTPRequestHandler):
         self.end_headers()
 
     def do_POST(self):
-        if self.path != "/api/chat":
+        request_path = urllib.parse.urlsplit(self.path).path
+        if request_path in ("/api/shared-media", "/api/shared-videos"):
+            return self.share_media()
+        if request_path == "/api/profile-avatar":
+            return self.save_shared_profile_avatar()
+        if request_path == "/api/uploads/init":
+            return self.initialize_upload()
+        upload_complete = re.fullmatch(r"/api/uploads/([a-f0-9]{32})/complete", request_path)
+        if upload_complete:
+            return self.complete_upload(upload_complete.group(1))
+        if request_path != "/api/chat":
             return self.send_json(404, {"error": "Not found."})
         if not self.authorized():
             return self.send_json(401, {"error": "Enter the access token configured by the owner."})
@@ -516,11 +1046,32 @@ class AadiHandler(BaseHTTPRequestHandler):
         except AgentError as error:
             self.send_json(502, {"error": str(error)})
 
+    def do_PUT(self):
+        request_path = urllib.parse.urlsplit(self.path).path
+        upload_chunk = re.fullmatch(r"/api/uploads/([a-f0-9]{32})/([0-9]{1,8})", request_path)
+        if not upload_chunk:
+            return self.send_json(404, {"error": "Not found."})
+        return self.receive_upload_chunk(upload_chunk.group(1), int(upload_chunk.group(2)))
+
+    def do_DELETE(self):
+        request_path = urllib.parse.urlsplit(self.path).path
+        upload_id = re.fullmatch(r"/api/uploads/([a-f0-9]{32})", request_path)
+        if not upload_id:
+            return self.send_json(404, {"error": "Not found."})
+        return self.cancel_upload(upload_id.group(1))
+
 
 def main():
     host = os.environ.get("AADI_BIND", "127.0.0.1").strip()
-    port = int(os.environ.get("PORT", os.environ.get("AADI_PORT", "8000")))
+    port = int(os.environ.get("PORT", os.environ.get("AADI_PORT", "8002")))
     access_token = os.environ.get("AADI_ACCESS_TOKEN", "").strip()
+    tls_port = int(os.environ.get("AADI_HTTPS_PORT", "0"))
+    tls_cert_file = os.environ.get("AADI_TLS_CERT_FILE", "").strip()
+    tls_key_file = os.environ.get("AADI_TLS_KEY_FILE", "").strip()
+    if bool(tls_port) != bool(tls_cert_file and tls_key_file):
+        raise SystemExit(
+            "Configure AADI_HTTPS_PORT together with both AADI_TLS_CERT_FILE and AADI_TLS_KEY_FILE."
+        )
     if host not in ("127.0.0.1", "localhost", "::1") and not access_token:
         raise SystemExit(
             "Refusing to listen on a public interface without AADI_ACCESS_TOKEN."
@@ -532,14 +1083,26 @@ def main():
     initialize_database()
     server = ThreadingHTTPServer((host, port), AadiHandler)
     print(f"Aadi is ready at http://{host}:{port}")
+    if tls_port:
+        tls_server = ThreadingHTTPServer((host, tls_port), AadiHandler)
+        tls_context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        tls_context.load_cert_chain(tls_cert_file, tls_key_file)
+        tls_server.socket = tls_context.wrap_socket(tls_server.socket, server_side=True)
+        Thread(target=tls_server.serve_forever, daemon=True).start()
+        print(f"Vortex HTTPS is ready at https://{host}:{tls_port}")
+    else:
+        tls_server = None
     if host not in ("127.0.0.1", "localhost", "::1"):
-        print("Public-interface mode enabled; TLS must be provided by your host.")
+        print("Private-network bind enabled; allow access only from trusted local devices.")
     try:
         server.serve_forever()
     except KeyboardInterrupt:
         print("\nStopping Aadi.")
     finally:
         server.server_close()
+        if tls_server:
+            tls_server.shutdown()
+            tls_server.server_close()
 
 
 if __name__ == "__main__":

@@ -22,7 +22,7 @@ The starter deliberately cannot run shell commands, change files, or operate acc
    ```powershell
    python .\agent.py
    ```
-3. Open `http://127.0.0.1:8000` in Chrome. The microphone feature needs browser
+3. Open `http://127.0.0.1:8002` in Chrome. The microphone feature needs browser
    speech-recognition support; typed chat still works without it.
 
 The app uses Python's standard library; no pip packages are required.
@@ -38,7 +38,8 @@ explicit speaker button toggles audio without starting or pausing playback,
 and feed videos retain their native controls. A muted-video badge points to the
 speaker control. Profile grid images and videos open in a full-screen viewer, and
 videos have an explicit volume toggle; click the profile avatar to choose a
-photo, which is cropped and saved in this browser. The original bundled sample
+photo, which is cropped and saved in this browser before it syncs to the local
+Vortex server. The original bundled sample
 remains available at `/media/vinsta-test-reel.mp4` and is excluded from Git and
 Docker builds.
 
@@ -49,7 +50,19 @@ film-grain overlay. Photo and video captures open an editor with simulated AI
 auto-enhance, brightness/contrast/saturation/warmth controls, aspect-ratio crop,
 text/sticker overlays, and one-tap Feed or Reels publishing. Photo edits are
 rendered into the saved image; video filter and overlay settings are retained
-for local playback. Captures remain in this browser's localStorage.
+for local playback. Profile avatars and published Feed/Reel photos and videos
+upload to the local Aadi server in resumable 5 MiB chunks and are shared between
+browsers on the enabled private Wi-Fi network. Uploaded media is stored under
+the ignored `data/uploads/` directory and shared records in
+`data/shared-videos.json`; video files are served with byte-range support for
+progressive playback. Captions, account details, and other profile settings
+remain local to each browser. LAN media access is off by default; enabling it requires
+`AADI_LAN_SHARE=1` and an explicit `AADI_LAN_CIDR` matching the trusted local
+subnet. Keep the matching Windows Firewall rules restricted to the Private
+profile and LocalSubnet. This remains local-device storage, not a public
+social-media upload service. Pausing and resuming is available while the
+selected file remains open in the Create page; selecting the same file again
+in the same browser tab can resume an interrupted session.
 
 ## Vortex live preview
 
@@ -139,6 +152,54 @@ python .\agent.py
 ```
 
 Then open `http://127.0.0.1:8002`.
+
+## Install Vortex as a Progressive Web App
+
+Vortex includes a web app manifest, install banner, and offline-cached app shell.
+On a supported browser, use the mobile install banner or the browser's Install
+option. The home-screen app opens in standalone display mode. The cached shell
+allows the page to open offline; uploads, remote data, and other server features
+still require a network connection.
+
+For phone access on a trusted private Wi-Fi network, opt in to a LAN bind, set
+up a trusted local CA/server certificate, and provide a fresh random access
+token (at least 32 characters) in the same PowerShell session:
+
+```powershell
+$env:PORT = "8002"
+$env:AADI_HTTPS_PORT = "8443"
+$env:AADI_BIND = "0.0.0.0"
+$env:AADI_LAN_SHARE = "1"
+$env:AADI_LAN_CIDR = "10.13.151.0/24"
+$env:AADI_TLS_CERT_FILE = "$env:LOCALAPPDATA\Vortex\certs\server.pem"
+$env:AADI_TLS_KEY_FILE = "$env:LOCALAPPDATA\Vortex\certs\server-key.pem"
+$env:AADI_TLS_CA_FILE = "$env:LOCALAPPDATA\Vortex\certs\vortex-local-ca.crt"
+$bytes = New-Object byte[] 32
+$rng = [Security.Cryptography.RandomNumberGenerator]::Create()
+$rng.GetBytes($bytes)
+$env:AADI_ACCESS_TOKEN = [Convert]::ToBase64String($bytes)
+$rng.Dispose()
+python .\agent.py
+```
+
+Open `http://<laptop-ip>:8002/.well-known/vortex-local-ca.crt` on the phone,
+download the public CA certificate, and install it on Android as a CA
+certificate. Android labels vary by version (typically Settings → Security →
+More security settings → Encryption & credentials → Install a certificate →
+CA certificate). Android will warn that a user CA can inspect secure traffic;
+install this only for your own local development CA, and remove it after
+testing. Then open `https://<laptop-ip>:8443` in Chrome and use its menu to
+install Vortex.
+
+The HTTP and HTTPS ports are allowed only on the private network in Windows
+Firewall. The strong token is required by the server's non-loopback bind guard;
+do not use this mode on an untrusted or public network. Uploaded media,
+profile photos, and shared photo/video posts are available to the configured private subnet only when
+LAN sharing is explicitly enabled. Bundled test media remain disabled on
+non-loopback binds. Browsers require a secure HTTPS origin for service workers
+and install prompts on phones; plain HTTP by laptop IP can show the site but
+cannot provide full PWA installation/offline behavior. Use a trusted HTTPS
+reverse proxy or certificate for phone installation.
 
 ## Part 7.1: viral content and recommendations
 
@@ -245,12 +306,13 @@ this browser and cannot remove data from a server.
 
 The Camera view requests local camera and microphone permission and provides
 camera switching, microphone mute, 18 live aesthetic filter presets, photo capture,
-and up-to-15-second video recording. Photos are captured at up to 1920 pixels
-and can receive a text overlay before publishing. Captures are stored in this
-browser's `vortex_posts` or `vortex_reels` localStorage collection and inserted
-at the top of the corresponding feed. Camera access requires localhost or
-HTTPS; no media is uploaded to the server. Browser localStorage limits apply,
-so unusually large recordings must be shortened before saving.
+and unlimited manual video recording. Photos are captured at up to 1920 pixels
+and can receive a text overlay before publishing. Captures are stored in this browser's `vortex_posts` or `vortex_reels`
+localStorage collection and inserted at the top of the corresponding feed.
+Camera access requires localhost or HTTPS. Photos are captured locally;
+published photos and videos upload in resumable chunks and sync to other Vortex
+browsers on the enabled private Wi-Fi network. Existing local captures and the
+profile photo are migrated to shared server media on startup.
 
 ## Part 8.2: Camera Studio and Create composer
 
@@ -261,7 +323,8 @@ polls, prompt questions, people, products, locations, and publishing options.
 Photo and Video open the local gallery picker, as does the Gallery tile; choosing
 supported media opens its preview in the Create composer.
 Save Draft stores the selected media and metadata in this browser; publishing
-adds the post or Reel to its local feed collection. The audio picker changes the
+adds photo and video posts/Reels to the local server's shared-media collection
+when private-LAN sharing is enabled. The audio picker changes the
 saved track label only, and recording speed is applied to playback rather than
 changing the camera's capture cadence. Camera access depends on browser permission
 and supported hardware; selecting an existing image or video is an alternative.

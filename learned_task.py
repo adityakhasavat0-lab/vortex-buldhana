@@ -1,0 +1,2 @@
+# Task: Build a full stack Instagram clone app with user authentication, photo uploading, feed, and UI templates
+print("Executing self-generated task for: Build a full stack Instagram clone app with user authentication, photo uploading, feed, and UI templates")
