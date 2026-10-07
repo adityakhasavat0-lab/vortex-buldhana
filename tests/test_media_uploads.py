@@ -272,6 +272,20 @@ class MediaUploadApiTests(unittest.TestCase):
         self.assertEqual(len(response["videos"]), 1)
         self.assertEqual(response["videos"][0]["id"], capture["id"])
         self.assertEqual(response["videos"][0]["src"], capture["src"])
+        status, result = self.request_json(
+            f"/api/shared-media?id={capture['id']}", method="DELETE"
+        )
+        self.assertEqual(status, 200)
+        self.assertTrue(result["removed"])
+        status, response = self.request_json("/api/shared-media")
+        self.assertEqual(status, 200)
+        self.assertEqual(response["media"], [])
+        status, result = self.request_json(
+            "/api/shared-media?id=capture-post-12345678-1234-1234-1234-123456789abc",
+            method="DELETE"
+        )
+        self.assertEqual(status, 400)
+        self.assertIn("valid V-Stream ID", result["error"])
 
     def test_shared_video_posts_reject_unhosted_media(self):
         capture = {

@@ -27,13 +27,34 @@ The starter deliberately cannot run shell commands, change files, or operate acc
 
 The app uses Python's standard library; no pip packages are required.
 
-## Vortex reel test video
+## Mika multilingual AI companion
+
+Mika answers Vortex feature and wallet questions from local platform context.
+Other knowledge, trivia, and conversational questions are sent to the configured
+`/api/chat` AI backend (OpenAI-compatible, including compatible Gemini endpoints).
+Set `AADI_API_BASE_URL`, `AADI_API_KEY`, and `AADI_MODEL` as described above;
+current-information questions may use the backend's web-search tool. When
+`AADI_ACCESS_TOKEN` is enabled, enter that server access token in Mika's
+AI-server access section; it is kept in tab-scoped session storage, not in the
+Vortex account or browser local storage.
+
+Mika auto-detects Hindi, Marathi, and English for spoken replies. Browser speech
+uses an available matching system voice. For neural speech, optionally set
+`ELEVENLABS_API_KEY` and `ELEVENLABS_VOICE_ID` in the server environment. The
+ElevenLabs key is only sent from the server; if neural speech is unconfigured or
+unavailable, Mika falls back to the browser's Hindi, Marathi, or English voice.
+The **Spoken replies** switch controls automatic playback, and the Voice button
+can stop current speech or start voice input. Microphone recognition uses the
+browser's speech-recognition service; general recognized questions are sent to
+the configured AI backend as text, not as audio.
+
+## Vortex V-Streams test video
 
 The demo uses the JPG, WebP, JPEG, and MP4 files in `C:\vinsta user` for the
-profile grid, camera-roll post, and Reels. The two test MP4s contain AAC audio.
+V-User grid, camera-roll post, and V-Streams. The two test MP4s contain AAC audio.
 They are served from a fixed local-media allowlist with byte-range support, and
 only when the server is bound to localhost; public-interface deployments return
-404 for these files. Reels and feed videos start muted for autoplay; the
+404 for these files. V-Streams and feed videos start muted for autoplay; the
 explicit speaker button toggles audio without starting or pausing playback,
 and feed videos retain their native controls. A muted-video badge points to the
 speaker control. Profile grid images and videos open in a full-screen viewer, and
@@ -48,7 +69,7 @@ Docker builds.
 The Camera view includes a live aesthetic filter library, including a canvas
 film-grain overlay. Photo and video captures open an editor with simulated AI
 auto-enhance, brightness/contrast/saturation/warmth controls, aspect-ratio crop,
-text/sticker overlays, and one-tap Feed or Reels publishing. Photo edits are
+text/sticker overlays, and one-tap Feed or V-Streams publishing. Photo edits are
 rendered into the saved image; video filter and overlay settings are retained
 for local playback. Profile avatars and published Feed/Reel photos and videos
 upload to the local Aadi server in resumable 5 MiB chunks and are shared between
@@ -64,6 +85,23 @@ social-media upload service. Pausing and resuming is available while the
 selected file remains open in the Create page; selecting the same file again
 in the same browser tab can resume an interrupted session.
 
+## Vortex OTT · V-Movie
+
+V-Movie is a separate long-form catalog. Its upload gate accepts only video
+metadata reporting at least 30 minutes; V-Streams accept videos shorter than
+3 minutes. Paid V-Movies display a simulated five-second AI Quality &
+Copyright Scanner and must meet the 720p minimum. Free V-Movies skip the
+resolution gate. Paid prices decay from 60 to 5 V-Coins over eight days, then
+the title migrates to the public free feed. Paid playback pauses at 45 minutes
+until the viewer unlocks with V-Coins or confirms a simulated QR payment.
+
+V-Movie catalog, sales, and the platform commission ledger are saved in this
+browser under `vortex_movies_v1`, `vortex_movie_sales_v1`, and
+`vortex_platform_ledger_v1`. Sales credit 90% of the listed V-Coin price to the
+uploader and record 10% in the platform ledger. The scanner, QR payment,
+wallet sale, countdown, and commission flows are local simulations: no
+copyright determination, external payment, or real-money transfer occurs.
+
 ## Vortex live preview
 
 The Live button beside Notifications in the top header opens a full-screen interactive preview with chat, audience Q&A,
@@ -78,15 +116,15 @@ activity dialog. Messages are local to this browser. Home stories have timed
 full-screen viewers, Explore searches usernames, captions, locations, and tags,
 and its media tiles open the full-screen preview.
 
-## Vortex Part 5: creator profile
+## Vortex Part 5: V-User
 
-The Profile tab includes an editable profile, a Settings Dashboard, a Ghost Grid
-Vault for posts and reels hidden from the public profile and Explore grid, and
+The V-User tab includes an editable user page, a Settings Dashboard, a Ghost Grid
+Vault for posts and V-Streams hidden from the public V-User page and Explore grid, and
 Level-Up Badges earned through profile completion, saves, and likes. Opening the
 vault requires the demo PIN `1234` or the clearly labeled simulated biometric
 unlock. Hidden-media IDs persist in `localStorage` under
 `vortex.ghost-vault.v1`; this is a client-side demo gate, not server-side
-encryption or access control. Restored demo reels persist as profile media in
+encryption or access control. Restored demo V-Streams persist as V-User media in
 `vortex.restored-profile-media.v1`. Profile details, preferences, saves, and
 likes also persist in this browser only; they are not synced to a server.
 Creator gamification stores XP and daily streak state in
@@ -95,7 +133,7 @@ award 10 XP, each Reel awards 2 XP once per local calendar day, and selecting
 media in the upload control awards 20 demo XP (publishing remains disabled).
 Levels advance for each 100 XP; creator ranks unlock at Levels 1, 6, 16, and
 31. Streaks count consecutive local calendar days on which the app is opened
-or activity is recorded. Existing profile-completion, save, and like badge
+or activity is recorded. Existing V-User completion, save, and like badge
 points are carried into the XP total when the gamification state is first
 created.
 The Settings Dashboard includes privacy and app preferences, theme selection,

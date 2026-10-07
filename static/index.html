@@ -57,6 +57,10 @@
       }
 
       * { box-sizing: border-box; }
+      * { scrollbar-width: thin; scrollbar-color: #4b4261 transparent; }
+      *::-webkit-scrollbar { width: 4px; height: 4px; }
+      *::-webkit-scrollbar-track { background: transparent; }
+      *::-webkit-scrollbar-thumb { border-radius: 4px; background: #4b4261; }
       html { min-width: min(320px, 100%); overflow-x: clip; }
       body { margin: 0; min-width: min(320px, 100%); min-height: 100vh; overflow-x: clip; background: var(--background); color: var(--text); }
       button { color: inherit; font: inherit; }
@@ -163,6 +167,23 @@
       main, .layout, .view { min-width: 0; max-width: 100%; }
       .view { display: none; min-height: calc(100vh - 132px); opacity: 0; transform: translateY(5px); }
       .view.is-active { display: block; animation: view-in 220ms ease forwards; }
+      #view-home, #view-profile, #v_streams_view, #view-user-profile, #v_movie_view {
+        background: #05050a !important;
+        color: #f4f1ff !important;
+      }
+      #view-home .post, #view-profile .profile-panel, #v_streams_view .reel-card,
+      #v_movie_view .movie-card,
+      #view-user-profile .user-profile-card {
+        border-color: #7f61d777;
+        background-color: #0d0d18;
+        box-shadow: 0 0 24px #813bff1c, inset 0 1px 0 #ffffff0a;
+      }
+      #view-home .stories { border-color: #423660; }
+      #notifications_view { background: #05050a; color: #f4f1ff; }
+      .notice.is-notifications { border-color: #7f61d777 !important; background: #05050a !important; color: #f4f1ff !important; }
+      #notifications_view .notification-row { border-color: #ffffff16; }
+      #notifications_view .notification-toggle { border-color: #7f61d777; background: #11111b; color: #f4f1ff; }
+      #notifications_view .notification-list { scrollbar-color: #4b4261 transparent; }
       @keyframes view-in { to { opacity: 1; transform: translateY(0); } }
       .view-heading { margin: 0; font-size: 22px; font-weight: 700; }
       .view-header { display: flex; align-items: center; justify-content: space-between; padding: 20px 16px 14px; }
@@ -285,7 +306,7 @@
         bottom: 0;
         left: 0;
         display: grid;
-        grid-template-columns: repeat(6, 1fr);
+        grid-template-columns: repeat(7, 1fr);
         height: calc(60px + env(safe-area-inset-bottom));
         padding: 5px max(8px, calc((100vw - 620px) / 2)) env(safe-area-inset-bottom);
         background: rgba(0, 0, 0, .96);
@@ -293,8 +314,8 @@
         backdrop-filter: blur(18px);
       }
       .nav-button { gap: 2px; align-content: center; min-width: 0; padding: 3px; color: #bdbdbd; }
-      .nav-button span { font-size: 9px; }
-      .nav-button[data-destination="earning-store"] span { font-size: 8px; white-space: nowrap; }
+      .nav-button span { font-size: 8px; }
+      .nav-button[data-destination="earning-store"] span { white-space: nowrap; }
       .nav-button[aria-current="page"] { color: #fff; }
       .nav-button[aria-current="page"] svg { stroke-width: 2.5; }
       .nav-button.camera-nav svg { width: 29px; height: 29px; }
@@ -630,6 +651,13 @@
       .mascot-compose-line { display: flex; gap: 6px; }
       .mascot-compose-line input { min-width: 0; min-height: 39px; flex: 1; padding: 8px 10px; border: 1px solid #ffffff25; border-radius: 21px; outline-color: #b987ff; background: #08070c; color: var(--text); font: inherit; font-size: 11px; }
       .mascot-compose-line button { min-width: 40px; min-height: 39px; border: 0; border-radius: 20px; background: linear-gradient(120deg, #8d4ce0, #ba64ee); color: white; cursor: pointer; font-size: 11px; font-weight: 800; }
+      .mascot-compose-line button:disabled { opacity: .6; cursor: wait; }
+      .mascot-api-options { color: #c7b6dc; font-size: 9px; }
+      .mascot-api-options summary { width: fit-content; cursor: pointer; }
+      .mascot-api-options label { display: grid; gap: 5px; margin-top: 7px; }
+      .mascot-api-options input { min-height: 32px; padding: 6px 8px; border: 1px solid #ffffff25; border-radius: 7px; background: #08070c; color: var(--text); font: inherit; }
+      .mascot-api-options button { min-height: 28px; margin: 6px 0; padding: 5px 8px; border: 1px solid var(--border); border-radius: 7px; background: #211a30; color: #f0e5ff; cursor: pointer; font: inherit; }
+      .mascot-api-options > span { display: block; color: var(--muted); line-height: 1.4; }
       .mascot-status { min-height: 14px; margin: 0; color: #c6a4ed; font-size: 9px; line-height: 1.35; }
       .mascot-reference-note { color: var(--muted); font-size: 9px; line-height: 1.4; }
       .profile-form, .settings-list { display: grid; gap: 12px; }
@@ -767,7 +795,7 @@
       body.reels-mode .topbar, body.reels-mode .bottom-nav { display: none; }
       body.reels-mode .app { padding: 0; }
       body.reels-mode .layout { width: 100%; max-width: none; margin: 0; }
-      body.reels-mode #view-reels { position: fixed; z-index: 8; inset: 0; display: block; min-height: 0; opacity: 1; transform: none; animation: none; }
+      body.reels-mode #v_streams_view { position: fixed; z-index: 8; inset: 0; display: block; min-height: 0; opacity: 1; transform: none; animation: none; }
       body.live-mode { overflow: hidden; }
       body.live-mode .topbar, body.live-mode .bottom-nav { display: none; }
       body.live-mode .app { padding: 0; }
@@ -1595,6 +1623,40 @@
       :root[data-theme="instagram-light"] .post, :root[data-theme="instagram-light"] .profile-panel, :root[data-theme="instagram-light"] .settings-dashboard, :root[data-theme="instagram-light"] .settings-group, :root[data-theme="instagram-light"] .level-card, :root[data-theme="instagram-light"] .notice, :root[data-theme="instagram-light"] .wallet-popup-card { border-color: var(--border); background-color: #fff; box-shadow: none; }
       :root[data-theme="instagram-light"] .header-wallet-badge { border-color: #c1358440; background: #c1358410; color: #9b2d77; }
       :root[data-theme="instagram-light"] .story-name { color: #262626; }
+      .movie-view { padding: 16px 14px 28px; }
+      .movie-hero, .release-promo { border: 1px solid #8f64f266; border-radius: 16px; background: radial-gradient(circle at 90% 15%, #9e4cff28, transparent 45%), linear-gradient(135deg, #151221, #09090f); box-shadow: 0 0 24px #813bff1c; }
+      .movie-hero { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 17px; }
+      .movie-hero h2, .release-promo h3 { margin: 0; }
+      .movie-hero p, .release-promo p { margin: 6px 0 0; color: var(--muted); font-size: 12px; line-height: 1.45; }
+      .movie-hero button, .movie-upload-button, .movie-paywall-actions button { min-height: 40px; padding: 9px 12px; border: 1px solid #a66cff88; border-radius: 9px; background: linear-gradient(135deg, #803fff, #be38fa); color: #fff; cursor: pointer; font: inherit; font-size: 11px; font-weight: 800; }
+      .movie-catalog { display: grid; gap: 12px; margin-top: 14px; }
+      .movie-card { overflow: hidden; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); }
+      .movie-card video { display: block; width: 100%; max-height: 360px; aspect-ratio: 16 / 9; background: #000; object-fit: contain; }
+      .movie-card-body { display: grid; gap: 8px; padding: 12px; }
+      .movie-card-title-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+      .movie-card-title-row h3 { margin: 0; font-size: 15px; }
+      .movie-card p, .movie-card-meta { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.45; }
+      .movie-price { color: #d9b8ff; font-size: 12px; font-weight: 800; white-space: nowrap; }
+      .movie-empty { padding: 22px 14px; border: 1px dashed var(--border); border-radius: 12px; color: var(--muted); text-align: center; font-size: 12px; line-height: 1.5; }
+      .release-promo { margin-bottom: 14px; padding: 14px; }
+      .release-promo h3 { color: #eedbff; font-size: 14px; }
+      .release-countdown { display: inline-flex; margin-top: 9px; padding: 6px 9px; border: 1px solid #8f64f266; border-radius: 999px; background: #100b19; color: #dcb7ff; font-size: 11px; font-weight: 800; font-variant-numeric: tabular-nums; }
+      .movie-sales-list { display: grid; gap: 8px; margin: 10px 0 0; padding: 0; list-style: none; }
+      .movie-sales-list li { padding: 9px; border: 1px solid var(--border); border-radius: 9px; color: var(--muted); font-size: 10px; line-height: 1.45; }
+      .quality-scanner[hidden], .movie-paywall[hidden] { display: none; }
+      .quality-scanner, .movie-paywall { position: fixed; z-index: 220; inset: 0; display: grid; place-items: center; padding: 20px; background: #03020ae8; backdrop-filter: blur(10px); }
+      .quality-scanner-card, .movie-paywall-card { width: min(100%, 390px); padding: 20px; border: 1px solid #9b62ff99; border-radius: 16px; background: linear-gradient(145deg, #171126, #08080e); color: #f7f0ff; box-shadow: 0 0 35px #813bff55, inset 0 1px 0 #ffffff12; }
+      .quality-scanner-card h2, .movie-paywall-card h2 { margin: 0; font-size: 18px; }
+      .quality-scanner-card p, .movie-paywall-card p { color: #c5bbd3; font-size: 12px; line-height: 1.5; }
+      .scanner-countdown { color: #c990ff; font-size: 26px; font-weight: 900; font-variant-numeric: tabular-nums; text-align: center; }
+      .movie-paywall-qr { display: block; width: 144px; height: 144px; margin: 12px auto; border: 8px solid white; border-radius: 8px; background: white; }
+      .movie-paywall-actions { display: grid; gap: 8px; }
+      .movie-paywall-actions button.secondary { border-color: #ffffff36; background: #1a1721; }
+      .movie-paywall-close { display: block; margin: 10px auto 0; border: 0; background: transparent; color: #c9bbd8; cursor: pointer; font: inherit; font-size: 11px; }
+      .upload-movie-fields[hidden] { display: none; }
+      .upload-movie-fields { display: grid; gap: 10px; margin: 10px 0; padding: 11px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-raised); }
+      .upload-movie-fields label { display: grid; gap: 5px; color: var(--muted); font-size: 11px; }
+      .upload-movie-fields input, .upload-movie-fields select { min-height: 38px; padding: 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; }
     </style>
   </head>
   <body>
@@ -1652,7 +1714,7 @@
       <section class="followers-following-modal" id="followers-following-modal" role="dialog" aria-modal="true" aria-labelledby="followers-following-title" hidden>
         <div class="followers-following-card">
           <header class="followers-following-head"><h2 id="followers-following-title">Connections</h2><button class="followers-following-close" id="followers-following-close" type="button" aria-label="Close followers and following">×</button></header>
-          <div class="followers-following-tabs" role="tablist" aria-label="Profile connections">
+          <div class="followers-following-tabs" role="tablist" aria-label="V-User connections">
             <button class="followers-following-tab" id="followers-tab" type="button" role="tab" aria-selected="true" aria-controls="followers-following-list" data-connection-tab="followers">Followers <span id="followers-tab-count"></span></button>
             <button class="followers-following-tab" id="following-tab" type="button" role="tab" aria-selected="false" aria-controls="followers-following-list" data-connection-tab="following">Following <span id="following-tab-count"></span></button>
           </div>
@@ -1663,7 +1725,7 @@
 
       <main class="layout" id="app-content" tabindex="-1">
         <section class="view is-active" id="view-home" data-view="home" aria-label="Home feed">
-          <div class="stories" id="stories-list" aria-label="Stories"></div>
+          <div class="stories" id="stories-list" aria-label="V-Moments"></div>
           <input type="file" id="story-gallery-input" accept="image/*,video/*" style="display:none">
           <section class="challenge-widget" id="home-challenge-widget" aria-labelledby="home-challenge-heading">
             <div class="challenge-widget-head"><h2 id="home-challenge-heading">🔥 Viral Challenges</h2><button type="button" data-open-leaderboard>🏆 Leaderboard</button></div>
@@ -1704,7 +1766,7 @@
               <div class="camera-top-controls" aria-label="Camera setup">
                 <button type="button" class="camera-glass-button" id="camera-exit" aria-label="Exit Camera Studio">×</button>
                 <div class="camera-top-mode">
-                  <div class="camera-duration-switch" id="camera-duration-switch" role="group" aria-label="Reel duration" hidden>
+                  <div class="camera-duration-switch" id="camera-duration-switch" role="group" aria-label="V-Stream duration" hidden>
                     <span aria-label="Unlimited recording duration">∞ UNLIMITED</span>
                   </div>
                   <label class="camera-highlight-tag" id="camera-highlight-tag-control" for="camera-highlight-tag" hidden>Highlight tag
@@ -1744,7 +1806,7 @@
                 <label for="camera-beauty-slider">Beauty &amp; Skin Smoothing <span id="camera-beauty-value">0%</span><input id="camera-beauty-slider" type="range" min="0" max="100" value="0"></label>
               </section>
               <label class="camera-aspect-control visually-hidden" for="camera-aspect-ratio">Frame
-                <select id="camera-aspect-ratio"><option value="story">9:16 Reel</option></select>
+                <select id="camera-aspect-ratio"><option value="story">9:16 V-Stream</option></select>
               </label>
               <div class="camera-studio-bottom">
                 <div class="camera-filter-dock">
@@ -1766,10 +1828,10 @@
                     <div class="camera-mode-picker" data-camera-mode-picker>
                       <div class="camera-mode-switch" role="group" aria-label="Capture mode">
                         <button type="button" data-camera-mode="photo" aria-pressed="true">PHOTO</button>
-                        <button type="button" data-camera-mode="video" aria-pressed="false">REEL</button>
+                        <button type="button" data-camera-mode="video" aria-pressed="false">V-STREAM</button>
                       </div>
-                      <div class="camera-mode-suboptions" data-camera-suboptions aria-label="Reel type" aria-hidden="true" inert>
-                        <button type="button" data-camera-submode="STORY" aria-pressed="false">STORY</button>
+                      <div class="camera-mode-suboptions" data-camera-suboptions aria-label="V-Moment type" aria-hidden="true" inert>
+                        <button type="button" data-camera-submode="STORY" aria-pressed="false">V-MOMENT</button>
                         <button type="button" data-camera-submode="HIGHLIGHT" aria-pressed="false">HIGHLIGHT</button>
                       </div>
                     </div>
@@ -1782,17 +1844,23 @@
           </div>
         </section>
 
-        <section class="view" id="view-upload" data-view="upload" aria-label="Create a post or Reel">
+        <section class="view" id="view-upload" data-view="upload" aria-label="Create a post, V-Stream, or V-Movie">
           <form class="upload-composer" id="upload-composer-form">
-            <header class="upload-composer-header"><button type="button" data-upload-back aria-label="Back to Camera Studio">‹</button><div><h2>Create</h2><p>Shape your next post or Reel.</p></div></header>
+            <header class="upload-composer-header"><button type="button" data-upload-back aria-label="Back to Camera Studio">‹</button><div><h2>Create</h2><p>Shape your next post, V-Stream, or V-Movie.</p></div></header>
             <div class="upload-selected-media" id="upload-selected-media"><div class="upload-empty-state"><span>＋</span><strong>Add a photo or video</strong><p>Select from your device or record in Camera Studio.</p><button type="button" id="upload-select-media">Choose media</button><button type="button" data-upload-open-camera>Open Camera Studio</button></div></div>
-            <label class="upload-publish-type" for="upload-publish-type">Publish as<select id="upload-publish-type"><option value="post">Feed post</option><option value="reel">Reel</option></select></label>
+            <label class="upload-publish-type" for="upload-publish-type">Publish as<select id="upload-publish-type"><option value="post">Feed post</option><option value="reel">V-Stream · under 3 minutes</option><option value="v_movie">V-Movie · 30 minutes or longer</option></select></label>
+            <section class="upload-movie-fields" id="upload-movie-fields" hidden aria-label="V-Movie details">
+              <label for="upload-movie-title">Movie or series title<input id="upload-movie-title" maxlength="100" placeholder="Title" autocomplete="off"></label>
+              <label for="upload-movie-format">V-Movie format<select id="upload-movie-format"><option value="movie">Movie</option><option value="web-series">Web Series</option><option value="season">Season</option><option value="drama">Drama</option><option value="tv-show">TV Show</option></select></label>
+              <label for="upload-movie-monetization">Availability<select id="upload-movie-monetization"><option value="free">Free V-Movie</option><option value="paid">Paid · time-decay pricing</option></select></label>
+              <p class="subtle">Video metadata must confirm at least 30 minutes. Paid titles are scanned for 720p HD or higher before upload.</p>
+            </section>
             <div class="upload-caption-group"><label for="upload-composer-caption">Caption</label><textarea id="upload-composer-caption" maxlength="2200" placeholder="Write a caption..."></textarea></div>
             <section class="upload-quick-actions" aria-label="Quick creation actions">
-              <button type="button" data-upload-chip="hashtags"># Hashtags</button><button type="button" data-upload-chip="reel">Link a Reel</button><button type="button" data-upload-chip="poll">Interactive Poll</button><button type="button" data-upload-chip="question">Prompt Question</button>
+              <button type="button" data-upload-chip="hashtags"># Hashtags</button><button type="button" data-upload-chip="reel">Link a V-Stream</button><button type="button" data-upload-chip="poll">Interactive Poll</button><button type="button" data-upload-chip="question">Prompt Question</button>
             </section>
             <div class="upload-inline-panel" id="upload-hashtags-panel" hidden><strong>AI hashtag suggestions</strong><div class="upload-suggestions"><button type="button" data-hashtag="#VortexCreator">#VortexCreator</button><button type="button" data-hashtag="#BehindTheScenes">#BehindTheScenes</button><button type="button" data-hashtag="#ReelItFeelIt">#ReelItFeelIt</button></div><p>Suggestions are generated locally from your caption.</p></div>
-            <div class="upload-inline-panel" id="upload-reel-panel" hidden><label for="upload-linked-reel">Choose a Reel to link<select id="upload-linked-reel"><option value="">No linked Reel</option></select></label></div>
+            <div class="upload-inline-panel" id="upload-reel-panel" hidden><label for="upload-linked-reel">Choose a V-Stream to link<select id="upload-linked-reel"><option value="">No linked V-Stream</option></select></label></div>
             <div class="upload-inline-panel" id="upload-poll-panel" hidden><label>Poll question<input id="upload-poll-question" maxlength="120" placeholder="Ask your audience"></label><div class="upload-two-fields"><label>Option 1<input id="upload-poll-option-a" maxlength="60" placeholder="First choice"></label><label>Option 2<input id="upload-poll-option-b" maxlength="60" placeholder="Second choice"></label></div></div>
             <div class="upload-inline-panel" id="upload-question-panel" hidden><label>Prompt question<input id="upload-prompt-question" maxlength="180" placeholder="What should people answer?"></label></div>
             <div class="upload-metadata">
@@ -1804,7 +1872,7 @@
             <section class="upload-options" aria-label="Publishing options">
               <label class="upload-switch"><span><strong>Add AI Label</strong><small>Disclose AI-generated or significantly edited media.</small></span><input type="checkbox" id="upload-ai-label"></label>
               <label for="upload-audience">Audience<select id="upload-audience"><option value="everyone">Everyone</option><option value="subscribers">Subscribers Only</option></select></label>
-              <label class="upload-switch"><span><strong>Trial Reel</strong><small>Test this Reel with non-followers first.</small></span><input type="checkbox" id="upload-trial-reel"></label>
+              <label class="upload-switch"><span><strong>Trial V-Stream</strong><small>Test this V-Stream with non-followers first.</small></span><input type="checkbox" id="upload-trial-reel"></label>
               <fieldset class="upload-crosspost"><legend>Cross-post shares · simulation</legend><label><input type="checkbox" id="upload-share-facebook"> Facebook</label><label><input type="checkbox" id="upload-share-threads"> Threads</label></fieldset>
             </section>
             <p class="upload-composer-status" id="upload-composer-status" role="status" aria-live="polite"></p>
@@ -1817,13 +1885,13 @@
           </form>
         </section>
 
-        <section class="view" id="view-reels" data-view="reels" aria-label="Reels">
+        <section class="view" id="v_streams_view" data-view="reels" aria-label="V-Streams">
           <div class="reel-player" id="reel-player" aria-label="Vertical reels">
             <article class="reel-card" data-reel-id="reel-coast" data-video-src="/media/user/VN20260624_104607.mp4" data-scene="coast" data-track="Original video audio" data-track-artist="vinsta_creator" tabindex="0">
               <div class="reel-visual" aria-hidden="true"></div>
               <div class="reel-tap-layer" aria-hidden="true"></div>
               <span class="audio-state-badge" aria-hidden="true">🔇 Tap to unmute</span>
-              <div class="reel-topline"><button class="reel-back" type="button" data-reel-action="back" aria-label="Back to home">‹</button><strong>Reels</strong><button class="reel-copilot-toggle" type="button" data-panel="copilot" aria-label="Open AI Copilot" title="AI Copilot" aria-expanded="false">✦</button><button class="reel-feed-label" type="button" data-reel-action="feed" aria-label="Current feed">For you⌄</button></div>
+              <div class="reel-topline"><button class="reel-back" type="button" data-reel-action="back" aria-label="Back to home">‹</button><strong>V-Streams</strong><button class="reel-copilot-toggle" type="button" data-panel="copilot" aria-label="Open AI Copilot" title="AI Copilot" aria-expanded="false">✦</button><button class="reel-feed-label" type="button" data-reel-action="feed" aria-label="Current feed">For you⌄</button></div>
               <div class="reel-play-indicator" aria-hidden="true">Ⅱ</div>
               <div class="reel-actions">
                 <button class="reel-action" type="button" data-reel-action="like" aria-label="Like reel" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8z"></path></svg><span data-reel-likes data-count="18400">18.4K</span></button>
@@ -1843,7 +1911,7 @@
               <div class="reel-visual" aria-hidden="true"></div>
               <div class="reel-tap-layer" aria-hidden="true"></div>
               <span class="audio-state-badge" aria-hidden="true">🔇 Tap to unmute</span>
-              <div class="reel-topline"><button class="reel-back" type="button" data-reel-action="back" aria-label="Back to home">‹</button><strong>Reels</strong><button class="reel-copilot-toggle" type="button" data-panel="copilot" aria-label="Open AI Copilot" title="AI Copilot" aria-expanded="false">✦</button><button class="reel-feed-label" type="button" data-reel-action="feed" aria-label="Current feed">For you⌄</button></div>
+              <div class="reel-topline"><button class="reel-back" type="button" data-reel-action="back" aria-label="Back to home">‹</button><strong>V-Streams</strong><button class="reel-copilot-toggle" type="button" data-panel="copilot" aria-label="Open AI Copilot" title="AI Copilot" aria-expanded="false">✦</button><button class="reel-feed-label" type="button" data-reel-action="feed" aria-label="Current feed">For you⌄</button></div>
               <div class="reel-play-indicator" aria-hidden="true">Ⅱ</div>
               <div class="reel-actions">
                 <button class="reel-action" type="button" data-reel-action="like" aria-label="Like reel" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8z"></path></svg><span data-reel-likes data-count="5210">5,210</span></button>
@@ -1863,7 +1931,7 @@
               <div class="reel-visual" aria-hidden="true"></div>
               <div class="reel-tap-layer" aria-hidden="true"></div>
               <span class="audio-state-badge" aria-hidden="true">🔇 Tap to unmute</span>
-              <div class="reel-topline"><button class="reel-back" type="button" data-reel-action="back" aria-label="Back to home">‹</button><strong>Reels</strong><button class="reel-copilot-toggle" type="button" data-panel="copilot" aria-label="Open AI Copilot" title="AI Copilot" aria-expanded="false">✦</button><button class="reel-feed-label" type="button" data-reel-action="feed" aria-label="Current feed">For you⌄</button></div>
+              <div class="reel-topline"><button class="reel-back" type="button" data-reel-action="back" aria-label="Back to home">‹</button><strong>V-Streams</strong><button class="reel-copilot-toggle" type="button" data-panel="copilot" aria-label="Open AI Copilot" title="AI Copilot" aria-expanded="false">✦</button><button class="reel-feed-label" type="button" data-reel-action="feed" aria-label="Current feed">For you⌄</button></div>
               <div class="reel-play-indicator" aria-hidden="true">Ⅱ</div>
               <div class="reel-actions">
                 <button class="reel-action" type="button" data-reel-action="like" aria-label="Like reel" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8z"></path></svg><span data-reel-likes data-count="87000">87K</span></button>
@@ -1880,6 +1948,14 @@
               </div>
             </article>
           </div>
+        </section>
+
+        <section class="view movie-view" id="v_movie_view" data-view="movie" aria-label="V-Movie">
+          <header class="movie-hero">
+            <div><h2>V-Movie</h2><p>Long-form Movies, Web Series, Seasons, Dramas, and TV Shows · 30 minutes and up.</p></div>
+            <button type="button" id="v-movie-upload" class="movie-upload-button">Upload</button>
+          </header>
+          <div class="movie-catalog" id="v-movie-catalog" aria-live="polite"></div>
         </section>
 
         <section class="view" id="view-live" data-view="live" aria-label="Live stream">
@@ -1935,6 +2011,11 @@
         </section>
 
         <section class="view earning-store" id="view-earning-store" data-view="earning-store" aria-label="Earning and Store">
+          <section class="release-promo" aria-labelledby="release-promo-heading">
+            <h3 id="release-promo-heading">GRAND RELEASE: Ramayan - Releasing 1st November on V-Movie!</h3>
+            <p>Countdown to the grand release.</p>
+            <span class="release-countdown" id="ramayan-countdown" aria-live="off">Loading countdown…</span>
+          </section>
           <header class="store-hero">
             <div><h2>Earning &amp; Store</h2><p>Your V-Coins, creator boosts, rewards, and entertainment.</p></div>
             <div class="store-balance" id="store-balance" aria-live="polite">🪙 500<span>V-Coins balance</span></div>
@@ -1951,6 +2032,8 @@
             <div class="store-action-row store-section-actions"><button class="store-action-button" id="store-withdraw-button" type="button" data-store-action="withdraw">Withdraw Earnings</button></div>
             <p class="store-disclosure">Ad estimates use local post impressions and earned V-Coins. Cashouts are not transferred.</p>
             <ul class="store-history" id="store-cashout-history" aria-label="Cashout transaction history" aria-live="polite"></ul>
+            <h4>V-Movie sales · 90% creator payout</h4>
+            <ul class="movie-sales-list" id="movie-sales-history" aria-label="V-Movie sale breakdowns" aria-live="polite"></ul>
           </section>
           <section class="store-section" aria-labelledby="store-coins-heading">
             <div class="store-section-heading"><h3 id="store-coins-heading">🪙 Get V-Coins</h3><span>Choose a pack or earn free coins</span></div>
@@ -1992,9 +2075,9 @@
           </section>
 
           <section class="store-section" aria-labelledby="store-media-heading">
-            <div class="store-section-heading"><h3 id="store-media-heading">🎬 Anime &amp; Movie Hub</h3><span>Unlock a local stream</span></div>
+            <div class="store-section-heading"><h3 id="store-media-heading">🎬 Entertainment Hub</h3><span>Unlock a local stream</span></div>
             <div class="store-grid">
-              <article class="store-card"><span class="store-card-icon" aria-hidden="true">🌌</span><h4>Neon Trails · Short Movie</h4><p>Exclusive short-film preview from a local clip.</p><strong>80 V-Coins</strong><button type="button" data-store-action="unlock-content" data-item="neon-trails">Unlock short movie</button></article>
+              <article class="store-card"><span class="store-card-icon" aria-hidden="true">🌌</span><h4>Neon Trails · V-Stream</h4><p>Exclusive short-form preview from a local clip.</p><strong>80 V-Coins</strong><button type="button" data-store-action="unlock-content" data-item="neon-trails">Unlock V-Stream</button></article>
               <article class="store-card"><span class="store-card-icon" aria-hidden="true">🍃</span><h4>Skybound · Season 1</h4><p>Unlock the season and play its episode stream.</p><strong>200 V-Coins</strong><button type="button" data-store-action="unlock-content" data-item="skybound-season-1">Unlock Season 1</button></article>
             </div>
             <p class="store-activity" id="store-vip-status" role="status" aria-live="polite"></p>
@@ -2010,8 +2093,8 @@
           </section>
         </section>
 
-        <section class="view user-profile-view" id="view-user-profile" data-view="user-profile" aria-label="User profile">
-          <div class="view-header"><button class="icon-button" type="button" id="user-profile-back" aria-label="Back to profile">‹</button><div><h2 class="view-heading">Profile</h2><div class="profile-handle">Vortex creator</div></div></div>
+        <section class="view user-profile-view" id="view-user-profile" data-view="user-profile" aria-label="V-User">
+          <div class="view-header"><button class="icon-button" type="button" id="user-profile-back" aria-label="Back to V-User">‹</button><div><h2 class="view-heading">V-User</h2><div class="profile-handle">Vortex creator</div></div></div>
           <section class="user-profile-card" aria-labelledby="user-profile-display-name">
             <div class="user-profile-avatar" id="user-profile-avatar" aria-hidden="true"></div>
             <h3 id="user-profile-display-name">Creator</h3>
@@ -2039,7 +2122,7 @@
           <div class="creator-grid" id="seed-profile-grid" aria-label="Creator posts"></div>
         </section>
 
-        <section class="view" id="view-profile" data-view="profile" aria-label="Profile">
+        <section class="view" id="view-profile" data-view="profile" aria-label="V-User">
           <div class="view-header"><div><h2 class="view-heading" id="profile-display-name">Vortex Creator</h2><div class="profile-handle" id="profile-username">@vinsta_creator</div><div class="profile-badges-row" aria-label="Creator status"><span class="rank-badge" id="profile-rank" hidden></span><span class="wallet-balance" id="wallet-balance" aria-live="polite">🪙 500 V-Coins</span><span class="daily-streak-badge" id="daily-streak-badge" aria-live="polite">🔥 1 Day Streak</span></div></div><div class="profile-header-actions"><div class="auth-user-actions" id="auth-user-actions" hidden><button class="auth-user-chip" id="auth-user-chip" type="button" aria-label="Show signed-in account details" aria-haspopup="true" aria-expanded="false" aria-controls="account-popover"><span class="auth-user-initial" id="auth-user-initial">V</span><span class="auth-user-name" id="auth-user-name"></span></button><div class="account-popover" id="account-popover" role="status" aria-label="Signed-in account details" hidden><span class="account-popover-label">Signed in as</span><strong id="account-popover-name"></strong><span id="account-popover-email"></span><span id="account-popover-phone"></span></div></div><button class="icon-button" type="button" data-profile-action="settings" aria-label="Open settings dashboard" title="Settings">⚙</button></div></div>
           <div class="profile-summary"><button class="profile-photo" type="button" id="profile-avatar" data-profile-action="avatar" aria-label="Change profile photo"><span id="profile-avatar-initial" aria-hidden="true">V</span><img id="profile-avatar-image" src="/media/user/1782994890985.jpg" alt="" loading="lazy"></button><input class="profile-avatar-input" id="profile-avatar-input" type="file" accept="image/jpeg,image/png,image/webp"><div class="profile-counts"><div><strong id="profile-post-count">0</strong><span>posts</span></div><div><button class="profile-count-trigger" type="button" id="profile-follower-count" aria-haspopup="dialog" aria-controls="followers-following-modal"><strong>248</strong><span>followers</span></button></div><div><button class="profile-count-trigger" type="button" id="profile-following-count" aria-haspopup="dialog" aria-controls="followers-following-modal"><strong>180</strong><span>following</span></button></div></div></div>
           <div class="profile-bio"><span id="profile-bio-text">Making moments feel a little more vivid. ✨</span><a id="profile-external-link" href="" target="_blank" rel="noopener noreferrer" hidden></a></div>
@@ -2068,7 +2151,7 @@
               <label class="mascot-name-label" for="mascot-name-input">Mascot name<input id="mascot-name-input" maxlength="24" value="Mika" autocomplete="off"></label>
               <div class="mascot-setup-actions"><button class="mascot-upload-button" type="button" id="mascot-choose-reference">Choose photo or video</button><button class="mascot-generate-button" type="button" id="mascot-generate">✨ Create my mascot</button><button class="mascot-open-button" type="button" id="mascot-open-from-profile" hidden>Open companion</button></div>
               <p class="mascot-setup-status" id="mascot-setup-status" role="status" aria-live="polite"></p>
-              <p class="mascot-privacy-note">Your resized photo reference is stored only in this browser. The doll is stylized; it does not identify faces. Voice input uses your browser's speech-recognition service when available and may be processed under that provider's privacy settings; Vortex does not upload audio.</p>
+              <p class="mascot-privacy-note">Your resized photo reference is stored only in this browser. The doll is stylized; it does not identify faces. Voice input uses your browser's speech-recognition service when available. General chat text is sent to the AI service configured by the Vortex host; Vortex does not upload microphone audio.</p>
             </section>
             <form id="settings-form" class="settings-list">
               <fieldset class="settings-group">
@@ -2131,9 +2214,9 @@
             <div class="level-progress" id="level-progress" role="progressbar" aria-label="Progress to next creator level" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="level-progress-fill"></span></div>
             <div class="badge-grid" id="badge-grid" aria-live="polite"></div>
           </section>
-          <div class="profile-grid-tabs" role="tablist" aria-label="Profile media">
+          <div class="profile-grid-tabs" role="tablist" aria-label="V-User media">
             <button class="profile-grid-tab" type="button" id="profile-tab-posts" role="tab" aria-selected="true" data-profile-grid-tab="posts">Posts</button>
-            <button class="profile-grid-tab" type="button" id="profile-tab-reels" role="tab" aria-selected="false" data-profile-grid-tab="reels">Reels</button>
+            <button class="profile-grid-tab" type="button" id="profile-tab-reels" role="tab" aria-selected="false" data-profile-grid-tab="reels">V-Streams</button>
             <button class="profile-grid-tab" type="button" id="profile-tab-saved" role="tab" aria-selected="false" data-profile-grid-tab="saved">Saved</button>
           </div>
           <div class="creator-grid" id="creator-grid" aria-label="Creator posts"></div>
@@ -2144,10 +2227,32 @@
         <button class="nav-button" type="button" data-destination="home" aria-label="Home" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7"></path><path d="M5 9v12h5v-7h4v7h5V9"></path></svg><span>Home</span></button>
         <button class="nav-button" type="button" data-destination="explore" aria-label="Explore"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path><path d="m13.5 8.5-1.5 4-4 1.5 1.5-4 4-1.5Z"></path></svg><span>Explore</span></button>
         <button class="nav-button camera-nav" type="button" data-destination="camera" aria-label="Camera and AR"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="3"></rect><path d="m8 5 1.3-2h5.4L16 5"></path><circle cx="12" cy="12.5" r="4"></circle><path d="M12 10.5v4M10 12.5h4"></path></svg><span>Camera</span></button>
-        <button class="nav-button" type="button" data-destination="reels" aria-label="Reels"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"></rect><path d="m10 8 6 4-6 4V8Z"></path><path d="m7 3 4 5M15 3l4 5"></path></svg><span>Reels</span></button>
+        <button class="nav-button" type="button" data-destination="reels" aria-label="V-Streams"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"></rect><path d="m10 8 6 4-6 4V8Z"></path><path d="m7 3 4 5M15 3l4 5"></path></svg><span>V-Streams</span></button>
+        <button class="nav-button" type="button" data-destination="movie" aria-label="V-Movie"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M7 4v4M12 4v4M17 4v4M7 16v4M12 16v4M17 16v4M3 9h18M3 15h18"></path></svg><span>V-Movie</span></button>
         <button class="nav-button" type="button" data-destination="earning-store" aria-label="Earning and Store"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h18l-1.5-5h-15L3 9Z"></path><path d="M4 9v11h16V9M9 20v-7h6v7M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"></path></svg><span>Earning / Store</span></button>
-        <button class="nav-button" type="button" data-destination="profile" aria-label="Profile"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21a8 8 0 0 1 16 0"></path></svg><span>Profile</span></button>
+        <button class="nav-button" type="button" data-destination="profile" aria-label="V-User"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21a8 8 0 0 1 16 0"></path></svg><span>V-User</span></button>
       </nav>
+
+      <section class="quality-scanner" id="movie-quality-scanner" role="dialog" aria-modal="true" aria-labelledby="movie-quality-heading" hidden>
+        <div class="quality-scanner-card">
+          <h2 id="movie-quality-heading">AI Quality &amp; Copyright Scanner</h2>
+          <p id="movie-quality-copy">Scanning paid V-Movie for copyright signals and HD quality…</p>
+          <div class="scanner-countdown" id="movie-quality-countdown" aria-live="polite">5s</div>
+        </div>
+      </section>
+      <section class="movie-paywall" id="movie-paywall" role="dialog" aria-modal="true" aria-labelledby="movie-paywall-heading" hidden>
+        <div class="movie-paywall-card">
+          <h2 id="movie-paywall-heading">45-Minute Preview Finished!</h2>
+          <p id="movie-paywall-copy"></p>
+          <img class="movie-paywall-qr" id="movie-paywall-qr" alt="Simulated dynamic QR payment code">
+          <p class="subtle">Dynamic UPI / USD QR placeholder · no real payment is processed.</p>
+          <div class="movie-paywall-actions">
+            <button type="button" id="movie-unlock-coins">Unlock with V-Coins</button>
+            <button type="button" id="movie-unlock-qr" class="secondary">Simulate UPI / USD QR payment</button>
+          </div>
+          <button type="button" class="movie-paywall-close" id="movie-paywall-close">Close preview</button>
+        </div>
+      </section>
 
       <section class="store-modal" id="store-modal" role="dialog" aria-modal="true" aria-labelledby="store-modal-heading" hidden>
         <div class="store-modal-card">
@@ -2178,7 +2283,7 @@
       <aside class="mascot-widget" id="mascot-widget" role="dialog" aria-label="AI Anime Mascot Companion" hidden>
         <header class="mascot-widget-header" id="mascot-drag-handle">
           <span class="mascot-header-avatar mascot-avatar-scene" data-expression="helpful" aria-hidden="true"><span class="mascot-doll"><i class="mascot-doll-aura"></i><i class="mascot-doll-hair-back"></i><i class="mascot-doll-neck"></i><i class="mascot-doll-face"><i class="mascot-doll-eye left"></i><i class="mascot-doll-eye right"></i><i class="mascot-doll-blush left"></i><i class="mascot-doll-blush right"></i><i class="mascot-doll-mouth"></i></i><i class="mascot-doll-bangs"></i><i class="mascot-doll-body"></i><i class="mascot-doll-arm left"></i><i class="mascot-doll-arm right"></i><i class="mascot-doll-sparkle one">✦</i><i class="mascot-doll-sparkle two">✧</i></span></span>
-          <span class="mascot-widget-title"><strong id="mascot-widget-name">Mika</strong><span>Local companion · drag to move</span></span>
+          <span class="mascot-widget-title"><strong id="mascot-widget-name">Mika</strong><span>Vortex AI · drag to move</span></span>
           <button type="button" id="mascot-minimize" aria-label="Minimize mascot companion" title="Minimize">−</button>
           <button type="button" id="mascot-close" aria-label="Close mascot companion" title="Close">×</button>
         </header>
@@ -2189,8 +2294,9 @@
           </div>
           <div class="mascot-chat-log" id="mascot-chat-log" role="log" aria-label="Mascot conversation" aria-live="polite"></div>
           <form class="mascot-chat-compose" id="mascot-chat-form">
-            <div class="mascot-voice-row"><label><input type="checkbox" id="mascot-speak-replies"> Speak replies</label><span id="mascot-voice-status">Browser speech tools where supported.</span><button type="button" id="mascot-microphone" aria-label="Speak to mascot">🎙 Voice</button></div>
-            <div class="mascot-compose-line"><input id="mascot-prompt" name="prompt" maxlength="500" autocomplete="off" placeholder="Ask me about Vortex or your edits…" aria-label="Message your AI mascot" required><button type="submit">Send</button></div>
+            <div class="mascot-voice-row"><label><input type="checkbox" id="mascot-speak-replies"> Spoken replies</label><span id="mascot-voice-status">Spoken replies are off.</span><button type="button" id="mascot-microphone" aria-label="Speak to Mika">🎙 Voice</button></div>
+            <div class="mascot-compose-line"><input id="mascot-prompt" name="prompt" maxlength="500" autocomplete="off" placeholder="Ask me anything, or ask about Vortex…" aria-label="Message Mika" required><button type="submit">Send</button></div>
+            <details class="mascot-api-options"><summary>AI server access (optional)</summary><label for="mascot-access-token">Server access token, if required<input id="mascot-access-token" type="password" autocomplete="current-password" maxlength="256"></label><button type="button" id="mascot-save-access-token">Save for this tab</button><span>General questions use the AI server configured by the Vortex host. API keys stay on the server.</span></details>
             <p class="mascot-status" id="mascot-chat-status" role="status" aria-live="polite"></p>
           </form>
         </div>
@@ -2202,12 +2308,12 @@
         <div class="quick-panel-body" id="quick-panel-body"></div>
       </aside>
       <div class="quick-panel-shade" id="quick-panel-shade" hidden></div>
-      <section class="story-viewer" id="story-viewer" role="dialog" aria-modal="true" aria-label="Story viewer" hidden>
+      <section class="story-viewer" id="story-viewer" role="dialog" aria-modal="true" aria-label="V-Moments viewer" hidden>
         <div class="story-viewer-card">
           <div class="story-viewer-media" id="story-viewer-media"></div>
           <div class="story-editor-text-overlay" id="story-viewer-text-overlay"></div>
           <div class="story-viewer-top">
-            <div class="story-progress-track" id="story-progress-track" aria-label="Story progress"></div>
+            <div class="story-progress-track" id="story-progress-track" aria-label="V-Moment progress"></div>
             <div class="story-viewer-head"><span class="reel-avatar" id="story-viewer-avatar"></span><strong id="story-viewer-username"></strong><button type="button" class="story-viewer-close" id="story-viewer-close" aria-label="Close story">×</button></div>
           </div>
           <button class="story-nav previous" id="story-previous" type="button" aria-label="Previous story segment"></button>
@@ -2223,7 +2329,7 @@
             <div class="story-preview-media" id="story-preview-media"></div>
             <div class="story-editor-text-overlay" id="story-editor-text-overlay" aria-live="polite"></div>
             <input class="story-size-slider" id="story-text-size" type="range" min="16" max="64" value="28" aria-label="Text size" hidden>
-            <div class="story-editor-toolbar" aria-label="Story editing tools">
+            <div class="story-editor-toolbar" aria-label="V-Moment editing tools">
               <button class="story-editor-tool" type="button" id="story-text-tool" aria-label="Add text">Aa</button>
               <button class="story-editor-tool" type="button" id="story-sticker-tool" aria-label="Open stickers">▧</button>
               <button class="story-editor-tool" type="button" id="story-audio-toggle" aria-label="Mute video audio" aria-pressed="false" hidden>♫</button>
@@ -2231,7 +2337,7 @@
               <button class="story-editor-tool" type="button" data-story-quick-filter="colourful" aria-label="Colourful quick effect">✦</button>
             </div>
             <section class="story-text-editor" id="story-text-editor" aria-label="Text editor" hidden>
-              <input id="story-overlay-input" type="text" maxlength="120" placeholder="Type something…" aria-label="Story overlay text">
+              <input id="story-overlay-input" type="text" maxlength="120" placeholder="Type something…" aria-label="V-Moment overlay text">
               <div class="story-font-options" role="group" aria-label="Font family">
                 <button type="button" data-story-font="classic" aria-pressed="true">Classic</button>
                 <button type="button" data-story-font="signature" aria-pressed="false">Signature</button>
@@ -2240,7 +2346,7 @@
               </div>
               <div class="story-quick-chips"><button type="button" data-story-text-chip="mention">@ Mention</button><button type="button" data-story-text-chip="location">Location</button></div>
             </section>
-            <section class="story-sticker-sheet" id="story-sticker-sheet" role="dialog" aria-modal="true" aria-label="Interactive stickers" hidden>
+            <section class="story-sticker-sheet" id="story-sticker-sheet" role="dialog" aria-modal="true" aria-label="V-Moment interactive stickers" hidden>
               <header><h3>Stickers</h3><button type="button" id="story-sticker-close" aria-label="Close stickers">×</button></header>
               <div class="story-sticker-pills">
                 <button class="story-sticker-pill" type="button" data-story-sticker="Location">📍 Location</button>
@@ -2256,11 +2362,11 @@
               </div>
             </section>
             <section class="story-exit-confirm" id="story-exit-confirm" role="dialog" aria-modal="true" aria-labelledby="story-exit-heading" hidden>
-              <div class="story-exit-card"><h3 id="story-exit-heading">Save your story?</h3><p>Your edits can be saved as a draft or discarded.</p><button type="button" id="story-discard">Discard</button><button type="button" id="story-save-draft">Save Draft</button><button type="button" id="story-keep-editing">Keep Editing</button></div>
+              <div class="story-exit-card"><h3 id="story-exit-heading">Save your V-Moment?</h3><p>Your edits can be saved as a draft or discarded.</p><button type="button" id="story-discard">Discard</button><button type="button" id="story-save-draft">Save Draft</button><button type="button" id="story-keep-editing">Keep Editing</button></div>
             </section>
           </div>
           <div class="story-editor-filter-dock">
-            <div class="story-editor-filter-list" id="story-editor-filter-list" role="group" aria-label="Story filters">
+            <div class="story-editor-filter-list" id="story-editor-filter-list" role="group" aria-label="V-Moment filters">
               <button class="story-editor-filter" type="button" data-story-filter="bright" aria-pressed="false">Bright</button>
               <button class="story-editor-filter" type="button" data-story-filter="low-light" aria-pressed="false">Low Light+</button>
               <button class="story-editor-filter" type="button" data-story-filter="4k" aria-pressed="false">4K Ultra</button>
@@ -2269,11 +2375,11 @@
               <button class="story-editor-filter" type="button" data-story-filter="colourful" aria-pressed="false">Colourful</button>
             </div>
           </div>
-          <input class="story-preview-caption" id="story-preview-caption" type="text" maxlength="160" placeholder="Add a caption…" aria-label="Story caption">
-          <div class="story-sharing-bar" role="group" aria-label="Share story">
-            <button type="button" id="story-share-own" aria-pressed="true">Your story</button>
+          <input class="story-preview-caption" id="story-preview-caption" type="text" maxlength="160" placeholder="Add a caption…" aria-label="V-Moment caption">
+          <div class="story-sharing-bar" role="group" aria-label="Share V-Moment">
+            <button type="button" id="story-share-own" aria-pressed="true">Your V-Moments</button>
             <button type="button" id="story-share-close-friends" aria-pressed="false">Close Friends</button>
-            <button class="story-send-button" type="button" id="story-share-button" aria-label="Send story" title="Send story" disabled>➤</button>
+            <button class="story-send-button" type="button" id="story-share-button" aria-label="Share V-Moment" title="Share V-Moment" disabled>➤</button>
           </div>
         </div>
       </section>
@@ -2327,7 +2433,7 @@
             <input name="comment" maxlength="300" autocomplete="off" placeholder="Add a comment..." aria-label="Add a comment" required>
             <button type="submit">Post</button>
           </form>
-          <button class="vault-restore-viewer" id="vault-restore-viewer" type="button" hidden>Restore to Profile</button>
+          <button class="vault-restore-viewer" id="vault-restore-viewer" type="button" hidden>Restore to V-User</button>
         </div>
       </section>
       <section class="profile-edit-modal" id="profile-edit-modal" role="dialog" aria-modal="true" aria-labelledby="profile-edit-heading" hidden>
@@ -2545,7 +2651,7 @@
               <label class="capture-slider-row" for="capture-saturation">Saturation <input id="capture-saturation" type="range" min="-50" max="50" value="0" data-edit-slider="saturation" aria-label="Saturation"><span class="capture-slider-value" data-slider-value="saturation">0%</span></label>
               <label class="capture-slider-row" for="capture-warmth">Warmth / Color Shift <input id="capture-warmth" type="range" min="-50" max="50" value="0" data-edit-slider="warmth" aria-label="Warmth and color shift"><span class="capture-slider-value" data-slider-value="warmth">0°</span></label>
             </details>
-            <label for="capture-aspect-ratio">Crop &amp; Aspect Ratio<select id="capture-aspect-ratio"><option value="square">1:1 Square</option><option value="story">9:16 Story / Reels</option><option value="portrait" selected>4:5 Portrait</option></select></label>
+            <label for="capture-aspect-ratio">Crop &amp; Aspect Ratio<select id="capture-aspect-ratio"><option value="square">1:1 Square</option><option value="story">9:16 V-Moments / V-Streams</option><option value="portrait" selected>4:5 Portrait</option></select></label>
             <label for="capture-text-input">Text Overlay<input id="capture-text-input" type="text" maxlength="80" placeholder="Add a caption over your media"></label>
             <label for="capture-sticker-input">Sticker Overlay<select id="capture-sticker-input"><option value="">No sticker</option><option value="✨">✨ Sparkle</option><option value="💖">💖 Heart</option><option value="🌈">🌈 Rainbow</option><option value="🔥">🔥 Fire</option><option value="🌸">🌸 Blossom</option><option value="⭐">⭐ Star</option></select></label>
             <div class="capture-drawing-controls" role="group" aria-label="Draw on your capture">
@@ -2562,7 +2668,7 @@
               <button type="button" id="capture-share-device">Share…</button>
               <button type="button" id="capture-continue-upload">Continue to Upload</button>
               <button type="button" id="capture-publish-feed">Publish to Feed</button>
-              <button type="button" id="capture-publish-reel">Publish to Reels</button>
+              <button type="button" id="capture-publish-reel">Publish to V-Streams</button>
             </div>
             <p class="capture-preview-status" id="capture-preview-status" role="status" aria-live="polite"></p>
           </div>
@@ -2683,7 +2789,7 @@
           console.error(seedNetworkError, error);
         }
         let stories = [
-          { username: "Your story", avatar: "+", own: true, src: "/media/user/1782994890985.jpg", caption: "Your latest moment" },
+          { username: "Your V-Moments", avatar: "+", own: true, src: "/media/user/1782994890985.jpg", caption: "Your latest moment" },
           { username: "maya.lee", avatar: "🌅", scene: "mountain", caption: "Golden hour in Ladakh" },
           { username: "arjun.k", avatar: "☕", scene: "city", caption: "Mumbai after dark" },
           { username: "nina.frames", avatar: "🌿", src: "/media/user/IMG_20260622_073632_238.webp", caption: "A slow weekend in Goa" },
@@ -2902,7 +3008,7 @@
             ? Object.fromEntries(Object.entries(stored.creatorTotals).flatMap(([username, total]) => {
                 if (!isSafeWalletUsername(username) || !total || typeof total !== "object"
                     || !Number.isSafeInteger(total.giftCount) || total.giftCount < 0
-                    || !Number.isSafeInteger(total.coins) || total.coins < 0 || total.coins > 1_000_000_000) return [];
+                    || !Number.isFinite(total.coins) || total.coins < 0 || total.coins > 1_000_000_000) return [];
                 return [[username, { giftCount: total.giftCount, coins: total.coins }]];
               }))
             : {};
@@ -2933,11 +3039,11 @@
               normalizedTotals[gift.recipient].coins += gift.cost;
             }
           });
-          const validTransactionTypes = new Set(["daily-login", "streak-reward", "trending-reward", "weekly-reward", "gift-sent", "gift-received", "live-ticket", "store-purchase", "store-ad-reward", "store-redeem", "store-boost", "store-account", "store-content", "store-subscription"]);
+          const validTransactionTypes = new Set(["daily-login", "streak-reward", "trending-reward", "weekly-reward", "gift-sent", "gift-received", "live-ticket", "store-purchase", "store-ad-reward", "store-redeem", "store-boost", "store-account", "store-content", "store-subscription", "movie-purchase", "movie-sale"]);
           const transactions = Array.isArray(stored.transactions)
             ? stored.transactions.flatMap((transaction) => {
                 if (!transaction || !validTransactionTypes.has(transaction.type)
-                    || !Number.isSafeInteger(transaction.amount) || Math.abs(transaction.amount) > 1_000_000_000
+                    || !Number.isFinite(transaction.amount) || Math.abs(transaction.amount) > 1_000_000_000
                     || typeof transaction.description !== "string"
                     || typeof transaction.createdAt !== "string" || Number.isNaN(Date.parse(transaction.createdAt))) return [];
                 return [{
@@ -2949,11 +3055,15 @@
               }).slice(-500)
             : [];
           return {
-            balance: Number.isSafeInteger(stored.balance) && stored.balance >= 0 && stored.balance <= 1_000_000_000
+            balance: Number.isFinite(stored.balance) && stored.balance >= 0 && stored.balance <= 1_000_000_000
               ? stored.balance : 500,
             transactions,
             receivedGifts,
             creatorTotals: normalizedTotals,
+            creatorWallets: stored.creatorWallets && typeof stored.creatorWallets === "object" && !Array.isArray(stored.creatorWallets)
+              ? Object.fromEntries(Object.entries(stored.creatorWallets).filter(([username, balance]) =>
+                  isSafeWalletUsername(username) && Number.isFinite(balance) && balance >= 0 && balance <= 1_000_000_000))
+              : {},
             rewardedTrendingPostIds: Array.isArray(stored.rewardedTrendingPostIds)
               ? [...new Set(stored.rewardedTrendingPostIds.filter((id) => typeof id === "string" && /^[a-zA-Z0-9._:-]{1,160}$/.test(id)))].slice(-500)
               : [],
@@ -2964,7 +3074,7 @@
         const walletData = normalizeWalletData(parseSeedAdminValue(walletStorageKey, {}));
         const storeStorageKey = "vortex_store_data";
         const storeContentCatalog = {
-          "neon-trails": { title: "Neon Trails · Short Movie", cost: 80, episodes: ["Short movie"] },
+          "neon-trails": { title: "Neon Trails · V-Stream", cost: 80, episodes: ["V-Stream preview"] },
           "skybound-season-1": { title: "Skybound · Season 1", cost: 200, episodes: ["Episode 1 · First Light", "Episode 2 · The Crossing", "Episode 3 · New Horizons"] }
         };
         const storeAccountCatalog = {
@@ -3041,6 +3151,87 @@
           return { version: 2, transactions, purchases, redeemedRecharges, unlockedContent, followerBoosts, accountsPurchased, accountListings, adClaims, subscriptions, cashouts, watchHistory };
         }
         const storeData = normalizeStoreData(parseSeedAdminValue(storeStorageKey, {}));
+        const movieStorageKey = "vortex_movies_v1";
+        const movieSalesStorageKey = "vortex_movie_sales_v1";
+        const platformLedgerStorageKey = "vortex_platform_ledger_v1";
+        const movieFormats = new Set(["movie", "web-series", "season", "drama", "tv-show"]);
+        function normalizeMovieCatalog(value) {
+          if (!Array.isArray(value)) return [];
+          return value.flatMap((movie) => {
+            if (!movie || typeof movie !== "object" || Array.isArray(movie)
+                || typeof movie.id !== "string" || !/^movie-[a-zA-Z0-9-]{1,100}$/.test(movie.id)
+                || typeof movie.title !== "string" || !movie.title.trim() || movie.title.length > 100
+                || !movieFormats.has(movie.format)
+                || typeof movie.src !== "string" || movie.src.length > 2048
+                || !isSafeWalletUsername(movie.uploader)
+                || !Number.isFinite(movie.timestamp) || movie.timestamp < 0
+                || !Number.isFinite(movie.durationSeconds) || movie.durationSeconds < 1800
+                || !Number.isSafeInteger(movie.width) || movie.width < 1
+                || !Number.isSafeInteger(movie.height) || movie.height < 1
+                || typeof movie.paid !== "boolean") return [];
+            let mediaUrl;
+            try {
+              mediaUrl = new URL(movie.src, location.origin);
+            } catch (error) {
+              return [];
+            }
+            if (!["http:", "https:"].includes(mediaUrl.protocol) || mediaUrl.origin !== location.origin) return [];
+            return [{
+              id: movie.id,
+              title: movie.title.trim(),
+              format: movie.format,
+              src: mediaUrl.href,
+              uploader: movie.uploader,
+              timestamp: movie.timestamp,
+              durationSeconds: movie.durationSeconds,
+              width: movie.width,
+              height: movie.height,
+              paid: movie.paid,
+              autoMigrated: movie.autoMigrated === true,
+              unlockedBy: Array.isArray(movie.unlockedBy)
+                ? [...new Set(movie.unlockedBy.filter(isSafeWalletUsername))].slice(-500)
+                : []
+            }];
+          }).slice(-100);
+        }
+        function normalizeMovieSales(value) {
+          if (!Array.isArray(value)) return [];
+          return value.flatMap((sale) => {
+            if (!sale || typeof sale !== "object" || Array.isArray(sale)
+                || typeof sale.id !== "string" || !/^sale-[a-zA-Z0-9-]{1,100}$/.test(sale.id)
+                || typeof sale.movieTitle !== "string" || sale.movieTitle.length > 100
+                || !isSafeWalletUsername(sale.seller) || !isSafeWalletUsername(sale.buyer)
+                || !["v-coins", "qr"].includes(sale.method)
+                || !Number.isSafeInteger(sale.gross) || sale.gross < 1
+                || !Number.isFinite(sale.commission) || sale.commission !== sale.gross * 0.10
+                || !Number.isFinite(sale.payout) || sale.payout !== sale.gross * 0.90
+                || typeof sale.createdAt !== "string" || Number.isNaN(Date.parse(sale.createdAt))) return [];
+            return [{
+              id: sale.id,
+              movieTitle: sale.movieTitle,
+              seller: sale.seller,
+              buyer: sale.buyer,
+              method: sale.method,
+              gross: sale.gross,
+              commission: sale.commission,
+              payout: sale.payout,
+              createdAt: sale.createdAt
+            }];
+          }).slice(-500);
+        }
+        function normalizePlatformLedger(value) {
+          const stored = value && typeof value === "object" && !Array.isArray(value) ? value : {};
+          const sales = normalizeMovieSales(stored.sales);
+          return {
+            commissionCoins: Number.isFinite(stored.commissionCoins) && stored.commissionCoins >= 0
+              ? stored.commissionCoins : sales.reduce((sum, sale) => sum + sale.commission, 0),
+            sales
+          };
+        }
+        let movieCatalog = normalizeMovieCatalog(parseSeedAdminValue(movieStorageKey, []));
+        let movieSales = normalizeMovieSales(parseSeedAdminValue(movieSalesStorageKey, []));
+        let platformLedger = normalizePlatformLedger(parseSeedAdminValue(platformLedgerStorageKey, {}));
+        let activePaywallMovieId = "";
         const leaderboardStorageKey = "vortex_leaderboard_data";
         const dailyChallenges = [
           { id: "dance-flip-2026", tag: "#DanceFlip2026", prompt: "Show your cleanest transition in a 15-second clip." },
@@ -4180,6 +4371,163 @@
         }
         const notificationMap = readNotificationMap(notificationStorageKey);
         const notificationPreferences = readNotificationMap(notificationPreferencesStorageKey);
+        const phase1StateStorageKey = "vortex.phase1.state.v1";
+        const phase1StateListeners = new Set();
+        let phase1Revision = 0;
+        let phase1UpdatedAt = "";
+        const phase1StateBus = {
+          subscribe(listener) {
+            if (typeof listener !== "function") throw new TypeError("State listeners must be functions.");
+            phase1StateListeners.add(listener);
+            return () => phase1StateListeners.delete(listener);
+          },
+          emit(domain, state) {
+            phase1StateListeners.forEach((listener) => {
+              try {
+                listener({ domain, revision: state.revision });
+              } catch (error) {
+                console.error(`Vortex state listener failed for ${domain}.`, error);
+              }
+            });
+            window.dispatchEvent(new CustomEvent("vortex:state-change", {
+              detail: { domain, revision: state.revision }
+            }));
+          }
+        };
+        window.vortexStateBus = phase1StateBus;
+        function buildPhase1Snapshot(revision = phase1Revision + 1) {
+          const profilePosts = posts.filter((post) => post.isCreator && !isPostVaulted(post.id))
+            .flatMap((post) => post.slides || []);
+          const connections = getConnectionLists("");
+          const activeStories = stories.filter((story) => Number.isFinite(story.timestamp)
+            && Date.now() - story.timestamp <= 86_400_000);
+          return {
+            version: 1,
+            revision,
+            updatedAt: new Date().toISOString(),
+            profile: {
+              userId: currentUser?.id || "self",
+              username: profile.username,
+              displayName: profile.displayName,
+              posts: profilePosts.length,
+              followers: profile.followers,
+              displayedFollowers: connections.followers.length,
+              following: connections.following.length
+            },
+            stories: activeStories.map((story) => ({
+              id: story.id,
+              userId: story.userId,
+              username: story.username,
+              mediaUrl: story.localObjectUrl ? "" : story.mediaUrl || story.src || "",
+              video: story.video === true,
+              timestamp: story.timestamp,
+              viewerCount: Array.isArray(story.viewers) ? story.viewers.length : 0
+            })),
+            notifications: notificationMap,
+            connectionsByUser: Object.fromEntries(Object.entries(userProfileConnections).map(([userId, lists]) => [
+              userId,
+              Object.fromEntries(Object.entries(lists).map(([type, users]) =>
+                [type, users.filter((user) => !user.isGenerated)]))
+            ])),
+            dmThreads: dmThreads.map((thread) => ({
+              username: thread.username,
+              messages: thread.messages.slice(-100)
+            }))
+          };
+        }
+        function publishPhase1State(domain) {
+          const state = buildPhase1Snapshot();
+          phase1Revision = state.revision;
+          phase1UpdatedAt = state.updatedAt;
+          try {
+            localStorage.setItem(phase1StateStorageKey, JSON.stringify(state));
+          } catch (error) {
+            console.error(`Could not persist Phase 1 state after ${domain} changed.`, error);
+            throw error;
+          }
+          phase1StateBus.emit(domain, state);
+          return state;
+        }
+        function persistPhase1Domain(key, value, domain) {
+          localStorage.setItem(key, value);
+          publishPhase1State(domain);
+        }
+        function applyPhase1Snapshot(state) {
+          if (!state || state.version !== 1 || !Number.isSafeInteger(state.revision)
+            || typeof state.updatedAt !== "string"
+            || state.revision < phase1Revision
+            || (state.revision === phase1Revision && state.updatedAt <= phase1UpdatedAt)) return;
+          phase1Revision = state.revision;
+          phase1UpdatedAt = state.updatedAt;
+          if (state.profile && typeof state.profile === "object") {
+            if (state.profile.username === profile.username && Number.isSafeInteger(state.profile.followers)
+              && Number.isSafeInteger(state.profile.following)) {
+              profile.followers = state.profile.followers;
+              profile.following = state.profile.following;
+              const displayedFollowers = Number.isSafeInteger(state.profile.displayedFollowers)
+                ? state.profile.displayedFollowers : state.profile.followers;
+              profileConnections.followers = syncConnectionCount(
+                profileConnections.followers, displayedFollowers, "self", "followers");
+              profileConnections.following = syncConnectionCount(
+                profileConnections.following, state.profile.following, "self", "following");
+            }
+          }
+          if (state.notifications && typeof state.notifications === "object" && !Array.isArray(state.notifications)) {
+            Object.keys(notificationMap).forEach((key) => delete notificationMap[key]);
+            Object.assign(notificationMap, state.notifications);
+            updateNotificationBadge();
+            if (!panel.hidden && panel.dataset.panelType === "notifications") renderNotificationsPanel(false);
+          }
+          if (state.connectionsByUser && typeof state.connectionsByUser === "object" && !Array.isArray(state.connectionsByUser)) {
+            Object.entries(state.connectionsByUser).forEach(([userId, lists]) => {
+              if (!lists || typeof lists !== "object" || Array.isArray(lists)) return;
+              userProfileConnections[userId] = normalizeProfileConnections(lists);
+            });
+          }
+          if (Array.isArray(state.dmThreads)) {
+            state.dmThreads.forEach((storedThread) => {
+              if (!storedThread || typeof storedThread.username !== "string" || !Array.isArray(storedThread.messages)) return;
+              const thread = dmThreads.find((item) => item.username === storedThread.username);
+              if (thread) thread.messages = storedThread.messages.filter((message) => typeof message === "string").slice(-100);
+            });
+            if (!panel.hidden && panel.dataset.panelType === "messages") renderDmPanel();
+          }
+          if (Array.isArray(state.stories)) {
+            restoreStoryFeed().catch((error) => console.error("Could not synchronize active stories.", error));
+          }
+          if (currentView === "profile") renderProfile();
+          else if (currentView === "user-profile") renderUserProfile(activeUserProfileId);
+          if (!connectionsModal.hidden) renderConnectionList();
+          phase1StateBus.emit("remote-sync", state);
+        }
+        window.addEventListener("storage", (event) => {
+          if (event.key !== phase1StateStorageKey || !event.newValue) return;
+          try {
+            applyPhase1Snapshot(JSON.parse(event.newValue));
+          } catch (error) {
+            console.error("Could not synchronize Phase 1 state from another tab.", error);
+          }
+        });
+        try {
+          const persistedPhase1State = localStorage.getItem(phase1StateStorageKey);
+          if (persistedPhase1State) {
+            const parsedPhase1State = JSON.parse(persistedPhase1State);
+            if (parsedPhase1State && Number.isSafeInteger(parsedPhase1State.revision)) {
+              phase1Revision = parsedPhase1State.revision;
+              phase1UpdatedAt = typeof parsedPhase1State.updatedAt === "string" ? parsedPhase1State.updatedAt : "";
+            }
+          }
+          publishPhase1State("startup");
+          console.info("[Vortex Phase 1] State health", {
+            persisted: true,
+            domains: ["profile", "stories", "notifications", "dm-threads"],
+            stories: stories.length,
+            notifications: Object.values(notificationMap).reduce((count, items) => count + (Array.isArray(items) ? items.length : 0), 0),
+            dmThreads: dmThreads.length
+          });
+        } catch (error) {
+          console.error("Vortex Phase 1 state health check failed.", error);
+        }
         function currentNotificationRecipientId() {
           return profile.username || currentUser?.id || currentUser?.name || "local-user";
         }
@@ -4229,7 +4577,7 @@
           bell.setAttribute("aria-label", unreadCount ? `Notifications, ${unreadCount} unread` : "Notifications");
         }
         function persistNotificationMap() {
-          localStorage.setItem(notificationStorageKey, JSON.stringify(notificationMap));
+          persistPhase1Domain(notificationStorageKey, JSON.stringify(notificationMap), "notifications");
         }
         function markNotificationRead(notificationId) {
           const recipientId = currentNotificationRecipientId();
@@ -5292,7 +5640,9 @@
             progress.setAttribute("aria-valuenow", "0");
             progress.setAttribute("aria-valuetext", formatCameraTime(0));
             document.querySelector("#camera-shutter").classList.add("is-recording");
-            document.querySelector("#camera-status").textContent = `Recording ${recordingMode.toLowerCase()} · hold the shutter or release to finish.`;
+            const recordingLabel = recordingMode === "STORY" ? "V-Moment"
+              : recordingMode === "REEL" ? "V-Stream" : "highlight";
+            document.querySelector("#camera-status").textContent = `Recording ${recordingLabel} · hold the shutter or release to finish.`;
             document.querySelector("#camera-record-time").textContent = formatCameraTime(0);
             cameraRecordingTimer = window.setInterval(() => {
               const elapsed = (Date.now() - cameraRecordingStartedAt) / 1000;
@@ -5957,7 +6307,7 @@
           back.setAttribute("aria-label", "Back to home");
           back.textContent = "‹";
           const heading = document.createElement("strong");
-          heading.textContent = "Reels";
+          heading.textContent = "V-Streams";
           const feedLabel = document.createElement("button");
           feedLabel.className = "reel-feed-label";
           feedLabel.type = "button";
@@ -6245,6 +6595,39 @@
             }
           });
         }, { root: reelPlayer, threshold: [0, 0.65, 1] });
+        async function removeSharedReel(captureId) {
+          try {
+            const response = await fetch(`/api/shared-media?id=${encodeURIComponent(captureId)}`, { method: "DELETE" });
+            if (!response.ok) throw new Error(`Shared media could not be removed (${response.status}).`);
+          } catch (error) {
+            console.error(`Could not remove invalid shared V-Stream ${captureId}.`, error);
+            document.querySelector("#navigation-status").textContent = error.message;
+          }
+        }
+        reelPlayer.addEventListener("loadedmetadata", (event) => {
+          const video = event.target;
+          if (!(video instanceof HTMLVideoElement) || !video.classList.contains("reel-media")
+              || (Number.isFinite(video.duration) && video.duration < 180)) return;
+          const card = video.closest(".reel-card");
+          if (!card) return;
+          video.pause();
+          reelObserver.unobserve(card);
+          card.remove();
+          reelCards = reelCards.filter((entry) => entry !== card);
+          const captureId = card.dataset.reelId;
+          const captureIndex = capturedReels.findIndex((capture) => capture.id === captureId);
+          if (captureIndex >= 0) {
+            capturedReels.splice(captureIndex, 1);
+            try {
+              localStorage.setItem(capturedReelsStorageKey, JSON.stringify(capturedReels));
+            } catch (error) {
+              console.error("Could not persist removal of an invalid V-Stream.", error);
+              document.querySelector("#navigation-status").textContent = `Could not save V-Streams: ${error.message}`;
+            }
+            if (knownSharedVideoIds.has(captureId)) void removeSharedReel(captureId);
+          }
+          showReelFeedback("V-Streams only support videos under 3 minutes; a longer or unverifiable video was removed.");
+        }, true);
         reelCards.forEach((card) => reelObserver.observe(card));
 
         function formatReelLikes(value) {
@@ -6752,6 +7135,11 @@
           });
           const changed = activeStories.length !== stories.length;
           stories = activeStories;
+          if (changed && typeof persistStoryFeed === "function") {
+            persistStoryFeed().then(() => publishPhase1State("stories-expired")).catch((error) => {
+              console.error("Could not persist expired story cleanup.", error);
+            });
+          }
           return changed;
         }
 
@@ -6766,13 +7154,13 @@
           const ownStory = `
             <div class="story add-story">
               <span class="story-ring${ownStories.length ? " has-active-story" : ""}">
-                ${ownStories.length ? `<button class="story-view-button" type="button" data-story-index="${stories.indexOf(ownStories[0])}" aria-label="View your active story"></button>` : ""}
+                ${ownStories.length ? `<button class="story-view-button" type="button" data-story-index="${stories.indexOf(ownStories[0])}" aria-label="View your active V-Moment"></button>` : ""}
                 <span class="story-avatar">${profile.avatar
                   ? `<img src="${escapeSeedHtml(profile.avatar)}" alt="">`
                   : escapeSeedHtml(profile.username.charAt(0).toUpperCase() || "Y")}</span>
-                <button class="story-add-badge" type="button" aria-label="Add to your story">+</button>
+                <button class="story-add-badge" type="button" aria-label="Add a V-Moment">+</button>
               </span>
-              <span class="story-name">Your story</span>
+              <span class="story-name">Your V-Moments</span>
             </div>
           `;
           const seenUsers = new Set();
@@ -6783,7 +7171,7 @@
               return true;
             })
             .map(({ story, index }) => `
-              <button class="story" type="button" data-story-index="${index}" aria-label="View ${escapeSeedHtml(story.username)}'s story">
+              <button class="story" type="button" data-story-index="${index}" aria-label="View ${escapeSeedHtml(story.username)}'s V-Moment">
                 <span class="story-ring has-active-story"><span class="story-avatar">${escapeSeedHtml(story.avatar)}</span></span>
                 <span class="story-name">${escapeSeedHtml(story.username)}</span>
               </button>
@@ -7396,7 +7784,7 @@
               const content = storeContentCatalog[item];
               const unlocked = storeData.unlockedContent.some((entry) => entry.id === item);
               button.disabled = !content || (!unlocked && walletData.balance < content.cost);
-              button.textContent = unlocked ? "Play unlocked stream" : item === "skybound-season-1" ? "Unlock Season 1" : "Unlock short movie";
+              button.textContent = unlocked ? "Play unlocked stream" : item === "skybound-season-1" ? "Unlock Season 1" : "Unlock V-Stream";
             }
             if (action === "subscribe-creator") {
               const subscription = storeData.subscriptions.find((entry) => entry.creatorId === item);
@@ -7456,6 +7844,19 @@
             const empty = document.createElement("li");
             empty.textContent = "No cashout records yet.";
             cashoutHistory.append(empty);
+          }
+
+          const movieSalesHistory = document.querySelector("#movie-sales-history");
+          movieSalesHistory.replaceChildren();
+          movieSales.filter((sale) => sale.seller === profile.username).slice(-8).reverse().forEach((sale) => {
+            const row = document.createElement("li");
+            row.textContent = `${sale.movieTitle} · Gross Sale: ${formatMovieCoins(sale.gross)} V-Coins | Platform Fee (10%): ${formatMovieCoins(sale.commission)} V-Coins | Net Credited (90%): ${formatMovieCoins(sale.payout)} V-Coins`;
+            movieSalesHistory.append(row);
+          });
+          if (!movieSales.some((sale) => sale.seller === profile.username)) {
+            const empty = document.createElement("li");
+            empty.textContent = "V-Movie sale breakdowns will appear here.";
+            movieSalesHistory.append(empty);
           }
 
           const vipCreators = document.querySelector("#store-vip-creators");
@@ -7524,8 +7925,377 @@
           }
         }
 
+        function getMoviePrice(movie) {
+          const ageInHours = (Date.now() - movie.timestamp) / (1000 * 60 * 60);
+          if (!movie.paid || ageInHours >= 192) return 0;
+          if (ageInHours <= 12) return 60;
+          if (ageInHours <= 24) return 50;
+          if (ageInHours <= 48) return 40;
+          if (ageInHours <= 72) return 30;
+          if (ageInHours <= 96) return 20;
+          if (ageInHours <= 120) return 10;
+          return 5;
+        }
+
+        function formatMovieCoins(amount) {
+          return Number.isInteger(amount) ? amount.toLocaleString() : amount.toFixed(2).replace(/0+$/, "").replace(/\.$/, "");
+        }
+
+        function persistMovieCatalog(nextCatalog) {
+          try {
+            localStorage.setItem(movieStorageKey, JSON.stringify(nextCatalog));
+          } catch (error) {
+            showReelFeedback(`Could not save V-Movie catalog: ${error.message}`);
+            return false;
+          }
+          movieCatalog = nextCatalog;
+          return true;
+        }
+
+        function migrateExpiredMovies() {
+          let migrationChanged = false;
+          const nextCatalog = movieCatalog.map((movie) => {
+            if (movie.paid && Date.now() - movie.timestamp >= 192 * 60 * 60 * 1000) {
+              migrationChanged = true;
+              return { ...movie, paid: false, autoMigrated: true };
+            }
+            return movie;
+          });
+          if (migrationChanged) {
+            try {
+              localStorage.setItem(movieStorageKey, JSON.stringify(nextCatalog));
+              movieCatalog = nextCatalog;
+            } catch (error) {
+              console.error("Could not persist a V-Movie's scheduled free-feed migration.", error);
+              showReelFeedback(`A V-Movie reached its free-feed date but could not be saved: ${error.message}`);
+            }
+          }
+        }
+
+        function updateMoviePriceLabels() {
+          migrateExpiredMovies();
+          movieCatalog.forEach((movie) => {
+            const priceLabel = document.querySelector(`[data-movie-price-id="${CSS.escape(movie.id)}"]`);
+            if (!priceLabel) return;
+            const currentPrice = getMoviePrice(movie);
+            priceLabel.textContent = currentPrice
+              ? `${currentPrice} V-Coins · ₹${currentPrice} / $${(currentPrice / 90).toFixed(2)}`
+              : "FREE · Public V-Movie";
+          });
+        }
+
+        function renderMovieCatalog() {
+          const catalog = document.querySelector("#v-movie-catalog");
+          if (!catalog) return;
+          migrateExpiredMovies();
+          catalog.replaceChildren();
+          if (!movieCatalog.length) {
+            const empty = document.createElement("p");
+            empty.className = "movie-empty";
+            empty.textContent = "No V-Movies yet. Upload a movie, web series, season, drama, or TV show that is at least 30 minutes long.";
+            catalog.append(empty);
+            return;
+          }
+          [...movieCatalog].sort((left, right) => right.timestamp - left.timestamp).forEach((movie) => {
+            const card = document.createElement("article");
+            card.className = "movie-card";
+            const video = document.createElement("video");
+            video.src = movie.src;
+            video.controls = true;
+            video.preload = "metadata";
+            video.playsInline = true;
+            video.dataset.movieId = movie.id;
+            video.setAttribute("aria-label", `${movie.title} V-Movie player`);
+            video.addEventListener("timeupdate", () => {
+              const isUnlocked = movie.unlockedBy.includes(profile.username) || movie.uploader === profile.username;
+              if (!isUnlocked && getMoviePrice(movie) > 0 && video.currentTime >= 2700) {
+                video.pause();
+                openMoviePaywall(movie.id);
+              }
+            });
+            video.addEventListener("loadedmetadata", () => {
+              if (Number.isFinite(video.duration) && video.duration >= 1800) return;
+              video.pause();
+              card.remove();
+              persistMovieCatalog(movieCatalog.filter((entry) => entry.id !== movie.id));
+              showReelFeedback("V-Movie only supports videos that are at least 30 minutes long; this title was removed.");
+            }, { once: true });
+            const body = document.createElement("div");
+            body.className = "movie-card-body";
+            const titleRow = document.createElement("div");
+            titleRow.className = "movie-card-title-row";
+            const title = document.createElement("h3");
+            title.textContent = movie.title;
+            const price = document.createElement("span");
+            price.className = "movie-price";
+            price.dataset.moviePriceId = movie.id;
+            const currentPrice = getMoviePrice(movie);
+            price.textContent = currentPrice
+              ? `${currentPrice} V-Coins · ₹${currentPrice} / $${(currentPrice / 90).toFixed(2)}`
+              : "FREE · Public V-Movie";
+            titleRow.append(title, price);
+            const description = document.createElement("p");
+            description.textContent = `${movie.format.replace("-", " ")} · ${formatMovieDuration(movie.durationSeconds)}`;
+            const metadata = document.createElement("span");
+            metadata.className = "movie-card-meta";
+            metadata.textContent = `@${movie.uploader} · ${movie.width}×${movie.height}${movie.autoMigrated ? " · Migrated to Free V-Movie Feed" : ""}`;
+            body.append(titleRow, description, metadata);
+            card.append(video, body);
+            catalog.append(card);
+          });
+        }
+
+        function formatMovieDuration(seconds) {
+          const hours = Math.floor(seconds / 3600);
+          const minutes = Math.floor(seconds % 3600 / 60);
+          return hours ? `${hours}h ${minutes}m` : `${minutes}m`;
+        }
+
+        function readVideoFileMetadata(file) {
+          return new Promise((resolve, reject) => {
+            const source = typeof file === "string" ? file : URL.createObjectURL(file);
+            const revokeSource = typeof file !== "string";
+            const video = document.createElement("video");
+            const cleanup = () => {
+              video.removeAttribute("src");
+              video.load();
+              if (revokeSource) URL.revokeObjectURL(source);
+            };
+            video.preload = "metadata";
+            video.addEventListener("loadedmetadata", () => {
+              const metadata = {
+                durationSeconds: video.duration,
+                width: video.videoWidth,
+                height: video.videoHeight
+              };
+              cleanup();
+              if (!Number.isFinite(metadata.durationSeconds) || metadata.durationSeconds <= 0
+                  || !metadata.width || !metadata.height) {
+                reject(new Error("The selected video did not provide valid duration and resolution metadata."));
+                return;
+              }
+              resolve(metadata);
+            }, { once: true });
+            video.addEventListener("error", () => {
+              const reason = video.error?.message || "video metadata could not be read";
+              cleanup();
+              reject(new Error(reason));
+            }, { once: true });
+            video.src = source;
+          });
+        }
+
+        async function runMovieQualityScanner() {
+          const scanner = document.querySelector("#movie-quality-scanner");
+          const countdown = document.querySelector("#movie-quality-countdown");
+          const copy = document.querySelector("#movie-quality-copy");
+          scanner.hidden = false;
+          copy.textContent = "Simulated AI quality and copyright scan in progress…";
+          for (let seconds = 5; seconds > 0; seconds -= 1) {
+            countdown.textContent = `${seconds}s`;
+            await new Promise((resolve) => window.setTimeout(resolve, 1000));
+          }
+          countdown.textContent = "✓";
+          copy.textContent = "Scan complete. Resolution gate verified.";
+          await new Promise((resolve) => window.setTimeout(resolve, 150));
+          scanner.hidden = true;
+        }
+
+        function makeMovieQrPlaceholder(movie, price) {
+          const seed = `${movie.id}:${price}`;
+          const blocks = [];
+          for (let row = 0; row < 21; row += 1) {
+            for (let column = 0; column < 21; column += 1) {
+              const finder = [[0, 0], [14, 0], [0, 14]].some(([left, top]) =>
+                column >= left && column < left + 7 && row >= top && row < top + 7
+                && (column === left || column === left + 6 || row === top || row === top + 6
+                  || (column >= left + 2 && column <= left + 4 && row >= top + 2 && row <= top + 4)));
+              const randomBit = seed.charCodeAt((row * 21 + column) % seed.length) + row * 3 + column * 7;
+              if (finder || randomBit % 3 === 0) blocks.push(`<rect x="${column}" y="${row}" width="1" height="1"/>`);
+            }
+          }
+          const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -1 23 23"><rect x="-1" y="-1" width="23" height="23" fill="white"/><g fill="#120d1c">${blocks.join("")}</g></svg>`;
+          return `data:image/svg+xml,${encodeURIComponent(svg)}`;
+        }
+
+        function openMoviePaywall(movieId) {
+          const movie = movieCatalog.find((entry) => entry.id === movieId);
+          if (!movie) {
+            showReelFeedback("This V-Movie is no longer available.");
+            return;
+          }
+          const price = getMoviePrice(movie);
+          if (!price || movie.unlockedBy.includes(profile.username) || movie.uploader === profile.username) return;
+          activePaywallMovieId = movie.id;
+          document.querySelector("#movie-paywall-copy").textContent =
+            `${movie.title} · ${price} V-Coins (₹${price} / $${(price / 90).toFixed(2)} USD).`;
+          document.querySelector("#movie-paywall-qr").src = makeMovieQrPlaceholder(movie, price);
+          document.querySelector("#movie-paywall-qr").alt = `Dynamic payment placeholder for ${price} V-Coins`;
+          document.querySelector("#movie-unlock-coins").textContent = `Unlock with ${price} V-Coins`;
+          document.querySelector("#movie-unlock-coins").disabled = walletData.balance < price;
+          document.querySelector("#movie-paywall").hidden = false;
+          document.querySelector("#movie-unlock-coins").focus();
+        }
+
+        function closeMoviePaywall() {
+          document.querySelector("#movie-paywall").hidden = true;
+          activePaywallMovieId = "";
+        }
+
+        function unlockMovie(method) {
+          const movie = movieCatalog.find((entry) => entry.id === activePaywallMovieId);
+          if (!movie) {
+            closeMoviePaywall();
+            showReelFeedback("This V-Movie is no longer available.");
+            return;
+          }
+          const currentPrice = getMoviePrice(movie);
+          if (!currentPrice) {
+            closeMoviePaywall();
+            renderMovieCatalog();
+            return;
+          }
+          if (movie.unlockedBy.includes(profile.username)) {
+            closeMoviePaywall();
+            return;
+          }
+          if (method === "v-coins" && walletData.balance < currentPrice) {
+            showReelFeedback(`You need ${currentPrice} V-Coins to unlock this V-Movie.`);
+            return;
+          }
+          const currentPlayback = document.querySelector(`video[data-movie-id="${CSS.escape(movie.id)}"]`);
+          const playbackPosition = currentPlayback?.currentTime || 0;
+          const commission = currentPrice * 0.10;
+          const sellerPayout = currentPrice * 0.90;
+          const createdAt = new Date().toISOString();
+          const sale = {
+            id: `sale-${crypto.randomUUID().toLowerCase()}`,
+            movieTitle: movie.title,
+            seller: movie.uploader,
+            buyer: profile.username,
+            method,
+            gross: currentPrice,
+            commission,
+            payout: sellerPayout,
+            createdAt
+          };
+          const nextSales = [...movieSales, sale].slice(-500);
+          const nextCatalog = movieCatalog.map((entry) => entry.id === movie.id
+            ? { ...entry, unlockedBy: [...new Set([...entry.unlockedBy, profile.username])].slice(-500) }
+            : entry);
+          const sellerTotals = walletData.creatorTotals[movie.uploader] || { giftCount: 0, coins: 0 };
+          const nextCreatorWallets = { ...walletData.creatorWallets };
+          nextCreatorWallets[movie.uploader] = (nextCreatorWallets[movie.uploader] || 0) + sellerPayout;
+          const nextBalance = walletData.balance - (method === "v-coins" ? currentPrice : 0)
+            + (movie.uploader === profile.username ? sellerPayout : 0);
+          if (!Number.isFinite(nextBalance) || nextBalance < 0 || nextBalance > 1_000_000_000
+              || nextCreatorWallets[movie.uploader] > 1_000_000_000
+              || sellerTotals.coins + sellerPayout > 1_000_000_000) {
+            showReelFeedback("This sale would exceed the supported V-Coin wallet limit.");
+            return;
+          }
+          const nextWallet = {
+            ...walletData,
+            balance: nextBalance,
+            creatorWallets: nextCreatorWallets,
+            creatorTotals: {
+              ...walletData.creatorTotals,
+              [movie.uploader]: { ...sellerTotals, coins: sellerTotals.coins + sellerPayout }
+            },
+            transactions: [
+              ...walletData.transactions,
+              ...(method === "v-coins" ? [{
+                type: "movie-purchase", amount: -currentPrice,
+                description: `V-Movie unlock · ${movie.title}`, createdAt
+              }] : []),
+              {
+                type: "movie-sale", amount: sellerPayout,
+                description: `V-Movie sale · ${movie.title} · 90% creator payout`, createdAt
+              }
+            ].slice(-500)
+          };
+          const nextLedger = {
+            commissionCoins: platformLedger.commissionCoins + commission,
+            sales: [...platformLedger.sales, sale].slice(-500)
+          };
+          const keys = [movieStorageKey, movieSalesStorageKey, platformLedgerStorageKey, walletStorageKey];
+          const previous = keys.map((key) => [key, localStorage.getItem(key)]);
+          try {
+            localStorage.setItem(movieStorageKey, JSON.stringify(nextCatalog));
+            localStorage.setItem(movieSalesStorageKey, JSON.stringify(nextSales));
+            localStorage.setItem(platformLedgerStorageKey, JSON.stringify(nextLedger));
+            localStorage.setItem(walletStorageKey, JSON.stringify(nextWallet));
+          } catch (error) {
+            previous.forEach(([key, value]) => {
+              try {
+                if (value === null) localStorage.removeItem(key);
+                else localStorage.setItem(key, value);
+              } catch (rollbackError) {
+                console.error(`Could not restore ${key} after a failed V-Movie sale.`, rollbackError);
+              }
+            });
+            showReelFeedback(`Could not complete the V-Movie sale: ${error.message}`);
+            return;
+          }
+          movieCatalog = nextCatalog;
+          movieSales = nextSales;
+          platformLedger = nextLedger;
+          Object.assign(walletData, nextWallet);
+          closeMoviePaywall();
+          updateWalletUI();
+          updateMoviePriceLabels();
+          if (method === "qr") showReelFeedback("Simulated QR payment recorded. No real payment was processed.");
+          const playback = document.querySelector(`video[data-movie-id="${CSS.escape(movie.id)}"]`);
+          if (playback) {
+            const resumePlayback = () => {
+              playback.currentTime = Math.min(playbackPosition, Math.max(0, playback.duration - 0.1));
+              playback.play().catch((error) => showReelFeedback(`V-Movie unlocked; playback could not resume: ${error.message}`));
+            };
+            if (playback.readyState >= HTMLMediaElement.HAVE_METADATA) resumePlayback();
+            else playback.addEventListener("loadedmetadata", resumePlayback, { once: true });
+          }
+        }
+
+        function renderRamayanCountdown() {
+          const now = new Date();
+          let release = new Date(now.getFullYear(), 10, 1);
+          if (release <= now) release = new Date(now.getFullYear() + 1, 10, 1);
+          const remaining = release.getTime() - now.getTime();
+          const days = Math.floor(remaining / 86_400_000);
+          const hours = Math.floor(remaining % 86_400_000 / 3_600_000);
+          const minutes = Math.floor(remaining % 3_600_000 / 60_000);
+          const seconds = Math.floor(remaining % 60_000 / 1000);
+          document.querySelector("#ramayan-countdown").textContent = `${days}d ${hours}h ${minutes}m ${seconds}s`;
+        }
+
+        function setupMovieUI() {
+          document.querySelector("#upload-publish-type").addEventListener("change", (event) => {
+            document.querySelector("#upload-movie-fields").hidden = event.currentTarget.value !== "v_movie";
+          });
+          document.querySelector("#v-movie-upload").addEventListener("click", () => {
+            showView("upload");
+            document.querySelector("#upload-publish-type").value = "v_movie";
+            document.querySelector("#upload-movie-fields").hidden = false;
+          });
+          document.querySelector("#movie-unlock-coins").addEventListener("click", () => unlockMovie("v-coins"));
+          document.querySelector("#movie-unlock-qr").addEventListener("click", () => unlockMovie("qr"));
+          document.querySelector("#movie-paywall-close").addEventListener("click", closeMoviePaywall);
+          document.querySelector("#movie-paywall").addEventListener("click", (event) => {
+            if (event.target === event.currentTarget) closeMoviePaywall();
+          });
+          document.addEventListener("keydown", (event) => {
+            if (event.key === "Escape" && !document.querySelector("#movie-paywall").hidden) closeMoviePaywall();
+          });
+          renderRamayanCountdown();
+          window.setInterval(renderRamayanCountdown, 1000);
+          window.setInterval(() => {
+            if (currentView === "movie") updateMoviePriceLabels();
+          }, 60_000);
+          renderMovieCatalog();
+        }
+
         function persistStoreOperation({ type, amount, label, changes = {} }) {
-          if (!Number.isSafeInteger(amount) || !Number.isSafeInteger(walletData.balance + amount)
+          if (!Number.isSafeInteger(amount) || !Number.isFinite(walletData.balance + amount)
               || walletData.balance + amount < 0 || walletData.balance + amount > 1_000_000_000) {
             showReelFeedback("This store transaction cannot be completed with the current V-Coin balance.");
             return false;
@@ -10533,6 +11303,7 @@
               : activeProfileGrid === "reels" ? "No reels yet." : "No posts yet.";
             grid.append(empty);
             if (activeProfileGrid === "posts") document.querySelector("#profile-post-count").textContent = "0";
+            publishPhase1State("posts");
             return;
           }
 
@@ -10594,6 +11365,7 @@
               grid.querySelectorAll(".profile-grid-item").length.toLocaleString();
           }
           persistBoostedPostState();
+          publishPhase1State("posts");
         }
 
         let profileViewerOpener = null;
@@ -10795,7 +11567,7 @@
               body: JSON.stringify({ src })
             });
             profile.avatar = result.src;
-            localStorage.setItem(profileStorageKey, JSON.stringify(profile));
+            persistPhase1Domain(profileStorageKey, JSON.stringify(profile), "profile");
             renderProfile();
             sharedProfileAvatar = result.src;
           } catch (error) {
@@ -10806,6 +11578,7 @@
         }
 
         setupStoreUI();
+        setupMovieUI();
         renderStories();
         renderFeed();
         if (isLoggedIn && currentUser) recordDailyStreakLogin();
@@ -11055,7 +11828,7 @@
           renderSeedAdminStats();
         });
 
-        const viewNames = ["home", "explore", "camera", "upload", "reels", "live", "earning-store", "profile", "user-profile", "seed-profile"];
+        const viewNames = ["home", "explore", "camera", "upload", "reels", "movie", "live", "earning-store", "profile", "user-profile", "seed-profile"];
         const views = [...document.querySelectorAll("[data-view]")];
         const navButtons = [...document.querySelectorAll("[data-destination]")];
         const content = document.querySelector("#app-content");
@@ -11218,7 +11991,7 @@
               type,
               users.filter((user) => !user.isGenerated)
             ]));
-            localStorage.setItem(profileDataStorageKey, JSON.stringify(storedConnections));
+            persistPhase1Domain(profileDataStorageKey, JSON.stringify(storedConnections), "profile-connections");
             return true;
           } catch (error) {
             console.error("Could not save profile followers and following.", error);
@@ -11229,7 +12002,7 @@
 
         function saveConnectionProfileCounts() {
           try {
-            localStorage.setItem(profileStorageKey, JSON.stringify(profile));
+            persistPhase1Domain(profileStorageKey, JSON.stringify(profile), "profile");
             renderProfile();
             return true;
           } catch (error) {
@@ -11313,7 +12086,7 @@
               id,
               Object.fromEntries(Object.entries(lists).map(([type, users]) => [type, users.filter((user) => !user.isGenerated)]))
             ]));
-            localStorage.setItem(userProfileConnectionsStorageKey, JSON.stringify(storedConnections));
+            persistPhase1Domain(userProfileConnectionsStorageKey, JSON.stringify(storedConnections), "profile-connections");
             return true;
           } catch (error) {
             console.error(`Could not save connections for profile ${ownerId}.`, error);
@@ -11474,14 +12247,14 @@
           const previousStorage = [profileDataStorageKey, userProfileConnectionsStorageKey, profileStorageKey, seedFollowsStorageKey]
             .map((key) => [key, localStorage.getItem(key)]);
           try {
-            localStorage.setItem(profileDataStorageKey, JSON.stringify(Object.fromEntries(Object.entries(profileConnections)
-              .map(([type, users]) => [type, users.filter((item) => !item.isGenerated)]))));
-            localStorage.setItem(userProfileConnectionsStorageKey, JSON.stringify(Object.fromEntries(
+            persistPhase1Domain(profileDataStorageKey, JSON.stringify(Object.fromEntries(Object.entries(profileConnections)
+              .map(([type, users]) => [type, users.filter((item) => !item.isGenerated)]))), "profile-connections");
+            persistPhase1Domain(userProfileConnectionsStorageKey, JSON.stringify(Object.fromEntries(
               Object.entries(userProfileConnections).map(([id, lists]) => [id, Object.fromEntries(
                 Object.entries(lists).map(([type, users]) => [type, users.filter((item) => !item.isGenerated)])
               )])
-            )));
-            localStorage.setItem(profileStorageKey, JSON.stringify(profile));
+            )), "profile-connections");
+            persistPhase1Domain(profileStorageKey, JSON.stringify(profile), "profile");
             localStorage.setItem(seedFollowsStorageKey, JSON.stringify(followedSeedProfileIds));
           } catch (error) {
             ownConnections.following = previousFollowing;
@@ -11791,6 +12564,8 @@
 
         function showView(name, updateHistory = true) {
           if (name === "feed") name = "home";
+          if (name === "v_movie_view") name = "movie";
+          if (name === "v_streams_view") name = "reels";
           if (typeof name === "string" && name.startsWith("user-profile?")) {
             const query = new URLSearchParams(name.slice("user-profile?".length));
             const nextUserProfileId = query.get("id") || "";
@@ -11815,6 +12590,7 @@
           if (name === "seed-profile" && !activeSeedProfileId) name = "home";
           if (name === "upload" && !pendingUpload) loadSavedUploadDraft();
           if (name === "user-profile") renderUserProfile(activeUserProfileId);
+          if (name === "movie") renderMovieCatalog();
           if (name === "live") {
             const session = ensureLiveSession();
             if (!session) return;
@@ -11957,6 +12733,8 @@
           currentCameraMode = nextMode;
           cameraCaptureMode = nextMode === "PHOTO" ? "photo" : "video";
           const isReelMode = nextMode !== "PHOTO";
+          const captureLabel = nextMode === "STORY" ? "V-Moment"
+            : nextMode === "REEL" ? "V-Stream" : "highlight";
           document.querySelectorAll("[data-camera-mode]").forEach((button) => {
             const selected = button.dataset.cameraMode === (isReelMode ? "video" : "photo");
             button.setAttribute("aria-pressed", String(selected));
@@ -11985,8 +12763,8 @@
           document.querySelector("#camera-shutter").setAttribute(
             "aria-label",
             !isReelMode ? "Take photo" : cameraRecorder?.state === "recording"
-              ? `Recording ${nextMode.toLowerCase()} · release to stop`
-              : `Hold to record a ${nextMode.toLowerCase()}`
+              ? `Recording ${captureLabel} · release to stop`
+              : `Hold to record a ${captureLabel}`
           );
           document.querySelector("#camera-record-time").hidden = !isReelMode;
         }
@@ -12053,7 +12831,7 @@
         function refreshUploadLinkedReels() {
           const select = document.querySelector("#upload-linked-reel");
           const selected = select.value;
-          select.replaceChildren(new Option("No linked Reel", ""));
+          select.replaceChildren(new Option("No linked V-Stream", ""));
           reelCards.forEach((card) => {
             const option = new Option(card.querySelector(".reel-caption-text")?.textContent.trim().slice(0, 70) || card.dataset.reelId, card.dataset.reelId);
             select.append(option);
@@ -12387,15 +13165,45 @@
             document.querySelector("#upload-composer-status").textContent = "Add or record media before publishing.";
             return;
           }
-          if (!requireAuth("Log in to publish your post or Reel.", () => publishUploadDraft())) return;
+          if (!requireAuth("Log in to publish your post, V-Stream, or V-Movie.", () => publishUploadDraft())) return;
           const destination = document.querySelector("#upload-publish-type").value;
-          if (destination === "reel" && pendingUpload.type !== "video") {
-            document.querySelector("#upload-composer-status").textContent = "A Reel requires a video. Choose a video or publish this as a feed post.";
+          if (["reel", "v_movie"].includes(destination) && pendingUpload.type !== "video") {
+            document.querySelector("#upload-composer-status").textContent =
+              destination === "v_movie" ? "A V-Movie requires a long-form video." : "A V-Stream requires a video. Choose a video or publish this as a feed post.";
             return;
           }
           const status = document.querySelector("#upload-composer-status");
           const caption = document.querySelector("#upload-composer-caption").value.trim().slice(0, 500);
           const metadata = readUploadMetadata();
+          let movieVideoMetadata = null;
+          if (destination === "v_movie" || destination === "reel") {
+            try {
+              movieVideoMetadata = await readVideoFileMetadata(activeUploadFile || pendingUpload.src);
+            } catch (error) {
+              status.textContent = `Could not verify video duration and resolution: ${error.message}`;
+              return;
+            }
+            if (destination === "v_movie" && movieVideoMetadata.durationSeconds < 1800) {
+              status.textContent = "V-Movie requires long-form video with a duration of at least 30 minutes.";
+              return;
+            }
+            if (destination === "reel" && movieVideoMetadata.durationSeconds >= 180) {
+              status.textContent = "V-Streams accept short-form video only; the video must be under 3 minutes.";
+              return;
+            }
+            if (destination === "v_movie" && !document.querySelector("#upload-movie-title").value.trim()) {
+              status.textContent = "Enter a title for this V-Movie before publishing.";
+              return;
+            }
+            if (destination === "v_movie" && document.querySelector("#upload-movie-monetization").value === "paid") {
+              await runMovieQualityScanner();
+              if (Math.min(movieVideoMetadata.width, movieVideoMetadata.height) < 720) {
+                status.textContent = "Quality Check Failed: Monetized movies require 720p HD or higher.";
+                showReelFeedback("Quality Check Failed: Monetized movies require 720p HD or higher.");
+                return;
+              }
+            }
+          }
           if (activeUploadFile) {
             uploadSubmitting = true;
             document.querySelector("#upload-publish").disabled = true;
@@ -12424,6 +13232,33 @@
               uploadSubmitting = false;
               document.querySelector("#upload-publish").disabled = false;
             }
+          }
+          if (destination === "v_movie") {
+            const movie = {
+              id: `movie-${crypto.randomUUID().toLowerCase()}`,
+              title: document.querySelector("#upload-movie-title").value.trim().slice(0, 100),
+              format: movieFormats.has(document.querySelector("#upload-movie-format").value)
+                ? document.querySelector("#upload-movie-format").value : "movie",
+              src: pendingUpload.src,
+              uploader: profile.username,
+              timestamp: Date.now(),
+              durationSeconds: movieVideoMetadata.durationSeconds,
+              width: movieVideoMetadata.width,
+              height: movieVideoMetadata.height,
+              paid: document.querySelector("#upload-movie-monetization").value === "paid",
+              autoMigrated: false,
+              unlockedBy: []
+            };
+            if (!persistMovieCatalog([...movieCatalog, movie].slice(-100))) return;
+            window.clearTimeout(uploadDraftTimer);
+            localStorage.removeItem(uploadDraftStorageKey);
+            pendingUpload = null;
+            renderMovieCatalog();
+            showView("movie");
+            showReelFeedback(movie.paid
+              ? "Paid V-Movie published after the simulated 720p quality check."
+              : "Free V-Movie published to the public long-form feed.");
+            return;
           }
           const capture = {
             id: `capture-${destination}-${crypto.randomUUID().toLowerCase()}`,
@@ -12598,8 +13433,21 @@
           const filter = cameraStudioFilter;
           const destination = targetDestination || "post";
           if (destination === "reel" && capturedCameraData.type !== "video") {
-            status.textContent = "Only a recorded video can be shared as a Reel.";
+            status.textContent = "Only a recorded video can be shared as a V-Stream.";
             return;
+          }
+          if (destination === "reel") {
+            let streamMetadata;
+            try {
+              streamMetadata = await readVideoFileMetadata(capturedCameraData.src);
+            } catch (error) {
+              status.textContent = `Could not verify V-Stream duration: ${error.message}`;
+              return;
+            }
+            if (streamMetadata.durationSeconds >= 180) {
+              status.textContent = "V-Streams accept short-form video only; the video must be under 3 minutes.";
+              return;
+            }
           }
           status.textContent = "Saving your capture and preparing it for Vortex devices…";
           let source = capturedCameraData.src;
@@ -13152,6 +14000,35 @@
             }
             return;
           }
+          if (event.key === movieStorageKey) {
+            try {
+              movieCatalog = normalizeMovieCatalog(event.newValue ? JSON.parse(event.newValue) : []);
+              renderMovieCatalog();
+            } catch (error) {
+              console.error("Could not sync the V-Movie catalog from another tab.", error);
+              showReelFeedback(`Could not sync V-Movies: ${error.message}`);
+            }
+            return;
+          }
+          if (event.key === movieSalesStorageKey) {
+            try {
+              movieSales = normalizeMovieSales(event.newValue ? JSON.parse(event.newValue) : []);
+              renderStore();
+            } catch (error) {
+              console.error("Could not sync V-Movie sales from another tab.", error);
+              showReelFeedback(`Could not sync V-Movie sales: ${error.message}`);
+            }
+            return;
+          }
+          if (event.key === platformLedgerStorageKey) {
+            try {
+              platformLedger = normalizePlatformLedger(event.newValue ? JSON.parse(event.newValue) : {});
+            } catch (error) {
+              console.error("Could not sync the platform V-Movie ledger from another tab.", error);
+              showReelFeedback(`Could not sync the platform ledger: ${error.message}`);
+            }
+            return;
+          }
           if (event.key !== walletStorageKey) return;
           try {
             Object.assign(walletData, normalizeWalletData(event.newValue ? JSON.parse(event.newValue) : {}));
@@ -13252,11 +14129,17 @@
         let mascotRecognition = null;
         let mascotDrag = null;
         let mascotSuppressClick = false;
+        let mascotSpeechAudio = null;
+        let mascotSpeechObjectUrl = "";
+        let mascotSpeechGeneration = 0;
+        let mascotRequestInFlight = false;
 
         function setMascotStatus(message) {
           mascotSetupStatus.textContent = message;
           mascotChatStatus.textContent = message;
-          mascotVoiceStatus.textContent = message || "Browser speech tools where supported.";
+          mascotVoiceStatus.textContent = message || (mascotData.speakReplies
+            ? "Spoken replies are on."
+            : "Spoken replies are off.");
         }
 
         function persistMascotData() {
@@ -13399,7 +14282,7 @@
             mascotRecognition.stop();
             mascotRecognition = null;
           }
-          if (window.speechSynthesis) window.speechSynthesis.cancel();
+          stopMascotSpeech();
         }
 
         function openMascotAction(action) {
@@ -13457,7 +14340,7 @@
           if (/\b(viral reel|reel cut)\b/.test(text)) {
             filter = "anime-comic";
             Object.assign(edits, { contrast: 18, saturation: 28 });
-            description = "Applied a vivid Reel-ready grade and a gentle 1.1× pace. This preview does not trim or split the source clip.";
+            description = "Applied a vivid V-Stream-ready grade and a gentle 1.1× pace. This preview does not trim or split the source clip.";
           }
           const activeCapturePreview = !document.querySelector("#capture-preview").hidden && capturedCameraData;
           if (activeCapturePreview) {
@@ -13500,43 +14383,85 @@
           const text = prompt.toLowerCase();
           const currentView = location.hash.slice(1) || "home";
           const walletBalance = Number(walletData.balance) || 0;
+          const language = detectMascotLanguage(prompt);
+          const translated = {
+            hi: {
+              identity: `मैं ${mascotData.name || "Mika"} हूँ, Vortex की AI साथी। मैं V-Movie, V-Streams, V-Coins और edits में मदद कर सकती हूँ; सामान्य सवालों के जवाब के लिए मुझे AI server से जोड़ें।`,
+              wallet: `आपके local wallet में अभी ${walletBalance.toLocaleString()} V-Coins हैं। Wallet खोलने के लिए ऊपर Wallet बटन दबाएँ।`,
+              store: "Earning / Store में creator rewards और V-Coin गतिविधियाँ मिलेंगी। V-Coins का नकद मूल्य नहीं है।",
+              stream: "V-Streams में 3 मिनट से छोटे वीडियो और reels होते हैं। 3 मिनट या लंबे वीडियो यहाँ प्रकाशित नहीं हो सकते।",
+              movie: "V-Movie केवल 30 मिनट या उससे लंबे Movies, Web Series, Seasons, Dramas और TV Shows के लिए है। Paid titles की कीमत समय के साथ घटती है और 8 दिन बाद वे free हो जाते हैं।",
+              moments: "V-Moments आपके छोटे, समय-सीमित photo और video stories हैं।",
+              vortex: "Vortex में V-Moments, V-Streams (3 मिनट से छोटे वीडियो), V-Movie (30 मिनट या लंबे वीडियो), V-Coins, Camera Studio और V-User शामिल हैं।",
+              camera: "Camera Studio में photo लें या छोटा video record करें। Filter चुनकर उसे Upload से V-Stream या post के रूप में साझा करें।",
+              live: "Live एक local stream preview है। Camera, chat, guest और gifts आज़मा सकते हैं; यह stream server पर broadcast नहीं होती।",
+              explore: "Explore में creator search, trending hashtags और media discovery उपलब्ध हैं।",
+              profile: `आपका V-User creator settings और ${mascotData.name} companion setup दिखाता है।`,
+              upload: "Upload में photo या video चुनें, caption लिखें और local draft save करें। V-Stream 3 मिनट से छोटा और V-Movie कम से कम 30 मिनट का होना चाहिए।",
+              general: `आप अभी #${currentView} पर हैं। मैं Vortex की सुविधाओं के बारे में मदद कर सकती हूँ।`
+            },
+            mr: {
+              identity: `मी ${mascotData.name || "Mika"} आहे, Vortex ची AI मैत्रीण. V-Movie, V-Streams, V-Coins आणि edits बद्दल मदत करू शकते; इतर प्रश्नांसाठी AI server शी जोडलेले असणे आवश्यक आहे.`,
+              wallet: `तुमच्या local wallet मध्ये सध्या ${walletBalance.toLocaleString()} V-Coins आहेत. Wallet उघडण्यासाठी वरचे Wallet बटण दाबा.`,
+              store: "Earning / Store मध्ये creator rewards आणि V-Coin उपक्रम आहेत. V-Coins ला रोख मूल्य नाही.",
+              stream: "V-Streams मध्ये 3 मिनिटांपेक्षा कमी कालावधीचे व्हिडिओ आणि reels असतात. 3 मिनिटे किंवा त्याहून मोठे व्हिडिओ येथे प्रकाशित करता येत नाहीत.",
+              movie: "V-Movie फक्त 30 मिनिटे किंवा त्याहून मोठे Movies, Web Series, Seasons, Dramas आणि TV Shows साठी आहे. Paid titles ची किंमत वेळेनुसार कमी होते आणि 8 दिवसांनी ते free होतात.",
+              moments: "V-Moments म्हणजे कमी कालावधीचे, ठरावीक वेळेनंतर नाहीसे होणारे photo आणि video stories.",
+              vortex: "Vortex मध्ये V-Moments, V-Streams (3 मिनिटांपेक्षा कमी व्हिडिओ), V-Movie (30 मिनिटे किंवा मोठे व्हिडिओ), V-Coins, Camera Studio आणि V-User आहेत.",
+              camera: "Camera Studio मध्ये photo घ्या किंवा छोटा video record करा. Filter निवडून Upload मधून V-Stream किंवा post म्हणून share करा.",
+              live: "Live हे local stream preview आहे. Camera, chat, guest आणि gifts वापरून पाहू शकता; stream server वर broadcast होत नाही.",
+              explore: "Explore मध्ये creator search, trending hashtags आणि media discovery आहे.",
+              profile: `तुमच्या V-User मध्ये creator settings आणि ${mascotData.name} companion setup आहे.`,
+              upload: "Upload मध्ये photo किंवा video निवडा, caption लिहा आणि local draft जतन करा. V-Stream 3 मिनिटांपेक्षा कमी आणि V-Movie किमान 30 मिनिटांचा हवा.",
+              general: `तुम्ही सध्या #${currentView} वर आहात. Vortex च्या सुविधांबद्दल मी मदत करू शकते.`
+            }
+          }[language === "hi-IN" ? "hi" : language === "mr-IN" ? "mr" : ""] || {};
           let reply = "";
           let action = "";
           if (editDescription !== null) {
             reply = `${editDescription}${pendingUpload || capturedCameraData ? " Your media preview is updated; the original source remains unchanged." : ""}`;
             action = !document.querySelector("#capture-preview").hidden && capturedCameraData ? "camera" : pendingUpload ? "upload" : "choose-media";
-          } else if (/\b(wallet|v-?coins?|coin balance|balance)\b/.test(text)) {
-            reply = `Your local wallet currently shows ${walletBalance.toLocaleString()} V-Coins. Open it from the Wallet button in the header to earn coins or browse packs.`;
+          } else if (/\b(mika|who are you|who is mika|what are you)\b|कोण आहेस|कोण आहे|कौन हो|कौन है/.test(text)) {
+            reply = translated.identity || `I'm ${mascotData.name || "Mika"}, your Vortex AI companion. I can help with platform features and edits; general questions use the host-configured AI service.`;
+          } else if (/\b(wallet|v-?coins?|coin balance|balance)\b|पैसे|कॉइन|शिल्लक/.test(text)) {
+            reply = translated.wallet || `Your local wallet currently shows ${walletBalance.toLocaleString()} V-Coins. Open it from the Wallet button in the header to earn coins or browse packs.`;
             action = "wallet";
           } else if (/\b(earning|store|cash ?out|redeem|creator shop|coin pack)\b/.test(text)) {
-            reply = "The Earning / Store tab has creator rewards, V-Coin activities, and the local shop. V-Coins have no cash value.";
+            reply = translated.store || "The Earning / Store tab has creator rewards, V-Coin activities, and the local shop. V-Coins have no cash value.";
             action = "store";
-          } else if (/\b(camera|studio|record|capture|photo|video)\b/.test(text)) {
-            reply = "Camera Studio can take a photo or record a short video locally. Choose a filter, capture a clip, then continue to Upload or publish it as a Reel.";
-            action = "camera";
-          } else if (/\b(reel|reels|short video)\b/.test(text)) {
-            reply = "Reels are the full-screen short-video feed. Tap a video to pause or play, use the sound button, and enter full screen for native playback controls.";
+          } else if (/\b(v[\s-]?movie|ott)\b|वी.?मूवी/.test(text)) {
+            reply = translated.movie || "V-Movie is the long-form catalog for Movies, Web Series, Seasons, Dramas, and TV Shows lasting at least 30 minutes. Paid titles use time-decay pricing and move to the free feed after eight days.";
+            action = "movie";
+          } else if (/\b(v[\s-]?moments?|stories)\b|क्षण|स्टोरी/.test(text)) {
+            reply = translated.moments || "V-Moments are short-lived photo and video stories.";
+            action = "home";
+          } else if (/\b(v[\s-]?streams?|reels?|short video|short-form video)\b|छोटे वीडियो|लहान व्हिडिओ/.test(text)) {
+            reply = translated.stream || "V-Streams are the full-screen short-video feed for videos under 3 minutes.";
             action = "reels";
+          } else if (/\b(camera|studio|record|capture|photo|video)\b/.test(text)) {
+            reply = translated.camera || "Camera Studio can take a photo or record a short video locally. Choose a filter, capture a clip, then continue to Upload or publish it as a V-Stream.";
+            action = "camera";
           } else if (/\b(live|stream|broadcast)\b/.test(text)) {
-            reply = "Live opens a local stream preview. You can preview your camera, chat, invite a guest, and try gifts; the room is not broadcast to a server.";
+            reply = translated.live || "Live opens a local stream preview. You can preview your camera, chat, invite a guest, and try gifts; the room is not broadcast to a server.";
             action = "live";
           } else if (/\b(explore|search|hashtag|trending)\b/.test(text)) {
-            reply = "Explore has creator search, trending hashtags, and media discovery. Search terms and hashtag selections stay in this browser.";
+            reply = translated.explore || "Explore has creator search, trending hashtags, and media discovery. Search terms and hashtag selections stay in this browser.";
             action = "explore";
           } else if (/\b(profile|bio|settings|mascot)\b/.test(text)) {
-            reply = `Your Profile contains creator settings, earnings, and the ${mascotData.name} companion setup. The current screen is #${currentView}.`;
+            reply = translated.profile || `Your V-User contains creator settings, earnings, and the ${mascotData.name} companion setup. The current screen is #${currentView}.`;
             action = "profile";
           } else if (/\b(upload|publish|post|draft|caption)\b/.test(text)) {
-            reply = pendingUpload
+            reply = translated.upload || (pendingUpload
               ? `Your ${pendingUpload.type} is ready in Upload. I can apply preview-only filters when you ask for a look like neon, golden hour, or monochrome.`
-              : "Open Upload to choose a photo or video, write a caption, and save a local draft before publishing.";
+              : "Open Upload to choose a photo or video, write a caption, and save a local draft before publishing.");
             action = pendingUpload ? "upload" : "choose-media";
           } else if (/\b(message|messages|chat|dm)\b/.test(text)) {
             reply = "Open Direct Messages in the header or use #chat_list to reach your local conversation list.";
             action = "messages";
+          } else if (/\bvortex\b/.test(text)) {
+            reply = translated.vortex || "Vortex includes V-Moments, V-Streams for short videos, V-Movie for long-form titles, V-Coins, Camera Studio, and V-User.";
           } else {
-            reply = `You're on #${currentView}. I can help with your Wallet, Earning Store, Camera Studio, Reels, Live Streams, Explore, Upload, or Profile. Tell me what you're trying to do and I'll point you there.`;
-            action = "profile";
+            return null;
           }
           const emotion = mascotData.expression;
           const reactions = {
@@ -13553,39 +14478,203 @@
           return { text: `${reactions[emotion] || ""}${reply}`, action };
         }
 
-        function speakMascotReply(text) {
+        function detectMascotLanguage(text) {
+          const devanagari = (text.match(/[\u0900-\u097f]/g) || []).length;
+          if (devanagari) {
+            return /(आहे|आहेत|मला|माझा|माझी|माझे|तुम्ही|काय|कसं|कशी|कसे|मराठी|नाही|धन्यवाद)/.test(text)
+              ? "mr-IN" : "hi-IN";
+          }
+          const latin = text.toLowerCase();
+          if (/\b(majha|maza|mazi|mala|tumhi|ahe|aahe|kay|kaay|kasa|kashi|kase|marathi|nahi|ho na)\b/.test(latin)) return "mr-IN";
+          if (/\b(kya|kaun|kon hai|kaise|kaisa|meri|mera|mujhe|aap|hindi|kyun|kyon|nahin|nahi|haan|namaste)\b/.test(latin)) return "hi-IN";
+          if (navigator.language?.toLowerCase().startsWith("mr")) return "mr-IN";
+          if (navigator.language?.toLowerCase().startsWith("hi")) return "hi-IN";
+          return navigator.language?.toLowerCase() === "en-in" ? "en-IN" : "en-US";
+        }
+
+        function stopMascotSpeech() {
+          mascotSpeechGeneration += 1;
+          if (window.speechSynthesis) window.speechSynthesis.cancel();
+          if (mascotSpeechAudio) {
+            mascotSpeechAudio.pause();
+            mascotSpeechAudio.removeAttribute("src");
+            mascotSpeechAudio = null;
+          }
+          if (mascotSpeechObjectUrl) {
+            URL.revokeObjectURL(mascotSpeechObjectUrl);
+            mascotSpeechObjectUrl = "";
+          }
+          return mascotSpeechGeneration;
+        }
+
+        function getMascotApiHeaders() {
+          const headers = { "Content-Type": "application/json" };
+          try {
+            const token = sessionStorage.getItem("vortex_mika_server_token");
+            if (token) headers.Authorization = `Bearer ${token}`;
+          } catch (error) {
+            console.error("Could not read the Mika server token for this tab.", error);
+            mascotVoiceStatus.textContent = `Could not read the optional server token: ${error.message}`;
+          }
+          return headers;
+        }
+
+        async function getAvailableSpeechVoices() {
+          if (!window.speechSynthesis) return [];
+          const currentVoices = window.speechSynthesis.getVoices();
+          if (currentVoices.length) return currentVoices;
+          return new Promise((resolve) => {
+            let settled = false;
+            const finish = () => {
+              if (settled) return;
+              settled = true;
+              window.speechSynthesis.removeEventListener("voiceschanged", finish);
+              resolve(window.speechSynthesis.getVoices());
+            };
+            window.speechSynthesis.addEventListener("voiceschanged", finish, { once: true });
+            window.setTimeout(finish, 1200);
+          });
+        }
+
+        async function speakWithBrowserVoice(text, language, generation, fallbackMessage = "") {
           if (!mascotData.speakReplies) return;
           if (!window.speechSynthesis || typeof SpeechSynthesisUtterance === "undefined") {
             mascotVoiceStatus.textContent = "Speech playback is not supported in this browser.";
             return;
           }
-          window.speechSynthesis.cancel();
+          if (generation !== mascotSpeechGeneration) return;
+          const voices = await getAvailableSpeechVoices();
+          if (generation !== mascotSpeechGeneration || !mascotData.speakReplies) return;
+          const requestedLocale = language.toLowerCase();
+          const languagePrefix = requestedLocale.split("-")[0];
+          const voice = voices
+            .filter((candidate) => candidate.lang.toLowerCase() === requestedLocale)
+            .sort((left, right) => Number(/natural|neural|google|microsoft/i.test(right.name))
+              - Number(/natural|neural|google|microsoft/i.test(left.name)))[0]
+            || voices.find((candidate) => candidate.lang.toLowerCase().startsWith(`${languagePrefix}-`));
           const utterance = new SpeechSynthesisUtterance(text);
-          utterance.lang = navigator.language || "en-US";
-          utterance.rate = 1;
+          utterance.lang = language;
+          if (voice) utterance.voice = voice;
+          utterance.rate = 0.94;
+          utterance.pitch = 1.04;
+          utterance.volume = 1;
+          utterance.onstart = () => {
+            if (generation === mascotSpeechGeneration) mascotVoiceStatus.textContent =
+              `${fallbackMessage ? `${fallbackMessage} · ` : ""}Speaking ${language} with ${voice?.name || "browser voice"}.`;
+          };
+          utterance.onend = () => {
+            if (generation === mascotSpeechGeneration && mascotData.speakReplies) mascotVoiceStatus.textContent = "Spoken replies are on.";
+          };
           utterance.onerror = (event) => {
             if (event.error === "interrupted" || event.error === "canceled") return;
-            mascotVoiceStatus.textContent = `Speech playback stopped: ${event.error || "voice unavailable"}.`;
+            if (generation === mascotSpeechGeneration) mascotVoiceStatus.textContent =
+              `Speech playback stopped: ${event.error || "voice unavailable"}.`;
           };
+          mascotVoiceStatus.textContent = `${fallbackMessage ? `${fallbackMessage} · ` : ""}Preparing ${language} browser voice…`;
           window.speechSynthesis.speak(utterance);
         }
 
-        function submitMascotPrompt(prompt) {
+        async function speakMascotReply(text) {
+          if (!mascotData.speakReplies || !text) return;
+          const generation = stopMascotSpeech();
+          const language = detectMascotLanguage(text);
+          const requestHeaders = getMascotApiHeaders();
+          try {
+            const response = await fetch("/api/companion-tts", {
+              method: "POST",
+              headers: requestHeaders,
+              body: JSON.stringify({ text: text.slice(0, 4000), language })
+            });
+            if (!response.ok) {
+              const payload = await response.json().catch(() => ({}));
+              throw new Error(payload.error || `Neural voice returned HTTP ${response.status}.`);
+            }
+            const audioBlob = await response.blob();
+            if (!audioBlob.size || audioBlob.size > 5_000_000) throw new Error("Neural voice returned invalid audio.");
+            if (generation !== mascotSpeechGeneration || !mascotData.speakReplies) return;
+            mascotSpeechObjectUrl = URL.createObjectURL(audioBlob);
+            mascotSpeechAudio = new Audio(mascotSpeechObjectUrl);
+            mascotSpeechAudio.onended = () => {
+              if (generation !== mascotSpeechGeneration) return;
+              stopMascotSpeech();
+              mascotVoiceStatus.textContent = "Spoken replies are on.";
+            };
+            mascotSpeechAudio.onerror = () => {
+              if (generation !== mascotSpeechGeneration) return;
+              const fallbackMessage = "Neural voice unavailable; using browser voice";
+              stopMascotSpeech();
+              speakWithBrowserVoice(text, language, mascotSpeechGeneration, fallbackMessage);
+            };
+            mascotVoiceStatus.textContent = `Preparing natural ${language} voice…`;
+            await mascotSpeechAudio.play();
+            if (generation === mascotSpeechGeneration) mascotVoiceStatus.textContent = `Speaking naturally in ${language}.`;
+            return;
+          } catch (error) {
+            if (generation !== mascotSpeechGeneration || !mascotData.speakReplies) return;
+            console.info("Using the browser's local voice because neural voice is unavailable.", error);
+            speakWithBrowserVoice(text, language, generation, "Neural voice unavailable; using browser voice");
+          }
+        }
+
+        async function requestMascotGeneralAnswer() {
+          const messages = mascotData.messages.slice(-20).map((message) => ({
+            role: message.role,
+            content: message.text.slice(0, 8000)
+          }));
+          const response = await fetch("/api/chat", {
+            method: "POST",
+            headers: getMascotApiHeaders(),
+            body: JSON.stringify({ persona: "mika", messages })
+          });
+          let payload;
+          try {
+            payload = await response.json();
+          } catch (error) {
+            throw new Error(`The AI server returned an unreadable response (${response.status}).`);
+          }
+          if (!response.ok) throw new Error(payload.error || `The AI server returned HTTP ${response.status}.`);
+          if (typeof payload.reply !== "string" || !payload.reply.trim()) {
+            throw new Error("The AI server did not return a text answer.");
+          }
+          return payload.reply.trim().slice(0, 8000);
+        }
+
+        async function submitMascotPrompt(prompt) {
           const text = String(prompt || "").trim().slice(0, 500);
-          if (!text) return;
+          if (!text || mascotRequestInFlight) return;
+          mascotRequestInFlight = true;
           setMascotExpression(detectMascotExpression(text));
           const userMessage = { role: "user", text, expression: mascotData.expression, action: "" };
           const editDescription = applyMascotEdits(text);
-          const response = mascotReply(text, editDescription);
-          mascotData.messages = [...mascotData.messages, userMessage, {
-            role: "assistant", text: response.text, expression: mascotData.expression, action: response.action
-          }].slice(-40);
-          mascotData.name = document.querySelector("#mascot-name-input").value.trim().slice(0, 24) || mascotData.name;
+          mascotData.messages = [...mascotData.messages, userMessage].slice(-40);
+          mascotPromptInput.value = "";
+          const sendButton = document.querySelector("#mascot-chat-form button[type='submit']");
+          sendButton.disabled = true;
+          mascotChatStatus.textContent = editDescription === null
+            ? "Thinking… connecting to the configured AI service."
+            : "";
           updateMascotPresentation();
           persistMascotData();
-          mascotPromptInput.value = "";
-          mascotChatStatus.textContent = editDescription || "";
-          speakMascotReply(response.text);
+          try {
+            const response = mascotReply(text, editDescription) || {
+              text: await requestMascotGeneralAnswer(),
+              action: ""
+            };
+            mascotData.messages = [...mascotData.messages, {
+              role: "assistant", text: response.text, expression: mascotData.expression, action: response.action
+            }].slice(-40);
+            mascotData.name = document.querySelector("#mascot-name-input").value.trim().slice(0, 24) || mascotData.name;
+            updateMascotPresentation();
+            persistMascotData();
+            mascotChatStatus.textContent = editDescription || "";
+            void speakMascotReply(response.text);
+          } catch (error) {
+            console.error("Mika could not get a general answer from the configured AI service.", error);
+            mascotChatStatus.textContent = `I couldn't answer that right now: ${error.message}`;
+          } finally {
+            mascotRequestInFlight = false;
+            sendButton.disabled = false;
+          }
         }
 
         function handleMascotVoiceInput() {
@@ -13601,7 +14690,7 @@
             return;
           }
           mascotRecognition = new SpeechRecognition();
-          mascotRecognition.lang = navigator.language || "en-US";
+          mascotRecognition.lang = detectMascotLanguage("");
           mascotRecognition.continuous = false;
           mascotRecognition.interimResults = false;
           mascotRecognition.onstart = () => { mascotVoiceStatus.textContent = "Listening… speak your question."; };
@@ -13792,12 +14881,43 @@
           event.preventDefault();
           submitMascotPrompt(mascotPromptInput.value);
         });
-        document.querySelector("#mascot-microphone").addEventListener("click", handleMascotVoiceInput);
+        document.querySelector("#mascot-microphone").addEventListener("click", () => {
+          if (mascotSpeechAudio || window.speechSynthesis?.speaking) {
+            stopMascotSpeech();
+            mascotVoiceStatus.textContent = mascotData.speakReplies
+              ? "Speech stopped · spoken replies are on."
+              : "Speech stopped · spoken replies are off.";
+            return;
+          }
+          handleMascotVoiceInput();
+        });
         document.querySelector("#mascot-speak-replies").addEventListener("change", (event) => {
           mascotData.speakReplies = event.currentTarget.checked;
           persistMascotData();
-          mascotVoiceStatus.textContent = mascotData.speakReplies ? "Spoken replies are on." : "Browser speech tools where supported.";
-          if (!mascotData.speakReplies && window.speechSynthesis) window.speechSynthesis.cancel();
+          mascotVoiceStatus.textContent = mascotData.speakReplies
+            ? "Spoken replies are on · Hindi, Marathi, and English."
+            : "Spoken replies are off.";
+          if (!mascotData.speakReplies) stopMascotSpeech();
+        });
+        const mascotAccessTokenInput = document.querySelector("#mascot-access-token");
+        try {
+          mascotAccessTokenInput.value = sessionStorage.getItem("vortex_mika_server_token") || "";
+        } catch (error) {
+          console.error("Could not load the optional Mika server token.", error);
+          mascotChatStatus.textContent = `Could not load the optional server token: ${error.message}`;
+        }
+        document.querySelector("#mascot-save-access-token").addEventListener("click", () => {
+          try {
+            const token = mascotAccessTokenInput.value.trim();
+            if (token) sessionStorage.setItem("vortex_mika_server_token", token);
+            else sessionStorage.removeItem("vortex_mika_server_token");
+            mascotChatStatus.textContent = token
+              ? "Server access token saved for this tab only."
+              : "Server access token removed from this tab.";
+          } catch (error) {
+            console.error("Could not save the optional Mika server token.", error);
+            mascotChatStatus.textContent = `Could not save the optional server token: ${error.message}`;
+          }
         });
         mascotChatLog.addEventListener("click", (event) => {
           const button = event.target instanceof Element ? event.target.closest("[data-mascot-action]") : null;
@@ -14105,7 +15225,7 @@
             if (!context) throw new Error("Image processing is unavailable.");
             context.drawImage(bitmap, (bitmap.width - size) / 2, (bitmap.height - size) / 2, size, size, 0, 0, 256, 256);
             profile.avatar = canvas.toDataURL("image/webp", 0.82);
-            localStorage.setItem(profileStorageKey, JSON.stringify(profile));
+            persistPhase1Domain(profileStorageKey, JSON.stringify(profile), "profile");
             renderProfile();
             try {
               const src = await uploadCameraMedia(profile.avatar, "vortex-profile-avatar.webp", {
@@ -14118,7 +15238,7 @@
                 body: JSON.stringify({ src })
               });
               profile.avatar = result.src;
-              localStorage.setItem(profileStorageKey, JSON.stringify(profile));
+              persistPhase1Domain(profileStorageKey, JSON.stringify(profile), "profile");
               sharedProfileAvatar = result.src;
               renderProfile();
               showReelFeedback("Profile photo updated and shared with Vortex devices on this Wi-Fi.");
@@ -14157,7 +15277,7 @@
           }
           const nextProfile = { ...profile, displayName, username, bio, externalLink };
           try {
-            localStorage.setItem(profileStorageKey, JSON.stringify(nextProfile));
+            persistPhase1Domain(profileStorageKey, JSON.stringify(nextProfile), "profile");
           } catch (error) {
             showReelFeedback(`Could not save your profile: ${error.message}`);
             return;
@@ -14413,7 +15533,7 @@
           thread.messages = thread.messages.slice(-100);
           thread.preview = message;
           try {
-            localStorage.setItem(messagesStorageKey, JSON.stringify(Object.fromEntries(dmThreads.map((item) => [item.username, item.messages]))));
+            persistPhase1Domain(messagesStorageKey, JSON.stringify(Object.fromEntries(dmThreads.map((item) => [item.username, item.messages]))), "dm-threads");
           } catch (error) {
             thread.messages.pop();
             showReelFeedback(`Could not save this message: ${error.message}`);
@@ -14535,6 +15655,8 @@
         const storyPreviewModal = document.querySelector("#story-preview-modal");
         const storyPreviewMedia = document.querySelector("#story-preview-media");
         const storyDraftDbName = "vortex-story-drafts";
+        const storyFeedDbName = "vortex-active-stories";
+        let storyFeedDbPromise = null;
         function openStoryDraftDb() {
           if (!("indexedDB" in window)) return Promise.reject(new Error("This browser does not support local story drafts."));
           if (!storyDraftDbPromise) {
@@ -14546,6 +15668,81 @@
             });
           }
           return storyDraftDbPromise;
+        }
+
+        function openStoryFeedDb() {
+          if (!("indexedDB" in window)) return Promise.reject(new Error("This browser does not support persistent stories."));
+          if (!storyFeedDbPromise) {
+            storyFeedDbPromise = new Promise((resolve, reject) => {
+              const request = indexedDB.open(storyFeedDbName, 1);
+              request.onupgradeneeded = () => request.result.createObjectStore("stories", { keyPath: "id" });
+              request.onsuccess = () => resolve(request.result);
+              request.onerror = () => reject(request.error || new Error("Could not open persistent stories."));
+            });
+          }
+          return storyFeedDbPromise;
+        }
+
+        async function persistStoryFeed() {
+          const db = await openStoryFeedDb();
+          const records = stories.filter((story) => story.own && story.id.startsWith("story-") && Number.isFinite(story.timestamp)
+            && Date.now() - story.timestamp <= 86_400_000).map((story) => ({
+            id: story.id,
+            userId: story.userId,
+            username: story.username,
+            avatar: story.avatar,
+            src: story.localObjectUrl ? "" : story.mediaUrl || story.src || "",
+            mediaBlob: story.mediaBlob instanceof Blob ? story.mediaBlob : null,
+            video: story.video === true,
+            durationSeconds: Number.isFinite(story.durationSeconds) ? story.durationSeconds : 0,
+            filter: story.filter || "normal",
+            overlayText: story.overlayText || "",
+            overlayFont: story.overlayFont || "classic",
+            overlayColor: story.overlayColor || "#ffffff",
+            overlaySize: Number.isFinite(story.overlaySize) ? story.overlaySize : 28,
+            overlayStickers: Array.isArray(story.overlayStickers) ? story.overlayStickers : [],
+            audience: story.audience || "story",
+            caption: story.caption || "",
+            timestamp: story.timestamp,
+            viewers: Array.isArray(story.viewers) ? story.viewers : []
+          }));
+          return new Promise((resolve, reject) => {
+            const transaction = db.transaction("stories", "readwrite");
+            const store = transaction.objectStore("stories");
+            store.clear();
+            records.forEach((record) => store.put(record));
+            transaction.oncomplete = () => resolve();
+            transaction.onerror = () => reject(transaction.error || new Error("Could not save active stories."));
+            transaction.onabort = () => reject(transaction.error || new Error("Saving active stories was canceled."));
+          });
+        }
+
+        async function restoreStoryFeed() {
+          const db = await openStoryFeedDb();
+          const records = await new Promise((resolve, reject) => {
+            const request = db.transaction("stories", "readonly").objectStore("stories").getAll();
+            request.onsuccess = () => resolve(request.result || []);
+            request.onerror = () => reject(request.error || new Error("Could not read active stories."));
+          });
+          const restored = records.filter((record) => record && typeof record.id === "string"
+            && Number.isFinite(record.timestamp) && Date.now() - record.timestamp <= 86_400_000
+            && !stories.some((story) => story.id === record.id)).map((record) => {
+            const mediaUrl = record.mediaBlob instanceof Blob ? URL.createObjectURL(record.mediaBlob) : record.src;
+            return {
+              ...record,
+              mediaUrl: mediaUrl || "",
+              src: mediaUrl || "",
+              localObjectUrl: record.mediaBlob instanceof Blob,
+              viewers: Array.isArray(record.viewers) ? record.viewers : [],
+              own: true
+            };
+          });
+          if (restored.length) {
+            stories.unshift(...restored);
+            renderStories();
+            publishPhase1State("stories-restored");
+          }
+          await persistStoryFeed();
         }
 
         async function readStoryDraft() {
@@ -14704,7 +15901,7 @@
                 return;
               }
               if (media.duration > maxStoryVideoDurationSeconds) {
-                showReelFeedback("Story videos can be up to 30 minutes long.");
+                showReelFeedback("V-Moment videos can be up to 30 minutes long.");
                 return;
               }
               storyPreviewDuration = media.duration;
@@ -14908,7 +16105,7 @@
             hasStoryDraft = true;
             discardStoryPreview();
             renderStories();
-            showReelFeedback("Story draft saved on this device.");
+            showReelFeedback("V-Moment draft saved on this device.");
           } catch (error) {
             console.error("Could not save the story draft.", error);
             showReelFeedback(`Could not save story draft: ${error.message}`);
@@ -14920,6 +16117,10 @@
         }).catch((error) => {
           console.error("Could not check for a saved story draft.", error);
         });
+        restoreStoryFeed().catch((error) => {
+          console.error("Could not restore active stories.", error);
+          showReelFeedback(`Could not restore active stories: ${error.message}`);
+        });
         document.querySelector("#story-share-button").addEventListener("click", async () => {
           if (!storyPreviewFile || !storyPreviewUrl || !storyPreviewReady) {
             showReelFeedback("Choose a photo or video before sharing your story.");
@@ -14929,8 +16130,8 @@
           const file = storyPreviewFile;
           const caption = document.querySelector("#story-preview-caption").value.trim()
             || file.name.replace(/\.[^.]+$/, "").slice(0, 120)
-            || "Your story";
-          stories.unshift({
+            || "Your V-Moments";
+          const publishedStory = {
             id: `story-${crypto.randomUUID()}`,
             userId: currentUser?.id || "self",
             username: profile.username || currentUser?.name || "You",
@@ -14951,8 +16152,19 @@
             caption,
             timestamp: Date.now(),
             viewers: [],
-            localObjectUrl: true
-          });
+            localObjectUrl: true,
+            mediaBlob: file
+          };
+          stories.unshift(publishedStory);
+          try {
+            await persistStoryFeed();
+            publishPhase1State("stories");
+          } catch (error) {
+            stories = stories.filter((story) => story.id !== publishedStory.id);
+            console.error("Could not save the active story.", error);
+            showReelFeedback(`Could not save your story: ${error.message}`);
+            return;
+          }
           storyPreviewModal.hidden = true;
           storyPreviewMedia.replaceChildren();
           document.querySelector("#story-editor-text-overlay").replaceChildren();
