@@ -789,12 +789,16 @@ class AadiHandler(BaseHTTPRequestHandler):
                 "video/mp4": "mp4",
                 "video/webm": "webm",
                 "video/quicktime": "mov",
+                "video/matroska": "mkv",
+                "video/x-matroska": "mkv",
+                "application/matroska": "mkv",
+                "application/x-matroska": "mkv",
                 "image/jpeg": "jpg",
                 "image/png": "png",
                 "image/webp": "webp"
             }
             if not file_name or content_type not in extensions:
-                raise ValueError("Choose a JPEG, PNG, WebP, MP4, WebM, or MOV media file.")
+                raise ValueError("Choose a JPEG, PNG, WebP, MP4, MKV, WebM, or MOV media file.")
             size = request.get("size")
             if isinstance(size, bool) or not isinstance(size, int) or size < 1:
                 raise ValueError("The selected media has an invalid file size.")
@@ -941,7 +945,7 @@ class AadiHandler(BaseHTTPRequestHandler):
         return self.send_json(200, {"cancelled": True})
 
     def serve_uploaded_media(self, filename):
-        match = re.fullmatch(r"([a-f0-9]{32})\.(mp4|webm|mov|jpg|png|webp)", filename)
+        match = re.fullmatch(r"([a-f0-9]{32})\.(mp4|mkv|webm|mov|jpg|png|webp)", filename)
         if not match:
             return self.send_json(404, {"error": "Uploaded media not found."})
         upload_id, extension = match.groups()

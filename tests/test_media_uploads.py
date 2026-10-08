@@ -156,7 +156,7 @@ class MediaUploadApiTests(unittest.TestCase):
             payload={"fileName": "bad.mov", "contentType": "video/x-msvideo", "size": 3}
         )
         self.assertEqual(status, 400)
-        self.assertIn("MP4, WebM, or MOV media", invalid["error"])
+        self.assertIn("MP4, MKV, WebM, or MOV media", invalid["error"])
 
         status, upload = self.request_json(
             "/api/uploads/init",
@@ -175,6 +175,38 @@ class MediaUploadApiTests(unittest.TestCase):
         )
         self.assertEqual(status, 400)
         self.assertIn("range is invalid", response["error"])
+
+    def test_matroska_upload_is_served_with_its_container_type(self):
+        payload = b"matroska-container-test"
+        status, upload = self.request_json(
+            "/api/uploads/init",
+            method="POST",
+            payload={
+                "fileName": "cinematic-feature.mkv",
+                "contentType": "video/x-matroska",
+                "size": len(payload)
+            }
+        )
+        self.assertEqual(status, 201)
+        upload_id = upload["uploadId"]
+        status, _ = self.request_json(
+            f"/api/uploads/{upload_id}/0",
+            method="PUT",
+            payload=payload,
+            headers={
+                "Content-Type": "application/octet-stream",
+                "Content-Range": f"bytes 0-{len(payload) - 1}/{len(payload)}"
+            }
+        )
+        self.assertEqual(status, 200)
+        status, completed = self.request_json(
+            f"/api/uploads/{upload_id}/complete", method="POST"
+        )
+        self.assertEqual(status, 201)
+        self.assertTrue(completed["mediaUrl"].endswith(".mkv"))
+        with urllib.request.urlopen(f"{self.base_url}{completed['mediaUrl']}", timeout=10) as response:
+            self.assertTrue(response.headers["Content-Type"].startswith("video/x-matroska"))
+            self.assertEqual(response.read(), payload)
 
     def test_photo_upload_is_served_with_its_image_content_type(self):
         payload = b"fake-webp-content"
