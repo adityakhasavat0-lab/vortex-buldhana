@@ -1,0 +1,20 @@
+import { cpSync, existsSync, mkdirSync, rmSync } from "node:fs";
+import { resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
+const source = resolve(root, "static");
+const output = resolve(root, "www");
+
+if (!existsSync(resolve(source, "index.html"))) {
+  throw new Error(`Vortex web entry point was not found in ${source}.`);
+}
+
+rmSync(output, { recursive: true, force: true });
+mkdirSync(output, { recursive: true });
+cpSync(source, output, {
+  recursive: true,
+  force: true,
+  filter: (path) => !path.endsWith(`${sep}media${sep}vinsta-test-reel.mp4`)
+});
+console.log(`Copied Vortex web assets from ${source} to ${output}.`);

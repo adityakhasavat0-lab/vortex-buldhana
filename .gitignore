@@ -4,3 +4,5 @@
 data/
 __pycache__/
 /static/media/vinsta-test-reel.mp4
+/www/
+/node_modules/
