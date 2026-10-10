@@ -4,11 +4,14 @@ from http.server import ThreadingHTTPServer
 from pathlib import Path
 import tempfile
 import threading
+import time
 import unittest
 import urllib.error
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 
 import agent
+from scripts.seed_demo_users import generate_profiles
 
 
 class MediaUploadApiTests(unittest.TestCase):
@@ -21,12 +24,20 @@ class MediaUploadApiTests(unittest.TestCase):
         cls.original_upload_dir = agent.UPLOAD_DIR
         cls.original_staging_dir = agent.UPLOAD_STAGING_DIR
         cls.original_shared_videos_path = agent.SHARED_VIDEOS_PATH
+        cls.original_shared_stories_path = agent.SHARED_STORIES_PATH
+        cls.original_shared_movies_path = agent.SHARED_MOVIES_PATH
         cls.original_shared_avatar_path = agent.SHARED_AVATAR_PATH
+        cls.original_android_apk_path = agent.ANDROID_APK_PATH
+        cls.original_app_update_qr_path = agent.APP_UPDATE_QR_PATH
+        cls.original_demo_users_path = agent.DEMO_USERS_PATH
+        cls.original_db_path = os.environ.get("AADI_DB_PATH")
         cls.original_bind = os.environ.get("AADI_BIND")
         cls.original_access_token = os.environ.get("AADI_ACCESS_TOKEN")
         cls.original_lan_share = os.environ.get("AADI_LAN_SHARE")
         cls.original_lan_cidr = os.environ.get("AADI_LAN_CIDR")
         cls.original_tls_ca_file = os.environ.get("AADI_TLS_CA_FILE")
+        cls.original_vortex_lan_ip = os.environ.get("VORTEX_LAN_IP")
+        cls.original_port = os.environ.get("PORT")
         os.environ["AADI_BIND"] = "127.0.0.1"
         os.environ["AADI_ACCESS_TOKEN"] = ""
 
@@ -38,7 +49,16 @@ class MediaUploadApiTests(unittest.TestCase):
         agent.UPLOAD_DIR = cls.original_upload_dir
         agent.UPLOAD_STAGING_DIR = cls.original_staging_dir
         agent.SHARED_VIDEOS_PATH = cls.original_shared_videos_path
+        agent.SHARED_STORIES_PATH = cls.original_shared_stories_path
+        agent.SHARED_MOVIES_PATH = cls.original_shared_movies_path
         agent.SHARED_AVATAR_PATH = cls.original_shared_avatar_path
+        agent.ANDROID_APK_PATH = cls.original_android_apk_path
+        agent.APP_UPDATE_QR_PATH = cls.original_app_update_qr_path
+        agent.DEMO_USERS_PATH = cls.original_demo_users_path
+        if cls.original_db_path is None:
+            os.environ.pop("AADI_DB_PATH", None)
+        else:
+            os.environ["AADI_DB_PATH"] = cls.original_db_path
         if cls.original_bind is None:
             os.environ.pop("AADI_BIND", None)
         else:
@@ -59,13 +79,25 @@ class MediaUploadApiTests(unittest.TestCase):
             os.environ.pop("AADI_TLS_CA_FILE", None)
         else:
             os.environ["AADI_TLS_CA_FILE"] = cls.original_tls_ca_file
+        if cls.original_vortex_lan_ip is None:
+            os.environ.pop("VORTEX_LAN_IP", None)
+        else:
+            os.environ["VORTEX_LAN_IP"] = cls.original_vortex_lan_ip
+        if cls.original_port is None:
+            os.environ.pop("PORT", None)
+        else:
+            os.environ["PORT"] = cls.original_port
 
     def setUp(self):
         self.temporary_directory = tempfile.TemporaryDirectory()
         agent.UPLOAD_DIR = Path(self.temporary_directory.name) / "uploads"
         agent.UPLOAD_STAGING_DIR = agent.UPLOAD_DIR / ".staging"
         agent.SHARED_VIDEOS_PATH = Path(self.temporary_directory.name) / "shared-videos.json"
+        agent.SHARED_STORIES_PATH = Path(self.temporary_directory.name) / "shared-stories.json"
+        agent.SHARED_MOVIES_PATH = Path(self.temporary_directory.name) / "shared-movies.json"
         agent.SHARED_AVATAR_PATH = Path(self.temporary_directory.name) / "shared-profile-avatar.json"
+        agent.DEMO_USERS_PATH = Path(self.temporary_directory.name) / "demo-users.json"
+        os.environ["AADI_DB_PATH"] = str(Path(self.temporary_directory.name) / "test.sqlite3")
         os.environ.pop("AADI_LAN_SHARE", None)
         os.environ.pop("AADI_LAN_CIDR", None)
 
@@ -137,7 +169,25 @@ class MediaUploadApiTests(unittest.TestCase):
         with urllib.request.urlopen(
             f"{self.base_url}{completed['mediaUrl']}", timeout=10
         ) as response:
+            self.assertIsNone(response.headers.get("Content-Disposition"))
             self.assertEqual(response.read(), payload)
+        with urllib.request.urlopen(
+            f"{self.base_url}{completed['mediaUrl']}?download=1", timeout=10
+        ) as response:
+            self.assertEqual(
+                response.headers.get("Content-Disposition"),
+                f'attachment; filename="{upload_id}.mp4"'
+            )
+            self.assertEqual(response.read(), payload)
+        head_request = urllib.request.Request(
+            f"{self.base_url}{completed['mediaUrl']}?download=1",
+            method="HEAD"
+        )
+        with urllib.request.urlopen(head_request, timeout=10) as response:
+            self.assertEqual(
+                response.headers.get("Content-Disposition"),
+                f'attachment; filename="{upload_id}.mp4"'
+            )
         request = urllib.request.Request(
             f"{self.base_url}{completed['mediaUrl']}",
             headers={"Range": "bytes=17-63"}
@@ -391,6 +441,195 @@ class MediaUploadApiTests(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertEqual(response["src"], source)
 
+    def test_v_moments_upload_to_server_and_expire_after_24_hours(self):
+        upload_id = "d" * 32
+        agent.UPLOAD_DIR.mkdir(parents=True)
+        (agent.UPLOAD_DIR / f"{upload_id}.jpg").write_bytes(b"photo")
+        (agent.UPLOAD_DIR / f"{upload_id}.json").write_text(
+            json.dumps({"extension": "jpg", "contentType": "image/jpeg"}),
+            encoding="utf-8"
+        )
+        story = {
+            "id": "story-12345678-1234-1234-1234-123456789abc",
+            "userId": "self",
+            "username": "vinsta_creator",
+            "avatar": "V",
+            "type": "photo",
+            "src": f"/media/uploads/{upload_id}.jpg",
+            "durationSeconds": 0,
+            "caption": "Shared V-Moment",
+            "timestamp": int(time.time() * 1000)
+        }
+        status, result = self.request_json(
+            "/api/shared-stories", method="POST", payload={"story": story}
+        )
+        self.assertEqual(status, 201)
+        self.assertTrue(result["saved"])
+        status, response = self.request_json("/api/shared-stories")
+        self.assertEqual(status, 200)
+        self.assertEqual(response["stories"][0]["id"], story["id"])
+        self.assertEqual(response["stories"][0]["src"], story["src"])
+
+    def test_android_update_page_and_apk_are_served_from_the_private_server(self):
+        apk_path = Path(self.temporary_directory.name) / "vortex.apk"
+        qr_path = Path(self.temporary_directory.name) / "vortex-app-qr.png"
+        apk_path.write_bytes(b"test-apk")
+        qr_path.write_bytes(b"test-png")
+        agent.ANDROID_APK_PATH = apk_path
+        agent.APP_UPDATE_QR_PATH = qr_path
+        os.environ["VORTEX_LAN_IP"] = "10.13.151.102"
+        os.environ["PORT"] = "8000"
+
+        status, info = self.request_json("/api/app-update-info")
+        self.assertEqual(status, 200)
+        self.assertEqual(info["downloadUrl"], "http://10.13.151.102:8000/download/vortex.apk")
+        self.assertEqual(info["version"], "1.1.0")
+        with urllib.request.urlopen(f"{self.base_url}{info['qrUrl']}", timeout=10) as response:
+            self.assertEqual(response.headers["Content-Type"], "image/png")
+            self.assertEqual(response.read(), b"test-png")
+        with urllib.request.urlopen(f"{self.base_url}/download/vortex.apk", timeout=10) as response:
+            self.assertEqual(response.headers["Content-Type"], "application/vnd.android.package-archive")
+            self.assertIn("attachment; filename=", response.headers["Content-Disposition"])
+            self.assertEqual(response.read(), b"test-apk")
+
+    def test_v_movies_upload_metadata_is_shared_between_devices(self):
+        upload_id = "e" * 32
+        agent.UPLOAD_DIR.mkdir(parents=True)
+        (agent.UPLOAD_DIR / f"{upload_id}.mp4").write_bytes(b"video")
+        (agent.UPLOAD_DIR / f"{upload_id}.json").write_text(
+            json.dumps({"extension": "mp4", "contentType": "video/mp4"}),
+            encoding="utf-8"
+        )
+        movie = {
+            "id": "movie-12345678-1234-1234-1234-123456789abc",
+            "title": "Shared V-Movie",
+            "format": "movie",
+            "category": "movie",
+            "language": "Hindi",
+            "src": f"/media/uploads/{upload_id}.mp4",
+            "uploader": "vinsta_creator",
+            "timestamp": int(time.time() * 1000),
+            "durationSeconds": 1800,
+            "width": 1280,
+            "height": 720,
+            "paid": False,
+            "premium": False
+        }
+        status, result = self.request_json(
+            "/api/shared-movies", method="POST", payload={"movie": movie}
+        )
+        self.assertEqual(status, 201)
+        self.assertTrue(result["saved"])
+        status, response = self.request_json("/api/shared-movies")
+        self.assertEqual(status, 200)
+        self.assertEqual(response["movies"][0]["id"], movie["id"])
+        self.assertEqual(response["movies"][0]["src"], movie["src"])
+
+    def test_demo_profile_catalog_is_searchable_and_never_marks_profiles_as_real(self):
+        profiles = generate_profiles()
+        self.assertEqual(len({profile["username"] for profile in profiles}), 20_000)
+        self.assertEqual(len({profile["fullName"] for profile in profiles}), 20_000)
+        agent.DEMO_USERS_PATH.write_text(json.dumps(profiles), encoding="utf-8")
+        status, result = self.request_json("/api/demo-users?q=Priya+Verma&limit=2")
+        self.assertEqual(status, 200)
+        self.assertTrue(result["simulated"])
+        self.assertEqual(result["total"], 20_000)
+        self.assertGreater(result["matchCount"], 0)
+        self.assertEqual(len(result["profiles"]), 2)
+        self.assertTrue(all(profile["is_simulated"] for profile in result["profiles"]))
+        self.assertTrue(all(
+            "priya" in profile["fullName"].lower() and "verma" in profile["fullName"].lower()
+            for profile in result["profiles"]
+        ))
+        self.assertEqual(result["profiles"][0]["followers"], 10_000)
+        self.assertEqual(result["profiles"][0]["following"], 300)
+        self.assertTrue(result["profiles"][0]["avatarUrl"].startswith("/api/demo-users/avatar/"))
+        with urllib.request.urlopen(
+            f"{self.base_url}{result['profiles'][0]['avatarUrl']}", timeout=10
+        ) as response:
+            self.assertEqual(response.headers["Content-Type"], "image/svg+xml; charset=utf-8")
+            self.assertIn(b"<svg", response.read())
+
+    def test_demo_profile_catalog_rejects_missing_or_malformed_seed_data(self):
+        status, result = self.request_json("/api/demo-users")
+        self.assertEqual(status, 503)
+        self.assertIn("seed_demo_users.py", result["error"])
+
+    def test_demo_id_allocation_is_stable_and_concurrency_safe(self):
+        install_key = "a" * 32
+        def allocate():
+            return self.request_json(
+                "/api/demo-id", method="POST", payload={"installKey": install_key}
+            )
+
+        with ThreadPoolExecutor(max_workers=8) as executor:
+            results = list(executor.map(lambda _: allocate(), range(8)))
+        self.assertTrue(all(status == 200 for status, _ in results))
+        self.assertEqual(len({result["demoId"] for _, result in results}), 1)
+        self.assertEqual(results[0][1]["demoId"], "VU-000001")
+        self.assertTrue(results[0][1]["simulated"])
+        self.assertEqual(results[0][1]["followers"], 2_700)
+        self.assertEqual(results[0][1]["following"], 200)
+        status, next_allocation = self.request_json(
+            "/api/demo-id", method="POST", payload={"installKey": "b" * 32}
+        )
+        self.assertEqual(status, 200)
+        self.assertEqual(next_allocation["demoId"], "VU-000002")
+
+    def test_demo_id_relations_are_stable_paginated_and_marked_simulated(self):
+        agent.DEMO_USERS_PATH.write_text(json.dumps(generate_profiles()), encoding="utf-8")
+        status, allocated = self.request_json(
+            "/api/demo-id", method="POST", payload={"installKey": "c" * 32}
+        )
+        self.assertEqual(status, 200)
+        path = "/api/demo-id/relations?installKey=" + "c" * 32
+        status, first_page = self.request_json(path + "&kind=followers&offset=0&limit=25")
+        self.assertEqual(status, 200)
+        self.assertTrue(first_page["simulated"])
+        self.assertEqual(first_page["demoId"], allocated["demoId"])
+        self.assertEqual(first_page["total"], 2_700)
+        self.assertEqual(len(first_page["profiles"]), 25)
+        self.assertTrue(all(profile["is_simulated"] for profile in first_page["profiles"]))
+        status, repeated_page = self.request_json(path + "&kind=followers&offset=0&limit=25")
+        self.assertEqual(status, 200)
+        self.assertEqual(
+            [profile["id"] for profile in first_page["profiles"]],
+            [profile["id"] for profile in repeated_page["profiles"]],
+        )
+        status, next_page = self.request_json(path + "&kind=followers&offset=25&limit=25")
+        self.assertEqual(status, 200)
+        self.assertFalse({
+            profile["id"] for profile in first_page["profiles"]
+        } & {
+            profile["id"] for profile in next_page["profiles"]
+        })
+        status, following_page = self.request_json(path + "&kind=following&offset=0&limit=25")
+        self.assertEqual(status, 200)
+        self.assertEqual(following_page["total"], 200)
+
+    def test_demo_id_rejects_bad_keys_and_reports_pool_exhaustion(self):
+        status, invalid = self.request_json(
+            "/api/demo-id", method="POST", payload={"installKey": "not-a-key"}
+        )
+        self.assertEqual(status, 400)
+        self.assertIn("32-character", invalid["error"])
+        agent.allocate_demo_id("d" * 32)
+        with agent.connect_database() as connection:
+            connection.execute(
+                "INSERT INTO demo_id_allocations (slot, install_key) VALUES (?, ?)",
+                (agent.MAX_DEMO_ID_ALLOCATIONS - 1, "e" * 32),
+            )
+        status, exhausted = self.request_json(
+            "/api/demo-id", method="POST", payload={"installKey": "f" * 32}
+        )
+        self.assertEqual(status, 200)
+        self.assertEqual(exhausted["demoId"], "VU-1000000")
+        status, exhausted = self.request_json(
+            "/api/demo-id", method="POST", payload={"installKey": "1" * 32}
+        )
+        self.assertEqual(status, 409)
+        self.assertIn("pool is full", exhausted["error"])
+
     def test_profile_avatar_rejects_unhosted_or_non_image_media(self):
         status, response = self.request_json(
             "/api/profile-avatar", method="POST", payload={"src": "https://example.invalid/avatar.webp"}
@@ -422,6 +661,52 @@ class MediaUploadApiTests(unittest.TestCase):
             page = response.read().decode("utf-8")
         self.assertIn('<link rel="manifest" href="/manifest.json">', page)
         self.assertIn('navigator.serviceWorker.register("/sw.js")', page)
+        self.assertIn('src="/firebase-auth.bundle.js"', page)
+        if (agent.ROOT / "static" / "firebase-auth.bundle.js").is_file():
+            with urllib.request.urlopen(f"{self.base_url}/firebase-auth.bundle.js", timeout=10) as response:
+                self.assertEqual(response.status, 200)
+                self.assertTrue(response.headers["Content-Type"].startswith("application/javascript"))
+
+    def test_login_dialog_is_optional_at_app_launch(self):
+        with urllib.request.urlopen(f"{self.base_url}/", timeout=10) as response:
+            page = response.read().decode("utf-8")
+        self.assertIn('id="auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-heading" hidden', page)
+        self.assertNotIn("auth-launch-screen", page)
+
+    def test_vortex_navigation_and_device_profile_sharing_controls(self):
+        with urllib.request.urlopen(f"{self.base_url}/", timeout=10) as response:
+            page = response.read().decode("utf-8")
+        topbar = page[page.index('<header class="topbar">'):page.index("</header>", page.index('<header class="topbar">'))]
+        self.assertLess(topbar.index('id="notification-bell"'), topbar.index('id="header-explore"'))
+        self.assertNotIn('id="header-account"', topbar)
+        bottom_nav_start = page.index('<nav class="bottom-nav"')
+        bottom_nav = page[bottom_nav_start:page.index("</nav>", bottom_nav_start)]
+        destinations = [
+            bottom_nav.index('data-destination="home"'),
+            bottom_nav.index('data-destination="reels"'),
+            bottom_nav.index('data-destination="camera"'),
+            bottom_nav.index('data-destination="movie"'),
+            bottom_nav.index('data-destination="profile"'),
+        ]
+        self.assertEqual(destinations, sorted(destinations))
+        self.assertEqual(bottom_nav.count('class="nav-button'), 5)
+        self.assertIn("justify-content: space-between;", page)
+        self.assertIn(".nav-button { flex: 1 1 0;", page)
+        self.assertNotIn('data-destination="earning-store"', bottom_nav)
+        self.assertIn("navigator.share({", page)
+        self.assertIn("Share using your device", page)
+
+    def test_firebase_config_is_only_served_when_locally_configured(self):
+        config_path = agent.ROOT / "static" / "firebase-config.json"
+        if config_path.is_file():
+            with urllib.request.urlopen(f"{self.base_url}/firebase-config.json", timeout=10) as response:
+                self.assertEqual(response.status, 200)
+                self.assertTrue(response.headers["Cache-Control"].startswith("no-store"))
+                self.assertTrue(json.loads(response.read())["projectId"])
+        else:
+            status, response = self.request_json("/firebase-config.json")
+            self.assertEqual(status, 404)
+            self.assertIn("asset", response["error"])
 
     def test_local_ca_download_route_requires_configuration(self):
         os.environ.pop("AADI_TLS_CA_FILE", None)

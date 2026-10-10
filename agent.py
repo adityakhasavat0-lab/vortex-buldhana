@@ -1,5 +1,6 @@
 import hmac
 import html
+import hashlib
 from html.parser import HTMLParser
 import ipaddress
 import json
@@ -10,6 +11,7 @@ import re
 import socket
 import ssl
 import sqlite3
+import time
 from contextlib import contextmanager
 import uuid
 import urllib.error
@@ -38,11 +40,23 @@ UPLOAD_STAGING_DIR = UPLOAD_DIR / ".staging"
 SHARED_VIDEOS_PATH = ROOT / "data" / "shared-videos.json"
 SHARED_VIDEOS_LOCK = Lock()
 MAX_SHARED_VIDEO_RECORDS = 100
+SHARED_STORIES_PATH = ROOT / "data" / "shared-stories.json"
+SHARED_STORIES_LOCK = Lock()
+SHARED_MOVIES_PATH = ROOT / "data" / "shared-movies.json"
+SHARED_MOVIES_LOCK = Lock()
 SHARED_AVATAR_PATH = ROOT / "data" / "shared-profile-avatar.json"
 SHARED_AVATAR_LOCK = Lock()
+DEMO_USERS_PATH = ROOT / "data" / "demo-users.json"
+MAX_DEMO_ID_ALLOCATIONS = 1_000_000
+DEMO_ID_FOLLOWERS = 2_700
+DEMO_ID_FOLLOWING = 200
+DEMO_INSTALL_KEY_PATTERN = re.compile(r"[a-f0-9]{32}")
+ANDROID_APK_PATH = ROOT / "android" / "app" / "build" / "outputs" / "apk" / "debug" / "app-debug.apk"
+APP_UPDATE_QR_PATH = ROOT / "data" / "vortex-app-qr.png"
 PWA_ASSETS = {
     "/manifest.json": ("manifest.json", "application/manifest+json; charset=utf-8", "no-cache"),
     "/sw.js": ("sw.js", "application/javascript; charset=utf-8", "no-cache"),
+    "/firebase-auth.bundle.js": ("firebase-auth.bundle.js", "application/javascript; charset=utf-8", "no-cache"),
     "/icon-192.svg": ("icon-192.svg", "image/svg+xml", "public, max-age=31536000, immutable"),
     "/icon-512.svg": ("icon-512.svg", "image/svg+xml", "public, max-age=31536000, immutable"),
 }
@@ -152,6 +166,109 @@ def initialize_database():
             )
             """
         )
+        connection.execute(
+            """
+            CREATE TABLE IF NOT EXISTS demo_id_allocations (
+                slot INTEGER PRIMARY KEY CHECK (slot BETWEEN 1 AND 1000000),
+                install_key TEXT NOT NULL UNIQUE,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )
+            """
+        )
+
+
+def clean_demo_install_key(value):
+    if not isinstance(value, str) or not DEMO_INSTALL_KEY_PATTERN.fullmatch(value):
+        raise ValueError("A 32-character hexadecimal install key is required.")
+    return value
+
+
+def allocate_demo_id(install_key):
+    install_key = clean_demo_install_key(install_key)
+    with connect_database() as connection:
+        connection.execute(
+            """
+            CREATE TABLE IF NOT EXISTS demo_id_allocations (
+                slot INTEGER PRIMARY KEY CHECK (slot BETWEEN 1 AND 1000000),
+                install_key TEXT NOT NULL UNIQUE,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )
+            """
+        )
+        connection.execute("BEGIN IMMEDIATE")
+        allocation = connection.execute(
+            "SELECT slot FROM demo_id_allocations WHERE install_key = ?",
+            (install_key,),
+        ).fetchone()
+        if allocation is None:
+            current = connection.execute(
+                "SELECT COALESCE(MAX(slot), 0) AS last_slot FROM demo_id_allocations"
+            ).fetchone()
+            slot = current["last_slot"] + 1
+            if slot > MAX_DEMO_ID_ALLOCATIONS:
+                raise OverflowError("The one-million simulated V-User ID pool is full.")
+            connection.execute(
+                "INSERT INTO demo_id_allocations (slot, install_key) VALUES (?, ?)",
+                (slot, install_key),
+            )
+        else:
+            slot = allocation["slot"]
+    return {
+        "simulated": True,
+        "demoId": f"VU-{slot:06d}",
+        "slot": slot,
+        "followers": DEMO_ID_FOLLOWERS,
+        "following": DEMO_ID_FOLLOWING,
+    }
+
+
+def demo_id_relations(install_key, kind, offset, limit):
+    install_key = clean_demo_install_key(install_key)
+    if kind not in ("followers", "following"):
+        raise ValueError("Choose followers or following.")
+    if offset < 0 or limit < 1 or limit > 100:
+        raise ValueError("Relation pagination must use a non-negative offset and a limit from 1 to 100.")
+    with connect_database() as connection:
+        connection.execute(
+            """
+            CREATE TABLE IF NOT EXISTS demo_id_allocations (
+                slot INTEGER PRIMARY KEY CHECK (slot BETWEEN 1 AND 1000000),
+                install_key TEXT NOT NULL UNIQUE,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )
+            """
+        )
+        allocation = connection.execute(
+            "SELECT slot FROM demo_id_allocations WHERE install_key = ?",
+            (install_key,),
+        ).fetchone()
+    if allocation is None:
+        raise LookupError("Allocate this simulated V-User ID before loading its relations.")
+    try:
+        profiles = json.loads(DEMO_USERS_PATH.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as error:
+        raise RuntimeError("The simulated demo profile catalog is unavailable.") from error
+    if not isinstance(profiles, list) or len(profiles) != 20_000 or any(
+        not isinstance(profile, dict) or profile.get("is_simulated") is not True
+        for profile in profiles
+    ):
+        raise RuntimeError("The simulated demo profile catalog must contain 20,000 marked profiles.")
+    count = DEMO_ID_FOLLOWERS if kind == "followers" else DEMO_ID_FOLLOWING
+    indices = sorted(
+        range(len(profiles)),
+        key=lambda index: hashlib.sha256(
+            f"{install_key}:{kind}:{index}".encode("ascii")
+        ).digest(),
+    )[:count]
+    return {
+        "simulated": True,
+        "demoId": f"VU-{allocation['slot']:06d}",
+        "kind": kind,
+        "total": count,
+        "offset": offset,
+        "limit": limit,
+        "profiles": [profiles[index] for index in indices[offset:offset + limit]],
+    }
 
 
 def save_note(title, content, sources):
@@ -552,6 +669,246 @@ class AadiHandler(BaseHTTPRequestHandler):
             raise ValueError("Shared video records must be a list.")
         return shared
 
+    def clean_shared_story(self, story):
+        if not isinstance(story, dict):
+            raise ValueError("A shared V-Moment must be an object.")
+        if not re.fullmatch(
+            r"story-[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}",
+            str(story.get("id", "")),
+            re.IGNORECASE
+        ):
+            raise ValueError("The V-Moment ID is invalid.")
+        media_type = story.get("type")
+        if media_type not in ("photo", "video"):
+            raise ValueError("V-Moments must contain a photo or video.")
+        extensions = ("mp4", "mkv", "webm", "mov") if media_type == "video" else ("jpg", "png", "webp")
+        media_match = re.fullmatch(
+            rf"/media/uploads/([a-f0-9]{{32}})\.({'|'.join(extensions)})",
+            str(story.get("src", ""))
+        )
+        if not media_match:
+            raise ValueError("V-Moments must reference media uploaded to this server.")
+        upload_id, extension = media_match.groups()
+        uploaded = self.media_upload_metadata(upload_id)
+        if not uploaded or uploaded.get("extension") != extension:
+            raise ValueError("The uploaded V-Moment media is not available on this server.")
+        username = story.get("username")
+        if not isinstance(username, str) or not re.fullmatch(r"[A-Za-z0-9._-]{1,80}", username):
+            raise ValueError("The V-Moment username is invalid.")
+        user_id = story.get("userId", "self")
+        if not isinstance(user_id, str) or not user_id or len(user_id) > 120:
+            raise ValueError("The V-Moment account ID is invalid.")
+        caption = story.get("caption", "")
+        if not isinstance(caption, str):
+            raise ValueError("The V-Moment caption is invalid.")
+        timestamp = story.get("timestamp")
+        if (isinstance(timestamp, bool) or not isinstance(timestamp, (int, float))
+                or not math.isfinite(timestamp)):
+            raise ValueError("The V-Moment timestamp is invalid.")
+        now_ms = int(time.time() * 1000)
+        if timestamp > now_ms + 300_000 or now_ms - timestamp > 86_400_000:
+            raise ValueError("Only V-Moments from the last 24 hours can be shared.")
+        duration = story.get("durationSeconds", 0)
+        if (isinstance(duration, bool) or not isinstance(duration, (int, float))
+                or not math.isfinite(duration) or duration < 0 or duration > 1800):
+            raise ValueError("The V-Moment duration is invalid.")
+        if media_type == "video" and duration <= 0:
+            raise ValueError("A video V-Moment needs a verified duration.")
+        avatar = story.get("avatar", "")
+        if not isinstance(avatar, str):
+            avatar = ""
+        overlay_text = story.get("overlayText", "")
+        if not isinstance(overlay_text, str):
+            overlay_text = ""
+        stickers = story.get("overlayStickers", [])
+        if not isinstance(stickers, list):
+            stickers = []
+        return {
+            "id": story["id"],
+            "userId": user_id,
+            "username": username,
+            "avatar": avatar[:80],
+            "type": media_type,
+            "video": media_type == "video",
+            "src": story["src"],
+            "durationSeconds": duration,
+            "filter": str(story.get("filter", "normal"))[:40],
+            "overlayText": overlay_text[:200],
+            "overlayFont": str(story.get("overlayFont", "classic"))[:40],
+            "overlayColor": story.get("overlayColor")
+            if isinstance(story.get("overlayColor"), str)
+            and re.fullmatch(r"#[0-9a-fA-F]{6}", story["overlayColor"])
+            else "#ffffff",
+            "overlaySize": min(72, max(12, story.get("overlaySize", 28)))
+            if isinstance(story.get("overlaySize", 28), (int, float))
+            and not isinstance(story.get("overlaySize", 28), bool)
+            and math.isfinite(story.get("overlaySize", 28))
+            else 28,
+            "overlayStickers": [
+                item for item in stickers
+                if isinstance(item, dict) and item.get("emoji") in ("✨", "💖", "🌈", "🔥", "🌸", "⭐")
+            ][:8],
+            "audience": story.get("audience")
+            if story.get("audience") in ("all", "subscribers", "story")
+            else "all",
+            "caption": caption[:500],
+            "timestamp": timestamp,
+            "viewers": []
+        }
+
+    def read_shared_stories(self):
+        if not SHARED_STORIES_PATH.is_file():
+            return []
+        try:
+            stories = json.loads(SHARED_STORIES_PATH.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as error:
+            print(f"[Aadi] Could not read shared V-Moments: {error}")
+            raise
+        if not isinstance(stories, list):
+            raise ValueError("Shared V-Moments must be a list.")
+        return stories
+
+    def clean_shared_movie(self, movie):
+        if not isinstance(movie, dict):
+            raise ValueError("A shared V-Movie must be an object.")
+        if not re.fullmatch(
+            r"movie-[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}",
+            str(movie.get("id", "")),
+            re.IGNORECASE
+        ):
+            raise ValueError("The V-Movie ID is invalid.")
+        title = movie.get("title")
+        if not isinstance(title, str) or not title.strip() or len(title) > 100:
+            raise ValueError("A V-Movie needs a title of 1 to 100 characters.")
+        formats = ("movie", "web-series", "season", "drama", "tv-show")
+        categories = ("movie", "series", "anime", "shows", "dramas", "trending", "cricket")
+        languages = ("Hindi", "Tamil", "Telugu", "Other")
+        if movie.get("format") not in formats:
+            raise ValueError("The V-Movie format is invalid.")
+        if movie.get("category") not in categories:
+            raise ValueError("The V-Movie category is invalid.")
+        if movie.get("language") not in languages:
+            raise ValueError("The V-Movie language is invalid.")
+        uploader = movie.get("uploader")
+        if not isinstance(uploader, str) or not re.fullmatch(r"[A-Za-z0-9._-]{1,80}", uploader):
+            raise ValueError("The V-Movie uploader is invalid.")
+        src = movie.get("src")
+        media_match = re.fullmatch(r"/media/uploads/([a-f0-9]{32})\.(mp4|mkv|webm|mov)", str(src or ""))
+        if not media_match:
+            raise ValueError("V-Movies must reference a video uploaded to this server.")
+        upload_id, extension = media_match.groups()
+        uploaded = self.media_upload_metadata(upload_id)
+        if not uploaded or uploaded.get("extension") != extension:
+            raise ValueError("The uploaded V-Movie is not available on this server.")
+        duration = movie.get("durationSeconds")
+        width = movie.get("width")
+        height = movie.get("height")
+        timestamp = movie.get("timestamp")
+        if (isinstance(duration, bool) or not isinstance(duration, (int, float))
+                or not math.isfinite(duration) or not 1800 <= duration <= 18000):
+            raise ValueError("V-Movies must be between 30 minutes and 5 hours.")
+        if (isinstance(width, bool) or not isinstance(width, int) or not 1 <= width <= 16384
+                or isinstance(height, bool) or not isinstance(height, int) or not 1 <= height <= 16384):
+            raise ValueError("The V-Movie resolution is invalid.")
+        if (isinstance(timestamp, bool) or not isinstance(timestamp, (int, float))
+                or not math.isfinite(timestamp) or timestamp < 0):
+            raise ValueError("The V-Movie timestamp is invalid.")
+        if not isinstance(movie.get("paid"), bool):
+            raise ValueError("The V-Movie availability is invalid.")
+        if movie["paid"] and min(width, height) < 720:
+            raise ValueError("Premium V-Movies require 720p HD or higher.")
+        return {
+            "id": movie["id"],
+            "title": title.strip(),
+            "format": movie["format"],
+            "category": movie["category"],
+            "language": movie["language"],
+            "src": src,
+            "uploader": uploader,
+            "timestamp": timestamp,
+            "durationSeconds": duration,
+            "width": width,
+            "height": height,
+            "paid": movie["paid"],
+            "premium": movie.get("premium") is True or movie["paid"],
+            "autoMigrated": movie.get("autoMigrated") is True,
+            "likes": 0,
+            "likedBy": [],
+            "comments": [],
+            "unlockedBy": []
+        }
+
+    def read_shared_movies(self):
+        if not SHARED_MOVIES_PATH.is_file():
+            return []
+        try:
+            movies = json.loads(SHARED_MOVIES_PATH.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as error:
+            print(f"[Aadi] Could not read shared V-Movies: {error}")
+            raise
+        if not isinstance(movies, list):
+            raise ValueError("Shared V-Movies must be a list.")
+        return movies
+
+    def share_movie(self):
+        if not self.media_authorized() or not self.local_uploads_enabled():
+            return self.send_json(403, {"error": "V-Movies can be shared only on the enabled private Wi-Fi network."})
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            if length < 1 or length > MAX_REQUEST_BYTES:
+                raise ValueError("V-Movie metadata is invalid.")
+            request = json.loads(self.rfile.read(length))
+            movie = self.clean_shared_movie(request.get("movie") if isinstance(request, dict) else None)
+            with SHARED_MOVIES_LOCK:
+                movies = [item for item in self.read_shared_movies()
+                          if isinstance(item, dict) and item.get("id") != movie["id"]]
+                movies.append(movie)
+                movies = movies[-100:]
+                SHARED_MOVIES_PATH.parent.mkdir(parents=True, exist_ok=True)
+                temporary_path = SHARED_MOVIES_PATH.with_name(f"{SHARED_MOVIES_PATH.name}.tmp")
+                temporary_path.write_text(json.dumps(movies, ensure_ascii=False), encoding="utf-8")
+                temporary_path.replace(SHARED_MOVIES_PATH)
+            return self.send_json(201, {"saved": True, "id": movie["id"]})
+        except (json.JSONDecodeError, UnicodeDecodeError) as error:
+            return self.send_json(400, {"error": f"Invalid V-Movie JSON: {error}"})
+        except ValueError as error:
+            return self.send_json(400, {"error": str(error)})
+        except OSError as error:
+            print(f"[Aadi] Could not save V-Movie: {error}")
+            return self.send_json(500, {"error": "Could not save the V-Movie on this server."})
+
+    def share_story(self):
+        if not self.media_authorized() or not self.local_uploads_enabled():
+            return self.send_json(403, {"error": "V-Moments can be shared only on the enabled private Wi-Fi network."})
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            if length < 1 or length > MAX_REQUEST_BYTES:
+                raise ValueError("V-Moment metadata is invalid.")
+            request = json.loads(self.rfile.read(length))
+            story = self.clean_shared_story(request.get("story") if isinstance(request, dict) else None)
+            with SHARED_STORIES_LOCK:
+                now_ms = int(time.time() * 1000)
+                stories = [
+                    item for item in self.read_shared_stories()
+                    if isinstance(item, dict) and item.get("id") != story["id"]
+                    and isinstance(item.get("timestamp"), (int, float))
+                    and now_ms - item["timestamp"] <= 86_400_000
+                ]
+                stories.append(story)
+                stories = stories[-100:]
+                SHARED_STORIES_PATH.parent.mkdir(parents=True, exist_ok=True)
+                temporary_path = SHARED_STORIES_PATH.with_name(f"{SHARED_STORIES_PATH.name}.tmp")
+                temporary_path.write_text(json.dumps(stories, ensure_ascii=False), encoding="utf-8")
+                temporary_path.replace(SHARED_STORIES_PATH)
+            return self.send_json(201, {"saved": True, "id": story["id"]})
+        except (json.JSONDecodeError, UnicodeDecodeError) as error:
+            return self.send_json(400, {"error": f"Invalid V-Moment JSON: {error}"})
+        except ValueError as error:
+            return self.send_json(400, {"error": str(error)})
+        except OSError as error:
+            print(f"[Aadi] Could not save V-Moment: {error}")
+            return self.send_json(500, {"error": "Could not save the V-Moment on this server."})
+
     def clean_shared_media(self, capture):
         if not isinstance(capture, dict):
             raise ValueError("A shared media record must be an object.")
@@ -944,7 +1301,7 @@ class AadiHandler(BaseHTTPRequestHandler):
             return self.send_json(500, {"error": "Could not cancel this upload session."})
         return self.send_json(200, {"cancelled": True})
 
-    def serve_uploaded_media(self, filename):
+    def serve_uploaded_media(self, filename, attachment=False):
         match = re.fullmatch(r"([a-f0-9]{32})\.(mp4|mkv|webm|mov|jpg|png|webp)", filename)
         if not match:
             return self.send_json(404, {"error": "Uploaded media not found."})
@@ -952,9 +1309,64 @@ class AadiHandler(BaseHTTPRequestHandler):
         metadata = self.media_upload_metadata(upload_id)
         if not metadata or metadata.get("extension") != extension:
             return self.send_json(404, {"error": "Uploaded media not found."})
-        return self.serve_media(UPLOAD_DIR / filename, metadata["contentType"])
+        return self.serve_media(UPLOAD_DIR / filename, metadata["contentType"], attachment=attachment)
 
-    def serve_media(self, media, content_type):
+    def serve_fixed_asset(self, path, content_type, cache_control="no-cache"):
+        try:
+            body = path.read_bytes()
+        except OSError as error:
+            print(f"[Aadi] Could not read local app asset {path.name}: {error}")
+            return self.send_json(404, {"error": "The requested Vortex app asset is not available."})
+        self.send_response(200)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", cache_control)
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.end_headers()
+        if self.command != "HEAD":
+            self.wfile.write(body)
+
+    def serve_android_apk(self):
+        if not self.local_uploads_enabled():
+            return self.send_json(403, {"error": "The Android update is available only on the enabled private Wi-Fi network."})
+        if not ANDROID_APK_PATH.is_file():
+            return self.send_json(404, {"error": "Build the Android app before downloading an update."})
+        return self.serve_media(
+            ANDROID_APK_PATH,
+            "application/vnd.android.package-archive",
+            attachment=True
+        )
+
+    def serve_demo_user_avatar(self, user_index):
+        if user_index < 1 or user_index > 20_000:
+            return self.send_json(404, {"error": "Simulated demo profile not found."})
+        palettes = (
+            ("#6d36ce", "#ed5b99"),
+            ("#176f84", "#47c5a5"),
+            ("#a34536", "#f0a64e"),
+            ("#394ba8", "#8c73ea"),
+            ("#a43b72", "#e789aa")
+        )
+        first_color, second_color = palettes[(user_index - 1) % len(palettes)]
+        initial = chr(ord("A") + (user_index - 1) % 26)
+        body = (
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">'
+            '<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">'
+            f'<stop stop-color="{first_color}"/><stop offset="1" stop-color="{second_color}"/>'
+            '</linearGradient></defs><rect width="96" height="96" rx="48" fill="url(#g)"/>'
+            f'<text x="48" y="59" text-anchor="middle" fill="white" font-family="sans-serif" '
+            f'font-size="38" font-weight="700">{initial}</text></svg>'
+        ).encode("utf-8")
+        self.send_response(200)
+        self.send_header("Content-Type", "image/svg+xml; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "public, max-age=86400")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.end_headers()
+        if self.command != "HEAD":
+            self.wfile.write(body)
+
+    def serve_media(self, media, content_type, attachment=False):
         if not media.is_file():
             return self.send_json(404, {"error": "The requested local media file is not available."})
 
@@ -991,6 +1403,8 @@ class AadiHandler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(response_length))
         self.send_header("Accept-Ranges", "bytes")
+        if attachment:
+            self.send_header("Content-Disposition", f'attachment; filename="{media.name}"')
         if status == 206:
             self.send_header("Content-Range", f"bytes {start}-{end}/{file_size}")
         self.send_header("Cache-Control", "private, max-age=3600")
@@ -1014,6 +1428,150 @@ class AadiHandler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         request_path = urllib.parse.urlsplit(self.path).path
+        if request_path == "/api/demo-id/relations":
+            if not self.local_uploads_enabled() or not self.media_authorized():
+                return self.send_json(403, {"error": "Simulated V-User IDs are available only on the enabled private Wi-Fi network."})
+            query = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+            try:
+                if len(query.get("installKey", [])) != 1:
+                    raise ValueError("Provide one installKey.")
+                offset = int(query.get("offset", ["0"])[0])
+                limit = int(query.get("limit", ["40"])[0])
+                result = demo_id_relations(
+                    query["installKey"][0],
+                    query.get("kind", ["followers"])[0],
+                    offset,
+                    limit,
+                )
+                return self.send_json(200, result)
+            except ValueError as error:
+                return self.send_json(400, {"error": str(error)})
+            except LookupError as error:
+                return self.send_json(404, {"error": str(error)})
+            except RuntimeError as error:
+                print(f"[Aadi] Could not load simulated V-User relations: {error}")
+                return self.send_json(503, {"error": str(error)})
+            except sqlite3.Error as error:
+                print(f"[Aadi] Could not query simulated V-User relations: {error}")
+                return self.send_json(503, {"error": "The simulated V-User relation store is unavailable."})
+        if request_path == "/api/demo-id":
+            if not self.local_uploads_enabled() or not self.media_authorized():
+                return self.send_json(403, {"error": "Simulated V-User IDs are available only on the enabled private Wi-Fi network."})
+            return self.send_json(405, {"error": "Use POST to allocate a simulated V-User ID."})
+        demo_avatar = re.fullmatch(r"/api/demo-users/avatar/([0-9]{1,5})\.svg", request_path)
+        if demo_avatar:
+            if not self.local_uploads_enabled():
+                return self.send_json(403, {"error": "Simulated demo profiles are available only on the enabled private Wi-Fi network."})
+            return self.serve_demo_user_avatar(int(demo_avatar.group(1)))
+        if request_path == "/api/demo-users":
+            if not self.local_uploads_enabled():
+                return self.send_json(403, {"error": "Simulated demo profiles are available only on the enabled private Wi-Fi network."})
+            try:
+                with DEMO_USERS_PATH.open("r", encoding="utf-8") as source:
+                    profiles = json.load(source)
+                if not isinstance(profiles, list) or len(profiles) != 20_000:
+                    raise ValueError("The simulated demo profile catalog must contain exactly 20,000 records.")
+                if any(not isinstance(profile, dict) or profile.get("is_simulated") is not True
+                       for profile in profiles):
+                    raise ValueError("Every inspector profile must be marked as simulated.")
+                query = urllib.parse.parse_qs(
+                    urllib.parse.urlsplit(self.path).query
+                ).get("q", [""])[0].strip().casefold()[:100]
+                query_terms = query.split()
+                try:
+                    offset = max(0, int(urllib.parse.parse_qs(
+                        urllib.parse.urlsplit(self.path).query
+                    ).get("offset", ["0"])[0]))
+                    limit = min(100, max(1, int(urllib.parse.parse_qs(
+                        urllib.parse.urlsplit(self.path).query
+                    ).get("limit", ["40"])[0])))
+                except ValueError as error:
+                    raise ValueError("Demo profile pagination must use integer values.") from error
+                matching = profiles if not query else [
+                    profile for profile in profiles
+                    if all(
+                        term in profile["fullName"].casefold()
+                        or term in profile["username"].casefold()
+                        for term in query_terms
+                    )
+                ]
+                return self.send_json(200, {
+                    "simulated": True,
+                    "total": len(profiles),
+                    "matchCount": len(matching),
+                    "offset": offset,
+                    "limit": limit,
+                    "profiles": matching[offset:offset + limit]
+                })
+            except (OSError, json.JSONDecodeError, KeyError, TypeError, ValueError) as error:
+                print(f"[Aadi] Could not load simulated demo profiles: {error}")
+                return self.send_json(503, {"error": "The simulated demo profile catalog is unavailable. Run scripts/seed_demo_users.py to generate it."})
+        if request_path == "/app-update.html":
+            if not self.local_uploads_enabled():
+                return self.send_json(403, {"error": "App updates are available only on the enabled private Wi-Fi network."})
+            return self.serve_fixed_asset(ROOT / "static" / "app-update.html", "text/html; charset=utf-8")
+        if request_path == "/firebase-config.json":
+            return self.serve_fixed_asset(
+                ROOT / "static" / "firebase-config.json",
+                "application/json; charset=utf-8",
+                cache_control="no-store"
+            )
+        if request_path == "/api/app-update-info":
+            if not self.local_uploads_enabled():
+                return self.send_json(403, {"error": "App updates are available only on the enabled private Wi-Fi network."})
+            if not ANDROID_APK_PATH.is_file() or not APP_UPDATE_QR_PATH.is_file():
+                return self.send_json(404, {"error": "Build the Android app to generate its download and QR code."})
+            lan_ip = os.environ.get("VORTEX_LAN_IP", "").strip()
+            try:
+                parsed_ip = ipaddress.ip_address(lan_ip)
+            except ValueError:
+                return self.send_json(503, {"error": "Start Vortex with scripts/start-lan.ps1 to detect the Wi-Fi address."})
+            if not isinstance(parsed_ip, ipaddress.IPv4Address) or not parsed_ip.is_private or parsed_ip.is_loopback:
+                return self.send_json(503, {"error": "The configured Vortex Wi-Fi address is not a private IPv4 address."})
+            port = int(os.environ.get("PORT", os.environ.get("AADI_PORT", "8002")))
+            return self.send_json(200, {
+                "downloadUrl": f"http://{parsed_ip}:{port}/download/vortex.apk",
+                "qrUrl": "/api/app-update-qr.png",
+                "version": "1.1.0"
+            })
+        if request_path == "/api/app-update-qr.png":
+            if not self.local_uploads_enabled():
+                return self.send_json(403, {"error": "App updates are available only on the enabled private Wi-Fi network."})
+            return self.serve_fixed_asset(
+                APP_UPDATE_QR_PATH,
+                "image/png",
+                cache_control="no-store"
+            )
+        if request_path == "/download/vortex.apk":
+            return self.serve_android_apk()
+        if request_path == "/api/shared-stories":
+            if not self.local_uploads_enabled():
+                return self.send_json(403, {"error": "Shared V-Moments are available only on the enabled private Wi-Fi network."})
+            try:
+                now_ms = int(time.time() * 1000)
+                with SHARED_STORIES_LOCK:
+                    stories = [
+                        story for story in self.read_shared_stories()
+                        if isinstance(story, dict)
+                        and isinstance(story.get("timestamp"), (int, float))
+                        and not isinstance(story.get("timestamp"), bool)
+                        and now_ms - story["timestamp"] <= 86_400_000
+                        and story["timestamp"] <= now_ms + 300_000
+                    ]
+                return self.send_json(200, {"stories": stories})
+            except (OSError, ValueError) as error:
+                print(f"[Aadi] Could not load shared V-Moments: {error}")
+                return self.send_json(500, {"error": "Could not load V-Moments from this server."})
+        if request_path == "/api/shared-movies":
+            if not self.local_uploads_enabled():
+                return self.send_json(403, {"error": "V-Movies are available only on the enabled private Wi-Fi network."})
+            try:
+                with SHARED_MOVIES_LOCK:
+                    movies = self.read_shared_movies()
+                return self.send_json(200, {"movies": movies})
+            except (OSError, ValueError) as error:
+                print(f"[Aadi] Could not load shared V-Movies: {error}")
+                return self.send_json(500, {"error": "Could not load V-Movies from this server."})
         if request_path in ("/api/shared-media", "/api/shared-videos"):
             if not self.local_uploads_enabled():
                 return self.send_json(403, {"error": "Shared media is available only on the enabled private Wi-Fi network."})
@@ -1043,23 +1601,25 @@ class AadiHandler(BaseHTTPRequestHandler):
         if request_path in PWA_ASSETS:
             return self.serve_pwa_asset(request_path)
         media_path = urllib.parse.unquote(urllib.parse.urlsplit(self.path).path)
+        download_media = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).get("download") == ["1"]
         if media_path.startswith("/media/uploads/"):
             if not self.media_authorized():
                 self.send_response(404)
                 self.end_headers()
                 return
-            return self.serve_uploaded_media(media_path.removeprefix("/media/uploads/"))
+            return self.serve_uploaded_media(
+                media_path.removeprefix("/media/uploads/"),
+                attachment=download_media
+            )
         if media_path == "/media/vinsta-test-reel.mp4":
-            host = os.environ.get("AADI_BIND", "127.0.0.1").strip()
-            if host not in ("127.0.0.1", "localhost", "::1"):
+            if not self.local_uploads_enabled():
                 self.send_response(404)
                 self.end_headers()
                 return
             media = ROOT / "static" / "media" / "vinsta-test-reel.mp4"
-            return self.serve_media(media, "video/mp4")
+            return self.serve_media(media, "video/mp4", attachment=download_media)
         if media_path.startswith("/media/user/"):
-            host = os.environ.get("AADI_BIND", "127.0.0.1").strip()
-            if host not in ("127.0.0.1", "localhost", "::1"):
+            if not self.local_uploads_enabled():
                 self.send_response(404)
                 self.end_headers()
                 return
@@ -1067,7 +1627,7 @@ class AadiHandler(BaseHTTPRequestHandler):
             content_type = USER_MEDIA_FILES.get(filename)
             if not content_type:
                 return self.send_json(404, {"error": "The requested user test media is not available."})
-            return self.serve_media(USER_MEDIA_DIR / filename, content_type)
+            return self.serve_media(USER_MEDIA_DIR / filename, content_type, attachment=download_media)
         if self.path != "/":
             return self.send_json(404, {"error": "Not found."})
         page = ROOT / "static" / "index.html"
@@ -1080,7 +1640,23 @@ class AadiHandler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_HEAD(self):
+        request_path = urllib.parse.urlsplit(self.path).path
+        if request_path == "/app-update.html":
+            if not self.local_uploads_enabled():
+                self.send_response(403)
+                self.end_headers()
+                return
+            return self.serve_fixed_asset(ROOT / "static" / "app-update.html", "text/html; charset=utf-8")
+        if request_path == "/api/app-update-qr.png":
+            if not self.local_uploads_enabled():
+                self.send_response(403)
+                self.end_headers()
+                return
+            return self.serve_fixed_asset(APP_UPDATE_QR_PATH, "image/png", cache_control="no-store")
+        if request_path == "/download/vortex.apk":
+            return self.serve_android_apk()
         media_path = urllib.parse.unquote(urllib.parse.urlsplit(self.path).path)
+        download_media = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).get("download") == ["1"]
         if media_path == "/.well-known/vortex-local-ca.crt":
             return self.serve_local_ca(head_only=True)
         if media_path in PWA_ASSETS:
@@ -1090,17 +1666,22 @@ class AadiHandler(BaseHTTPRequestHandler):
                 self.send_response(404)
                 self.end_headers()
                 return
-            return self.serve_uploaded_media(media_path.removeprefix("/media/uploads/"))
+            return self.serve_uploaded_media(
+                media_path.removeprefix("/media/uploads/"),
+                attachment=download_media
+            )
         if media_path == "/media/vinsta-test-reel.mp4":
-            host = os.environ.get("AADI_BIND", "127.0.0.1").strip()
-            if host not in ("127.0.0.1", "localhost", "::1"):
+            if not self.local_uploads_enabled():
                 self.send_response(404)
                 self.end_headers()
                 return
-            return self.serve_media(ROOT / "static" / "media" / "vinsta-test-reel.mp4", "video/mp4")
+            return self.serve_media(
+                ROOT / "static" / "media" / "vinsta-test-reel.mp4",
+                "video/mp4",
+                attachment=download_media
+            )
         if media_path.startswith("/media/user/"):
-            host = os.environ.get("AADI_BIND", "127.0.0.1").strip()
-            if host not in ("127.0.0.1", "localhost", "::1"):
+            if not self.local_uploads_enabled():
                 self.send_response(404)
                 self.end_headers()
                 return
@@ -1108,12 +1689,37 @@ class AadiHandler(BaseHTTPRequestHandler):
             content_type = USER_MEDIA_FILES.get(filename)
             if not content_type:
                 return self.send_json(404, {"error": "The requested user test media is not available."})
-            return self.serve_media(USER_MEDIA_DIR / filename, content_type)
+            return self.serve_media(USER_MEDIA_DIR / filename, content_type, attachment=download_media)
         self.send_response(404)
         self.end_headers()
 
     def do_POST(self):
         request_path = urllib.parse.urlsplit(self.path).path
+        if request_path == "/api/demo-id":
+            if not self.local_uploads_enabled() or not self.media_authorized():
+                return self.send_json(403, {"error": "Simulated V-User IDs are available only on the enabled private Wi-Fi network."})
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                if length < 1 or length > 4096:
+                    raise ValueError("The simulated V-User allocation request is invalid.")
+                request_data = json.loads(self.rfile.read(length))
+                if not isinstance(request_data, dict):
+                    raise ValueError("The simulated V-User allocation request must be an object.")
+                result = allocate_demo_id(request_data.get("installKey"))
+                return self.send_json(200, result)
+            except (json.JSONDecodeError, UnicodeDecodeError) as error:
+                return self.send_json(400, {"error": f"Invalid JSON: {error}"})
+            except ValueError as error:
+                return self.send_json(400, {"error": str(error)})
+            except OverflowError as error:
+                return self.send_json(409, {"error": str(error)})
+            except (OSError, sqlite3.Error) as error:
+                print(f"[Aadi] Could not persist simulated V-User allocation: {error}")
+                return self.send_json(503, {"error": "The simulated V-User ID could not be saved on this server."})
+        if request_path == "/api/shared-stories":
+            return self.share_story()
+        if request_path == "/api/shared-movies":
+            return self.share_movie()
         if request_path in ("/api/shared-media", "/api/shared-videos"):
             return self.share_media()
         if request_path == "/api/profile-avatar":

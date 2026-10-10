@@ -115,10 +115,65 @@
       .auth-user-actions { position: relative; flex: 0 0 auto; }
       .auth-user-chip { width: 36px; height: 36px; }
       .top-actions > [data-panel="notifications"] { order: 1; }
-      .top-actions > .live-header-button { order: 2; }
-      .top-actions > #header-wallet-badge { order: 3; }
-      .top-actions > .header-theme-control { order: 4; }
-      .top-actions > #direct-chat { order: 5; }
+      .top-actions > #header-explore { order: 2; }
+      .top-actions > #demo-user-inspector-open { order: 3; }
+      .top-actions > .live-header-button { order: 4; }
+      .top-actions > #header-wallet-badge { order: 5; }
+      .top-actions > .header-theme-control { order: 6; }
+      .top-actions > #direct-chat { order: 7; }
+      #demo-user-inspector-open { overflow: visible; }
+      .demo-user-badge { position: absolute; top: -4px; right: -8px; min-width: 28px; padding: 2px 3px; border: 1px solid var(--background); border-radius: 9px; background: #d93879; color: white; font-size: 8px; font-style: normal; font-weight: 850; line-height: 1.2; text-align: center; white-space: nowrap; }
+      .demo-user-inspector[hidden] { display: none; }
+      .demo-user-inspector { position: fixed; z-index: 205; inset: 0; display: grid; place-items: center; padding: 16px; background: #000c; }
+      .demo-user-inspector-card { display: flex; width: min(100%, 440px); max-height: min(86dvh, 720px); flex-direction: column; overflow: hidden; border: 1px solid var(--border); border-radius: 18px; background: var(--surface); box-shadow: 0 24px 80px #000c; }
+      .demo-user-inspector-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 16px 16px 12px; border-bottom: 1px solid var(--border); }
+      .demo-user-inspector-head h2 { margin: 0; font-size: 18px; }
+      .demo-user-inspector-head p { margin: 4px 0 0; color: var(--muted); font-size: 10px; line-height: 1.4; }
+      .demo-user-inspector-close { width: 34px; height: 34px; flex: 0 0 34px; border: 1px solid var(--border); border-radius: 50%; background: var(--surface-raised); color: var(--text); cursor: pointer; font-size: 20px; }
+      .demo-user-inspector-summary { display: flex; align-items: baseline; gap: 8px; padding: 14px 16px 10px; }
+      .demo-user-inspector-summary strong { color: var(--accent); font-size: 25px; font-weight: 850; }
+      .demo-user-inspector-summary span { font-size: 12px; font-weight: 750; }
+      .demo-user-inspector-summary small { margin-left: auto; color: var(--muted); font-size: 9px; }
+      .demo-user-search { display: flex; align-items: center; gap: 8px; margin: 0 14px 10px; padding: 0 12px; border: 1px solid var(--border); border-radius: 22px; background: var(--surface-raised); color: var(--muted); }
+      .demo-user-search input { width: 100%; min-width: 0; min-height: 42px; border: 0; outline: 0; background: transparent; color: var(--text); font: inherit; font-size: 12px; }
+      .demo-user-list { min-height: 160px; flex: 1 1 auto; overflow-x: hidden; overflow-y: auto; padding: 0 14px 12px; -webkit-overflow-scrolling: touch; overscroll-behavior-y: contain; touch-action: pan-y; }
+      .demo-user-row { display: flex; min-height: 59px; align-items: center; gap: 10px; padding: 7px 3px; border-bottom: 1px solid var(--border); }
+      .demo-user-avatar { width: 38px; height: 38px; flex: 0 0 38px; border-radius: 50%; background: var(--surface-raised); object-fit: cover; }
+      .demo-user-copy { display: grid; min-width: 0; flex: 1; gap: 3px; }
+      .demo-user-copy strong, .demo-user-copy small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .demo-user-copy strong { font-size: 12px; }
+      .demo-user-copy small { color: var(--muted); font-size: 10px; }
+      .demo-user-stats { flex: 0 0 auto; color: var(--muted); font-size: 9px; text-align: right; }
+      .demo-user-stats strong { display: block; color: var(--text); font-size: 10px; }
+      .demo-user-state { margin: 0; padding: 18px 8px; color: var(--muted); font-size: 11px; text-align: center; }
+      .demo-user-disclaimer { margin: 0; padding: 9px 14px max(9px, env(safe-area-inset-bottom)); border-top: 1px solid var(--border); color: var(--muted); font-size: 9px; line-height: 1.4; text-align: center; }
+      .demo-user-row { width: 100%; border: 0; background: transparent; color: var(--text); cursor: pointer; font: inherit; text-align: left; }
+      .demo-user-row:hover, .demo-user-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 10px; }
+      .demo-user-profile[hidden] { display: none; }
+      .demo-user-profile { position: fixed; z-index: 220; inset: 0; display: grid; place-items: center; padding: 16px; background: #000c; }
+      .demo-user-profile-card { width: min(100%, 420px); max-height: min(88dvh, 720px); overflow-y: auto; border: 1px solid var(--border); border-radius: 20px; background: var(--surface); box-shadow: 0 24px 80px #000c; }
+      .demo-user-profile-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; border-bottom: 1px solid var(--border); }
+      .demo-user-profile-head h2 { margin: 0; font-size: 15px; }
+      .demo-user-profile-head .demo-user-inspector-close { flex: 0 0 34px; }
+      .demo-user-profile-content { padding: 18px; }
+      .demo-user-profile-identity { display: grid; justify-items: center; text-align: center; }
+      .demo-user-profile-avatar { display: grid; width: 86px; height: 86px; margin-bottom: 10px; overflow: hidden; place-items: center; border-radius: 50%; background: linear-gradient(145deg, #ffad66, #ec4a77 50%, #6746ae); color: white; font-size: 30px; font-weight: 800; }
+      .demo-user-profile-avatar img { width: 100%; height: 100%; object-fit: cover; }
+      .demo-user-profile-identity h3 { margin: 0 0 3px; font-size: 19px; }
+      .demo-user-profile-identity p { margin: 0; color: var(--muted); font-size: 12px; }
+      .demo-user-profile-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 18px 0 12px; text-align: center; }
+      .demo-user-profile-stats strong { display: block; font-size: 16px; }
+      .demo-user-profile-stats span { color: var(--muted); font-size: 10px; }
+      .demo-user-profile-bio { margin: 0 0 14px; color: var(--muted); font-size: 12px; line-height: 1.5; text-align: center; }
+      .demo-user-profile-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+      .demo-user-profile-actions button { min-height: 40px; border: 1px solid var(--accent); border-radius: 10px; background: var(--accent); color: white; cursor: pointer; font: inherit; font-size: 12px; font-weight: 750; }
+      .demo-user-profile-actions button[data-demo-message] { border-color: var(--border); background: var(--surface-raised); color: var(--text); }
+      .demo-user-profile-actions button[aria-pressed="true"] { border-color: var(--border); background: var(--surface-raised); color: var(--text); }
+      .demo-user-profile-sample-label { margin: 20px 0 9px; font-size: 13px; }
+      .demo-user-profile-posts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+      .demo-user-profile-post { display: grid; aspect-ratio: 1; place-items: center; border-radius: 10px; background: linear-gradient(145deg, #2b2140, #101117 65%, #ec4a77); color: white; font-size: 22px; }
+      .demo-user-profile-note { margin: 10px 0 0; color: var(--muted); font-size: 9px; line-height: 1.4; text-align: center; }
+      body.demo-user-profile-open { overflow: hidden; overscroll-behavior: none; }
       .auth-user-chip { display: flex; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer; }
       .auth-user-chip img, .auth-user-initial { display: grid; width: 32px; height: 32px; flex: 0 0 32px; place-items: center; overflow: hidden; border-radius: 50%; background: linear-gradient(145deg, #ffad66, #ec4a77 50%, #6746ae); object-fit: cover; font-size: 13px; font-weight: 700; }
       .auth-user-name { display: none; }
@@ -130,6 +185,48 @@
       .auth-modal[hidden] { display: none; }
       .auth-modal { position: fixed; z-index: 90; inset: 0; display: grid; place-items: center; padding: 16px; background: #000c; }
       .auth-card { position: relative; width: min(100%, 430px); max-height: min(92dvh, 760px); overflow-y: auto; padding: 22px; border: 1px solid #343434; border-radius: 18px; background: #151515; box-shadow: 0 22px 90px #000c; }
+      .auth-brand-mark { display: grid; width: 48px; height: 48px; margin-bottom: 18px; place-items: center; border: 1px solid #b879ff88; border-radius: 16px; background: #a542ff20; color: #d6aaff; font-size: 22px; box-shadow: 0 0 25px #a542ff30; }
+      .auth-method-tabs { margin-bottom: 14px; }
+      .auth-status { min-height: 18px; margin: 9px 0 0; color: #ffc0cc; font-size: 11px; line-height: 1.45; }
+      .auth-status[data-kind="info"] { color: #bd9cff; }
+      .auth-setup-note { margin: 10px 0 0; padding: 10px 11px; border: 1px solid #ffbf5b55; border-radius: 9px; background: #ffbf5b10; color: #ffd796; font-size: 10px; line-height: 1.45; }
+      .activation-notice { position: fixed; z-index: 1250; top: max(12px, env(safe-area-inset-top)); left: 50%; width: min(calc(100vw - 24px), 420px); padding: 13px 16px; transform: translate(-50%, -14px); border: 1px solid #b879ff88; border-radius: 14px; background: #171126f2; color: #f4eaff; box-shadow: 0 10px 34px #000b, 0 0 26px #a542ff30; font-size: 13px; font-weight: 750; text-align: center; opacity: 0; pointer-events: none; transition: opacity 160ms ease, transform 160ms ease; }
+      .activation-notice.is-visible { transform: translate(-50%, 0); opacity: 1; }
+      .activation-card { width: min(100%, 410px); padding: 24px; border: 1px solid #9d5cff55; border-radius: 22px; background: linear-gradient(160deg, #191723, #101116 70%); box-shadow: 0 20px 80px #000c; }
+      .activation-card h2 { margin: 0 0 8px; font-size: 22px; }
+      .activation-card p { color: var(--muted); font-size: 12px; line-height: 1.5; }
+      .activation-actions { display: grid; gap: 10px; margin: 18px 0 10px; }
+      .activation-actions button { min-height: 46px; border: 1px solid #9d5cff77; border-radius: 11px; background: #9d5cff18; color: var(--text); cursor: pointer; font: inherit; font-size: 12px; font-weight: 750; }
+      .activation-actions button:first-child { background: linear-gradient(135deg, #803fff, #be38fa); color: white; }
+      .activation-disclosure { margin-bottom: 0; font-size: 10px !important; }
+      .profile-id-status { display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px; border: 1px solid #ffbf5b66; border-radius: 99px; background: #ffbf5b12; color: #ffd796; font-size: 9px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+      .profile-id-status[data-activated="true"] { border-color: #57d9a466; background: #57d9a412; color: #8ef0c5; }
+      .profile-header-shortcuts { display: flex; align-items: center; gap: 7px; }
+      .profile-header-shortcuts button { min-height: 34px; padding: 6px 9px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface-raised); color: var(--text); cursor: pointer; font: inherit; font-size: 10px; font-weight: 700; }
+      .profile-header-shortcuts .header-wallet-badge { border-color: #f1be8466; background: #f1be8414; color: #ffd48c; }
+      .profile-tools [data-profile-action="vault"], #ghost-grid-vault { display: none !important; }
+      .simulated-stats-note { margin: 8px 18px 0; color: var(--muted); font-size: 9px; line-height: 1.4; text-align: center; }
+      .notification-simulated-tag { margin-left: 5px; color: #c9a6ff; font-size: 8px; font-weight: 800; letter-spacing: .04em; }
+      .simulated-engagement-note { margin: 3px 14px 7px; padding: 6px 8px; border: 1px solid #f1be8440; border-radius: 8px; color: #ffd48c; font-size: 9px; line-height: 1.4; }
+      .auth-fingerprint { display: grid; justify-items: center; gap: 7px; margin: 18px auto 4px; padding: 8px; border: 0; background: transparent; color: #c594ff; cursor: pointer; }
+      .auth-fingerprint[hidden] { display: none; }
+      .auth-fingerprint svg { width: 58px; height: 58px; padding: 12px; border: 1px solid #bc72ff99; border-radius: 50%; filter: drop-shadow(0 0 10px #a542ff); animation: fingerprint-pulse 1.8s ease-in-out infinite; }
+      .auth-fingerprint span { font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+      @keyframes fingerprint-pulse { 50% { opacity: .58; filter: drop-shadow(0 0 18px #b35cff); transform: scale(1.06); } }
+      #auth-modal[data-biometric-lock="true"] .auth-tabs,
+      #auth-modal[data-biometric-lock="true"] .auth-method-tabs,
+      #auth-modal[data-biometric-lock="true"] #auth-email-form,
+      #auth-modal[data-biometric-lock="true"] #auth-phone-form,
+      #auth-modal[data-biometric-lock="true"] #phone-recaptcha,
+      #auth-modal[data-biometric-lock="true"] .auth-divider,
+      #auth-modal[data-biometric-lock="true"] #auth-google,
+      #auth-modal[data-biometric-lock="true"] #auth-setup-note { display: none; }
+      .profile-security { display: grid; gap: 9px; margin-top: 14px; padding-top: 13px; border-top: 1px solid var(--border); }
+      .profile-security h4 { margin: 0; font-size: 12px; }
+      .profile-security label { display: grid; gap: 5px; color: var(--muted); font-size: 11px; }
+      .profile-security input { width: 100%; min-height: 40px; padding: 9px 11px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-raised); color: var(--text); font: inherit; }
+      .profile-security button { min-height: 38px; padding: 8px 12px; border: 1px solid #9b60ff77; border-radius: 8px; background: #9b60ff19; color: var(--text); cursor: pointer; font-size: 11px; font-weight: 700; }
+      .profile-security p { margin: 0; color: var(--muted); font-size: 10px; line-height: 1.4; }
       .auth-close { position: absolute; top: 10px; right: 12px; width: 36px; height: 36px; border: 0; border-radius: 50%; background: #242424; color: white; cursor: pointer; font-size: 22px; }
       .auth-card h2 { margin: 4px 36px 6px 0; font-size: 21px; }
       .auth-intro { margin: 0 0 17px; color: var(--muted); font-size: 12px; line-height: 1.45; }
@@ -147,7 +244,6 @@
       .auth-google { margin-top: 12px; border: 1px solid #444; background: #222; color: white; }
       .auth-divider { display: flex; align-items: center; gap: 10px; margin-top: 12px; color: var(--muted); font-size: 11px; }
       .auth-divider::before, .auth-divider::after { height: 1px; flex: 1; background: #333; content: ""; }
-      .auth-demo-note { margin: 13px 0 0; color: #999; font-size: 10px; line-height: 1.45; }
       .auth-otp-hint { margin: 0; color: #ffc4d8; font-size: 11px; }
       .icon-button, .nav-button {
         display: grid;
@@ -307,15 +403,15 @@
         right: 0;
         bottom: 0;
         left: 0;
-        display: grid;
-        grid-template-columns: repeat(7, 1fr);
+        display: flex;
+        justify-content: space-between;
         height: calc(60px + env(safe-area-inset-bottom));
         padding: 5px max(8px, calc((100vw - 620px) / 2)) env(safe-area-inset-bottom);
         background: rgba(0, 0, 0, .96);
         border-top: 1px solid var(--border);
         backdrop-filter: blur(18px);
       }
-      .nav-button { gap: 2px; align-content: center; min-width: 0; padding: 3px; color: #bdbdbd; }
+      .nav-button { flex: 1 1 0; gap: 2px; align-content: center; min-width: 0; padding: 3px; color: #bdbdbd; }
       .nav-button span { font-size: 8px; }
       .nav-button[data-destination="earning-store"] span { white-space: nowrap; }
       .nav-button[aria-current="page"] { color: #fff; }
@@ -675,6 +771,7 @@
       .settings-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: var(--text); font-size: 13px; }
       .settings-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 5px; }
       .settings-actions button, .account-switch-list button { padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-raised); color: var(--text); cursor: pointer; font-size: 12px; }
+      .settings-actions .app-update-link { padding: 8px 10px; border: 1px solid var(--accent); border-radius: 8px; background: var(--accent-soft); color: var(--text); font-size: 12px; font-weight: 700; text-decoration: none; }
       .settings-actions .settings-danger { border-color: #ff536466; color: #ff8e9b; }
       .settings-logout-row { display: flex; justify-content: flex-end; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
       .settings-logout-row button { min-height: 42px; padding: 9px 18px; border: 1px solid #ff536499; border-radius: 9px; background: #ff53641b; color: #ff9da8; cursor: pointer; font-size: 13px; font-weight: 800; }
@@ -1894,16 +1991,18 @@
       <header class="topbar">
         <h1 class="wordmark">VORTEX</h1>
         <div class="top-actions">
-          <div class="auth-entry-actions" id="auth-entry-actions">
-            <button class="header-account-button" type="button" data-auth-open="login">Account</button>
-          </div>
           <button class="icon-button header-icon-button" id="notification-bell" type="button" data-panel="notifications" aria-label="Notifications" title="Notifications" aria-expanded="false">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"></path><path d="M10 21h4"></path></svg><i class="unread-dot" aria-hidden="true"></i>
+          </button>
+          <button class="icon-button header-icon-button" id="header-explore" type="button" data-destination="explore" aria-label="Explore" title="Explore">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path><path d="m13.5 8.5-1.5 4-4 1.5 1.5-4 4-1.5Z"></path></svg>
+          </button>
+          <button class="icon-button header-icon-button" id="demo-user-inspector-open" type="button" aria-label="Open simulated demo profile inspector, 20,000 profiles" title="Simulated demo profiles">
+            <span aria-hidden="true">👥</span><i class="demo-user-badge" aria-hidden="true">20k</i>
           </button>
           <button class="icon-button header-icon-button live-header-button" type="button" data-destination="live" aria-label="Open Live" title="Live">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2"></circle><path d="M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M5.5 5.5a9 9 0 0 0 0 13M18.5 5.5a9 9 0 0 1 0 13"></path></svg>
           </button>
-          <button class="header-wallet-badge" id="header-wallet-badge" type="button" aria-label="Open V-Coins wallet" aria-haspopup="dialog" aria-controls="wallet-popup" aria-expanded="false">Wallet 👛</button>
           <input id="upload-file-input" type="file" accept="image/*,video/mp4,video/webm,video/quicktime,video/x-matroska,video/matroska,.mkv,.webm,.mp4,.mov" hidden>
           <label class="header-theme-control">
             <span class="visually-hidden">Select app theme</span>
@@ -1944,6 +2043,46 @@
           <label class="followers-following-search"><span aria-hidden="true">⌕</span><input id="followers-following-search" type="search" autocomplete="off" placeholder="Search usernames" aria-label="Search followers and following"></label>
           <div class="followers-following-list" id="followers-following-list" role="tabpanel" aria-labelledby="followers-tab" aria-live="polite"></div>
         </div>
+      </section>
+      <section class="demo-user-inspector" id="demo-user-inspector" role="dialog" aria-modal="true" aria-labelledby="demo-user-inspector-title" hidden>
+        <div class="demo-user-inspector-card">
+          <header class="demo-user-inspector-head">
+            <div><h2 id="demo-user-inspector-title">Indian demo profiles</h2><p>SIMULATED DATA · Not real accounts or active bots</p></div>
+            <button class="demo-user-inspector-close" id="demo-user-inspector-close" type="button" aria-label="Close demo profile inspector">×</button>
+          </header>
+          <div class="demo-user-inspector-summary"><strong id="demo-user-total">20k</strong><span>simulated profiles</span><small id="demo-user-match-count" aria-live="polite">Loading…</small></div>
+          <label class="demo-user-search"><span aria-hidden="true">⌕</span><input id="demo-user-search" type="search" autocomplete="off" placeholder="Search Indian names or usernames" aria-label="Search simulated Indian profiles"></label>
+          <div class="demo-user-list" id="demo-user-list" aria-live="polite"><p class="demo-user-state">Loading simulated profiles…</p></div>
+          <p class="demo-user-disclaimer">10k followers / 300 following are test-only sample values. These profiles never enter real feeds, notifications, follows, or engagement counts.</p>
+        </div>
+      </section>
+      <section class="demo-user-profile" id="demo-user-profile" role="dialog" aria-modal="true" aria-labelledby="demo-user-profile-title" hidden>
+        <article class="demo-user-profile-card" tabindex="-1">
+          <header class="demo-user-profile-head">
+            <h2 id="demo-user-profile-title">Simulated profile</h2>
+            <button class="demo-user-inspector-close" id="demo-user-profile-close" type="button" aria-label="Close simulated user profile">×</button>
+          </header>
+          <div class="demo-user-profile-content">
+            <div class="demo-user-profile-identity">
+              <div class="demo-user-profile-avatar" id="demo-user-profile-avatar" aria-hidden="true"></div>
+              <h3 id="demo-user-profile-name"></h3>
+              <p id="demo-user-profile-username"></p>
+            </div>
+            <div class="demo-user-profile-stats" aria-label="Sample profile statistics">
+              <div><strong id="demo-user-profile-post-count"></strong><span>Posts</span></div>
+              <div><strong id="demo-user-profile-followers"></strong><span>Followers</span></div>
+              <div><strong id="demo-user-profile-following"></strong><span>Following</span></div>
+            </div>
+            <p class="demo-user-profile-bio" id="demo-user-profile-bio"></p>
+            <div class="demo-user-profile-actions">
+              <button type="button" id="demo-user-profile-follow" aria-pressed="false">Follow</button>
+              <button type="button" id="demo-user-profile-message" data-demo-message>Message</button>
+            </div>
+            <h3 class="demo-user-profile-sample-label">Sample posts · demo only</h3>
+            <div class="demo-user-profile-posts" id="demo-user-profile-posts" aria-label="Three sample posts"></div>
+            <p class="demo-user-profile-note">This is a simulated profile. Follow and post samples are local demos; messages are unavailable.</p>
+          </div>
+        </article>
       </section>
 
       <main class="layout" id="app-content" tabindex="-1">
@@ -2054,9 +2193,9 @@
                         <button type="button" data-camera-mode="photo" aria-pressed="true">PHOTO</button>
                         <button type="button" data-camera-mode="video" aria-pressed="false">V-STREAM</button>
                       </div>
-                      <div class="camera-mode-suboptions" data-camera-suboptions aria-label="V-Moment type" aria-hidden="true" inert>
-                        <button type="button" data-camera-submode="STORY" aria-pressed="false">V-MOMENT</button>
-                        <button type="button" data-camera-submode="HIGHLIGHT" aria-pressed="false">HIGHLIGHT</button>
+                      <div class="camera-mode-suboptions" data-camera-suboptions aria-label="Photo and video destination" aria-hidden="true" inert>
+                        <button type="button" data-camera-submode="HIGHLIGHT" aria-pressed="false">HIGHLIGHTS</button>
+                        <button type="button" data-camera-submode="MOVEMENT" aria-pressed="false">V-MOVEMENT</button>
                       </div>
                     </div>
                     <button class="camera-capture-button" type="button" id="camera-shutter" aria-label="Take photo"><span class="camera-record-time" id="camera-record-time" aria-live="off">00:00:00</span></button>
@@ -2388,12 +2527,14 @@
         </section>
 
         <section class="view" id="view-profile" data-view="profile" aria-label="V-User">
-          <div class="view-header"><div><h2 class="view-heading" id="profile-display-name">Vortex Creator</h2><div class="profile-handle" id="profile-username">@vinsta_creator</div><div class="profile-badges-row" aria-label="Creator status"><span class="rank-badge" id="profile-rank" hidden></span><span class="wallet-balance" id="wallet-balance" aria-live="polite">🪙 500 V-Coins</span><span class="daily-streak-badge" id="daily-streak-badge" aria-live="polite">🔥 1 Day Streak</span></div></div><div class="profile-header-actions"><div class="auth-user-actions" id="auth-user-actions" hidden><button class="auth-user-chip" id="auth-user-chip" type="button" aria-label="Show signed-in account details" aria-haspopup="true" aria-expanded="false" aria-controls="account-popover"><span class="auth-user-initial" id="auth-user-initial">V</span><span class="auth-user-name" id="auth-user-name"></span></button><div class="account-popover" id="account-popover" role="status" aria-label="Signed-in account details" hidden><span class="account-popover-label">Signed in as</span><strong id="account-popover-name"></strong><span id="account-popover-email"></span><span id="account-popover-phone"></span></div></div><button class="icon-button" type="button" data-profile-action="settings" aria-label="Open settings dashboard" title="Settings">⚙</button></div></div>
+          <div class="view-header"><div><h2 class="view-heading" id="profile-display-name">Vortex Creator</h2><div class="profile-handle" id="profile-username">@vinsta_creator</div><div class="profile-badges-row" aria-label="Creator status"><span class="profile-id-status" id="profile-id-status">Deactivated demo ID</span><span class="rank-badge" id="profile-rank" hidden></span><span class="wallet-balance" id="wallet-balance" aria-live="polite">🪙 500 V-Coins</span><span class="daily-streak-badge" id="daily-streak-badge" aria-live="polite">🔥 1 Day Streak</span></div></div><div class="profile-header-actions"><div class="auth-user-actions" id="auth-user-actions" hidden><button class="auth-user-chip" id="auth-user-chip" type="button" aria-label="Show signed-in account details" aria-haspopup="true" aria-expanded="false" aria-controls="account-popover"><span class="auth-user-initial" id="auth-user-initial">V</span><span class="auth-user-name" id="auth-user-name"></span></button><div class="account-popover" id="account-popover" role="status" aria-label="Signed-in account details" hidden><span class="account-popover-label">Signed in as</span><strong id="account-popover-name"></strong><span id="account-popover-email"></span><span id="account-popover-phone"></span></div></div><div class="profile-header-shortcuts"><button type="button" data-destination="earning-store" aria-label="Open Earning and Store">Earning / Store</button><button class="header-wallet-badge" id="header-wallet-badge" type="button" aria-label="Open V-Coins wallet" aria-haspopup="dialog" aria-controls="wallet-popup" aria-expanded="false">Wallet 👛</button><button class="icon-button" type="button" data-profile-action="settings" aria-label="Open settings dashboard" title="Settings">⚙</button></div></div></div>
           <div class="profile-summary"><button class="profile-photo" type="button" id="profile-avatar" data-profile-action="avatar" aria-label="Change profile photo"><span id="profile-avatar-initial" aria-hidden="true">V</span><img id="profile-avatar-image" src="/media/user/1782994890985.jpg" alt="" loading="lazy"></button><input class="profile-avatar-input" id="profile-avatar-input" type="file" accept="image/jpeg,image/png,image/webp"><div class="profile-counts"><div><strong id="profile-post-count">0</strong><span>posts</span></div><div><button class="profile-count-trigger" type="button" id="profile-follower-count" aria-haspopup="dialog" aria-controls="followers-following-modal"><strong>248</strong><span>followers</span></button></div><div><button class="profile-count-trigger" type="button" id="profile-following-count" aria-haspopup="dialog" aria-controls="followers-following-modal"><strong>180</strong><span>following</span></button></div></div></div>
           <div class="profile-bio"><span id="profile-bio-text">Making moments feel a little more vivid. ✨</span><a id="profile-external-link" href="" target="_blank" rel="noopener noreferrer" hidden></a></div>
-          <div class="profile-tools"><button type="button" data-profile-action="edit">Edit profile</button><button type="button" data-profile-action="share">Share profile</button><button class="viral-badge-share" type="button" id="viral-share-trigger" data-profile-action="viral-share">Share Vortex Profile/Post · 0/3</button><button type="button" data-profile-action="vault">Ghost Grid Vault <span id="vault-button-count">(0)</span></button><button type="button" data-profile-action="settings">Settings</button><button type="button" id="seed-admin-open">Creator Control</button></div>
+          <p class="simulated-stats-note" id="simulated-stats-note">2.7k followers / 200 following are simulated demo counts, not real users or engagement.</p>
+          <div class="profile-tools"><button type="button" data-profile-action="edit">Edit profile</button><button type="button" data-profile-action="share">Share profile</button><button class="viral-badge-share" type="button" id="viral-share-trigger" data-profile-action="viral-share">Share Vortex Profile/Post · 0/3</button><button type="button" id="active-user-id-button" data-user-activation-open>Active User ID · Connect</button><button type="button" data-profile-action="settings">Settings</button><button type="button" id="seed-admin-open">Creator Control</button></div>
           <section class="profile-panel" id="settings-dashboard" aria-labelledby="settings-heading" hidden>
             <h3 id="settings-heading">Settings Dashboard</h3>
+            <div class="settings-actions"><a class="app-update-link" href="/app-update.html" target="_blank" rel="noopener">Show Android update QR</a></div>
             <section class="mascot-creator-card" hidden aria-labelledby="mascot-creator-heading">
               <div class="mascot-creator-heading">
                 <div><h4 id="mascot-creator-heading">Vortex AI Mascot Creator</h4><span>Your personal 3D-style Vortex companion</span></div>
@@ -2470,6 +2611,7 @@
             <div class="settings-logout-row"><button type="button" id="settings-logout">Log Out</button></div>
           </section>
           <section class="profile-panel" id="ghost-grid-vault" aria-labelledby="vault-heading" hidden>
+            <span id="vault-button-count" hidden>(0)</span>
             <h3 id="vault-heading">Ghost Grid Vault <span id="vault-count"></span></h3>
             <div class="vault-grid" id="vault-grid" aria-live="polite"></div>
           </section>
@@ -2488,11 +2630,9 @@
 
       <nav class="bottom-nav" aria-label="Main navigation">
         <button class="nav-button" type="button" data-destination="home" aria-label="Home" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7"></path><path d="M5 9v12h5v-7h4v7h5V9"></path></svg><span>Home</span></button>
-        <button class="nav-button" type="button" data-destination="explore" aria-label="Explore"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path><path d="m13.5 8.5-1.5 4-4 1.5 1.5-4 4-1.5Z"></path></svg><span>Explore</span></button>
-        <button class="nav-button camera-nav" type="button" data-destination="camera" aria-label="Camera and AR"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="3"></rect><path d="m8 5 1.3-2h5.4L16 5"></path><circle cx="12" cy="12.5" r="4"></circle><path d="M12 10.5v4M10 12.5h4"></path></svg><span>Camera</span></button>
         <button class="nav-button" type="button" data-destination="reels" aria-label="V-Streams"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"></rect><path d="m10 8 6 4-6 4V8Z"></path><path d="m7 3 4 5M15 3l4 5"></path></svg><span>V-Streams</span></button>
+        <button class="nav-button camera-nav" type="button" data-destination="camera" aria-label="Camera and AR"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="3"></rect><path d="m8 5 1.3-2h5.4L16 5"></path><circle cx="12" cy="12.5" r="4"></circle><path d="M12 10.5v4M10 12.5h4"></path></svg><span>Camera</span></button>
         <button class="nav-button" type="button" data-destination="movie" aria-label="V-Movie"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M7 4v4M12 4v4M17 4v4M7 16v4M12 16v4M17 16v4M3 9h18M3 15h18"></path></svg><span>V-Movie</span></button>
-        <button class="nav-button" type="button" data-destination="earning-store" aria-label="Earning and Store"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h18l-1.5-5h-15L3 9Z"></path><path d="M4 9v11h16V9M9 20v-7h6v7M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"></path></svg><span>Earning / Store</span></button>
         <button class="nav-button" type="button" data-destination="profile" aria-label="V-User"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21a8 8 0 0 1 16 0"></path></svg><span>V-User</span></button>
       </nav>
 
@@ -2752,43 +2892,73 @@
         <div class="profile-edit-card">
           <header class="profile-edit-heading"><h3 id="profile-edit-heading">Edit profile</h3><button type="button" id="profile-edit-close" aria-label="Close edit profile">×</button></header>
           <form class="profile-form" id="profile-edit-form">
+            <button type="button" id="profile-edit-avatar">Change profile picture</button>
             <label for="profile-name-input">Display name<input id="profile-name-input" name="displayName" maxlength="60" autocomplete="name" required></label>
             <label for="profile-handle-input">Username<input id="profile-handle-input" name="username" maxlength="30" pattern="[A-Za-z0-9._]{3,30}" autocomplete="username" required></label>
             <label for="profile-bio-input">Bio<textarea id="profile-bio-input" name="bio" maxlength="160"></textarea></label>
-            <label for="profile-link-input">External link<input id="profile-link-input" name="externalLink" type="url" maxlength="200" placeholder="https://example.com"></label>
+            <section class="profile-security" aria-labelledby="profile-security-heading">
+              <h4 id="profile-security-heading">Account security</h4>
+              <label for="profile-password-input">New password (leave blank to keep current)<input id="profile-password-input" name="newPassword" type="password" minlength="6" autocomplete="new-password"></label>
+              <label for="profile-biometric-password">Current password (required to change password or enable fingerprint)<input id="profile-biometric-password" name="biometricPassword" type="password" minlength="6" autocomplete="current-password"></label>
+              <button type="button" id="profile-enable-biometric">Verify &amp; enable fingerprint unlock</button>
+              <button type="button" id="profile-disable-biometric">Disable fingerprint unlock</button>
+              <p>Password changes may require signing in again. Fingerprint credentials are stored using Android secure storage; biometrics are verified by the device.</p>
+            </section>
             <button type="submit">Save profile</button>
           </form>
+        </div>
+      </section>
+      <section class="auth-modal" id="activation-modal" role="dialog" aria-modal="true" aria-labelledby="activation-heading" hidden>
+        <div class="activation-card">
+          <button class="auth-close" id="activation-close" type="button" aria-label="Close ID activation">×</button>
+          <div class="auth-brand-mark" aria-hidden="true">V</div>
+          <h2 id="activation-heading">Activate this V-User ID</h2>
+          <p id="activation-copy">Connect a verified account to claim this local demo profile. Its sample follower counts remain clearly marked as simulated.</p>
+          <div class="activation-actions">
+            <button type="button" id="activation-connect-phone">Connect Phone Number to this ID</button>
+            <button type="button" id="activation-connect-email">Connect Gmail ID to this ID</button>
+          </div>
+          <p class="activation-disclosure">Phone verification and Gmail sign-in require the host to have Firebase Authentication configured.</p>
+          <button class="movie-paywall-close" id="activation-cancel" type="button">Continue as guest</button>
         </div>
       </section>
       <section class="auth-modal" id="auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-heading" hidden>
         <div class="auth-card">
           <button class="auth-close" id="auth-close" type="button" aria-label="Close authentication dialog">×</button>
+          <div class="auth-brand-mark" aria-hidden="true">V</div>
           <h2 id="auth-heading">Welcome to Vortex</h2>
-          <p class="auth-intro" id="auth-reason">Log in or create an account to continue.</p>
+          <p class="auth-intro" id="auth-reason">Sign in to access account-only features.</p>
           <div class="auth-tabs" role="tablist" aria-label="Authentication">
             <button type="button" id="auth-tab-login" role="tab" aria-selected="true" data-auth-tab="login">Log In</button>
             <button type="button" id="auth-tab-signup" role="tab" aria-selected="false" data-auth-tab="signup">Sign Up</button>
           </div>
           <div class="auth-method-tabs" aria-label="Sign-in method">
-            <button type="button" data-auth-method="email" aria-pressed="true">Email</button>
-            <button type="button" data-auth-method="phone" aria-pressed="false">Phone</button>
+            <button type="button" data-auth-method="email" aria-pressed="true">Email &amp; password</button>
+            <button type="button" data-auth-method="phone" aria-pressed="false">Phone OTP</button>
           </div>
           <form id="auth-email-form" class="auth-fields">
             <label id="auth-name-field" hidden>Name<input name="name" maxlength="60" autocomplete="name"></label>
-            <label>Email<input name="email" type="email" autocomplete="email" required></label>
+            <label>Email address<input name="email" type="email" autocomplete="email" required></label>
             <label>Password<input name="password" type="password" minlength="6" autocomplete="current-password" required></label>
             <button class="auth-primary" type="submit" id="auth-email-submit">Log In</button>
+            <button type="button" id="auth-reset-password" class="auth-google">Forgot password?</button>
           </form>
           <form id="auth-phone-form" class="auth-fields" hidden>
-            <label>Phone number<input name="phone" type="tel" autocomplete="tel" placeholder="+1 555 010 1234" required></label>
+            <label>Phone number<input name="phone" type="tel" autocomplete="tel" placeholder="+91 98765 43210" required></label>
             <button class="auth-primary" type="button" id="auth-send-otp">Send code</button>
             <p class="auth-otp-hint" id="auth-otp-hint" hidden></p>
             <label id="auth-otp-field" hidden>One-time code<input name="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label>
             <button class="auth-primary" type="submit" id="auth-phone-submit" hidden>Verify &amp; Continue</button>
           </form>
+          <div id="phone-recaptcha"></div>
           <div class="auth-divider">or continue with</div>
           <button class="auth-google" id="auth-google" type="button">Continue with Google</button>
-          <p class="auth-demo-note">Your credentials are not verified by a server. Do not enter a real password.</p>
+          <button type="button" id="auth-fingerprint" class="auth-fingerprint" hidden aria-label="Unlock with device fingerprint">
+            <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M16 4a10 10 0 0 0-10 10"/><path d="M23.4 7.5A10 10 0 0 0 6 14"/><path d="M26 13a10 10 0 0 1-1.1 4.6"/><path d="M10 15a6 6 0 0 1 12 0c0 5-1 9-2.5 12"/><path d="M14 16c0 5-.5 8-1.7 10.5"/><path d="M18 17c0 4.2-.4 7.5-1.1 10"/><path d="M6 18c.5 3.4 1.3 6 2.8 8"/></svg>
+            <span>Unlock with fingerprint</span>
+          </button>
+          <p class="auth-status" id="auth-status" role="status" aria-live="polite"></p>
+          <p class="auth-setup-note" id="auth-setup-note" hidden>Firebase is not configured yet. Set up a Firebase project, enable Email/Password, Phone and Google sign-in providers, then add the web config and Android google-services.json. Sign-in stays disabled until this is done.</p>
         </div>
       </section>
       <section class="vault-lock-modal" id="vault-lock-modal" role="dialog" aria-modal="true" aria-labelledby="vault-lock-heading" hidden>
@@ -3000,12 +3170,34 @@
       <div class="gift-status-toast" id="gift-status-toast" role="status" aria-live="polite" hidden></div>
       <div class="reel-feedback" id="reel-feedback" role="status" aria-live="polite"></div>
       <div class="xp-toast" id="xp-toast" role="status" aria-live="polite" hidden></div>
+      <div class="activation-notice" id="activation-notice" role="status" aria-live="assertive" hidden></div>
       <div class="activity-toast" id="activity-toast" role="status" aria-live="polite" hidden></div>
       <div id="navigation-status" class="visually-hidden" aria-live="polite"></div>
     </div>
 
+    <script src="/firebase-auth.bundle.js"></script>
     <script>
       (async () => {
+        function formatCount(value) {
+          const count = Number(value);
+          if (!Number.isFinite(count)) return "0";
+          const absoluteCount = Math.abs(count);
+          const sign = count < 0 ? "-" : "";
+          if (absoluteCount >= 1_000_000) {
+            const amount = Number((absoluteCount / 1_000_000).toFixed(1));
+            return `${sign}${amount}M`;
+          }
+          if (absoluteCount >= 1_000) {
+            const amount = Math.min(999.9, Number((absoluteCount / 1_000).toFixed(1)));
+            return `${sign}${amount}k`;
+          }
+          return String(count);
+        }
+        window.formatCount = formatCount;
+        document.querySelectorAll("[data-count]").forEach((element) => {
+          element.textContent = formatCount(element.dataset.count);
+        });
+
         const migrateBrandStorageKey = (legacyKey) => legacyKey === "vinsta.profile.v1"
           ? "vortex_user_profile"
           : legacyKey === "vinsta_store_data"
@@ -3114,7 +3306,7 @@
           {
             id: "creator-camera-roll",
             isCreator: true,
-            username: "vinsta_creator",
+            username: "vortex_guest",
             avatar: "V",
             location: "Local camera roll · feature test",
             likes: 0,
@@ -3827,6 +4019,44 @@
           }
           if (!response.ok) throw new Error(result.error || `Media sharing failed (${response.status}).`);
         }
+        async function shareStoryCapture(story) {
+          let response;
+          try {
+            response = await fetch("/api/shared-stories", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ story })
+            });
+          } catch (error) {
+            throw new Error(`Could not reach the Vortex story server: ${error.message}`);
+          }
+          let result;
+          try {
+            result = await response.json();
+          } catch (error) {
+            throw new Error(`The Vortex story server returned an invalid response: ${error.message}`);
+          }
+          if (!response.ok) throw new Error(result.error || `V-Moment sharing failed (${response.status}).`);
+        }
+        async function shareMovieCapture(movie) {
+          let response;
+          try {
+            response = await fetch("/api/shared-movies", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ movie })
+            });
+          } catch (error) {
+            throw new Error(`Could not reach the Vortex movie server: ${error.message}`);
+          }
+          let result;
+          try {
+            result = await response.json();
+          } catch (error) {
+            throw new Error(`The Vortex movie server returned an invalid response: ${error.message}`);
+          }
+          if (!response.ok) throw new Error(result.error || `V-Movie sharing failed (${response.status}).`);
+        }
         const localCapturedPosts = readCapturedMedia(capturedPostsStorageKey, "post");
         const localCapturedReels = readCapturedMedia(capturedReelsStorageKey, "reel");
         let sharedVideos = [];
@@ -3849,6 +4079,43 @@
           }
         } catch (error) {
           console.error("Could not load the shared Vortex profile photo.", error);
+        }
+        let sharedMovies = [];
+        try {
+          const response = await fetch("/api/shared-movies", { cache: "no-store" });
+          if (!response.ok) throw new Error(`V-Movies could not be loaded (${response.status}).`);
+          const result = await response.json();
+          if (!Array.isArray(result.movies)) throw new Error("The shared V-Movie list has an invalid format.");
+          sharedMovies = result.movies;
+        } catch (error) {
+          console.error("Could not load shared Vortex movies.", error);
+          document.querySelector("#navigation-status").textContent = `Shared V-Movies could not be loaded: ${error.message}`;
+        }
+        const sharedMovieIds = new Set(sharedMovies.map((movie) => movie.id));
+        for (const movie of movieCatalog) {
+          let source;
+          try {
+            source = new URL(movie.src, location.origin).pathname;
+          } catch (error) {
+            continue;
+          }
+          if (!/^\/media\/uploads\/[a-f0-9]{32}\.(?:mp4|mkv|webm|mov)$/i.test(source)
+              || sharedMovieIds.has(movie.id)) continue;
+          try {
+            await shareMovieCapture({ ...movie, src: source });
+            sharedMovieIds.add(movie.id);
+            sharedMovies.push({ ...movie, src: source });
+          } catch (error) {
+            console.error(`Could not migrate V-Movie ${movie.id} to shared Vortex storage.`, error);
+          }
+        }
+        const movieMap = new Map(movieCatalog.map((movie) => [movie.id, movie]));
+        sharedMovies.forEach((movie) => movieMap.set(movie.id, movie));
+        movieCatalog = normalizeMovieCatalog([...movieMap.values()]);
+        try {
+          localStorage.setItem(movieStorageKey, JSON.stringify(movieCatalog));
+        } catch (error) {
+          console.error("Could not cache shared Vortex movies on this device.", error);
         }
         const sharedPosts = readCapturedMedia(capturedPostsStorageKey, "post", JSON.stringify(sharedVideos.filter((item) => item.destination === "post")));
         const sharedReels = readCapturedMedia(capturedReelsStorageKey, "reel", JSON.stringify(sharedVideos.filter((item) => item.destination === "reel")));
@@ -3970,13 +4237,23 @@
         const gamificationStorageKey = "vortex.gamification.v1";
         localStorage.removeItem("vortex.reel-sound.v1");
         let reelAudioMuted = true;
+        const guestSeedIndexStorageKey = "vortex.guest-seed-index.v1";
+        const storedGuestSeedIndex = Number(localStorage.getItem(guestSeedIndexStorageKey));
+        const guestSeedIndex = Number.isInteger(storedGuestSeedIndex) && storedGuestSeedIndex >= 0
+          && storedGuestSeedIndex < seedProfiles.length
+          ? storedGuestSeedIndex
+          : seedProfiles.length ? Math.floor(Math.random() * seedProfiles.length) : -1;
+        if (guestSeedIndex >= 0 && guestSeedIndex !== storedGuestSeedIndex) {
+          localStorage.setItem(guestSeedIndexStorageKey, String(guestSeedIndex));
+        }
+        const guestSeedProfile = guestSeedIndex >= 0 ? seedProfiles[guestSeedIndex] : null;
         const defaultProfile = {
-          displayName: "Vortex Creator",
-          username: "vinsta_creator",
+          displayName: guestSeedProfile?.display_name || "Vortex Guest",
+          username: guestSeedProfile ? `guest_${guestSeedProfile.username}`.slice(0, 30) : "vortex_guest",
           bio: "Making moments feel a little more vivid. ✨",
           externalLink: "",
-          followers: 248,
-          following: 180
+          followers: 2_700,
+          following: 200
         };
         const defaultSettings = { privateProfile: false, notifications: true, reducedMotion: false, theme: "dark", dataSaver: false };
         const mascotExpressions = new Set(["helpful", "romantic", "offended", "cute", "surprised", "confused", "thinking", "excited", "sad", "playful"]);
@@ -4068,6 +4345,7 @@
         let currentUser = typeof storedCurrentUser.name === "string"
           && (typeof storedCurrentUser.email === "string" || typeof storedCurrentUser.phone === "string")
           ? {
+              id: typeof storedCurrentUser.id === "string" ? storedCurrentUser.id.slice(0, 128) : "",
               name: storedCurrentUser.name.slice(0, 60),
               email: typeof storedCurrentUser.email === "string" ? storedCurrentUser.email.slice(0, 254) : "",
               phone: typeof storedCurrentUser.phone === "string" ? storedCurrentUser.phone.slice(0, 30) : "",
@@ -4079,6 +4357,7 @@
         if (!isLoggedIn) localStorage.setItem(isLoggedInStorageKey, "false");
 
         function accountIdentity(user) {
+          if (user.id) return `firebase:${user.id}`;
           if (user.email) return `email:${user.email.trim().toLowerCase()}`;
           if (user.phone) return `phone:${user.phone.replace(/\D/g, "")}`;
           return `name:${user.name.trim().toLowerCase()}`;
@@ -4109,10 +4388,11 @@
             const accounts = parsed.accounts.flatMap((account) => {
               if (typeof account?.id !== "string" || typeof account.user?.name !== "string" || !account.data || typeof account.data !== "object" || Array.isArray(account.data)) return [];
               const user = {
+                id: typeof account.user.id === "string" ? account.user.id.slice(0, 128) : "",
                 name: account.user.name.slice(0, 60),
                 email: typeof account.user.email === "string" ? account.user.email.slice(0, 254) : "",
                 phone: typeof account.user.phone === "string" ? account.user.phone.slice(0, 30) : "",
-                avatar: typeof account.user.avatar === "string" && /^data:image\/(?:jpeg|png|webp);base64,/i.test(account.user.avatar) ? account.user.avatar : ""
+                avatar: typeof account.user.avatar === "string" && (/^data:image\/(?:jpeg|png|webp);base64,/i.test(account.user.avatar) || /^https:\/\//i.test(account.user.avatar)) ? account.user.avatar : ""
               };
               const data = Object.fromEntries(accountDataKeys
                 .filter((key) => typeof account.data[key] === "string")
@@ -4164,14 +4444,24 @@
         function activateAccount(user) {
           const nextId = accountIdentity(user);
           const previousId = activeAccountId;
-          const existing = accountRegistry.accounts.find((account) => account.id === nextId);
+          let existing = accountRegistry.accounts.find((account) => account.id === nextId);
+          if (!existing && user.id) {
+            const legacyIdentity = user.email
+              ? `email:${user.email.trim().toLowerCase()}`
+              : user.phone ? `phone:${user.phone.replace(/\D/g, "")}` : "";
+            existing = accountRegistry.accounts.find((account) => account.id === legacyIdentity);
+            if (existing) existing.id = nextId;
+          }
           if (!existing && accountRegistry.accounts.length >= 5) {
             showReelFeedback("You can save up to 5 accounts on this device. Remove one before adding another.");
             return null;
           }
           saveActiveAccountData();
           let needsReload = false;
-          if (existing) restoreAccountData(existing.data);
+          if (existing) {
+            existing.user = user;
+            restoreAccountData(existing.data);
+          }
           else {
             const data = previousId === "guest" ? { ...accountRegistry.guestData } : {};
             accountRegistry.accounts.push({ id: nextId, user, data });
@@ -4194,18 +4484,12 @@
         function switchToAccount(accountId) {
           const account = accountRegistry.accounts.find((item) => item.id === accountId);
           if (!account || account.id === activeAccountId) return;
-          try {
-            saveActiveAccountData();
-            restoreAccountData(account.data);
-            activeAccountId = account.id;
-            accountRegistry.activeId = account.id;
-            localStorage.setItem(currentUserStorageKey, JSON.stringify(account.user));
-            localStorage.setItem(isLoggedInStorageKey, "true");
-            persistAccountRegistry();
-            location.reload();
-          } catch (error) {
-            showReelFeedback(`Could not switch accounts: ${error.message}`);
-          }
+          authMethod = account.user.phone ? "phone" : "email";
+          authTab = "login";
+          openAuthModal("Verify this Firebase account to switch profiles.", "login");
+          setAuthFormState();
+          if (account.user.email) document.querySelector("#auth-email-form").elements.email.value = account.user.email;
+          if (account.user.phone) document.querySelector("#auth-phone-form").elements.phone.value = account.user.phone;
         }
 
         function normalizeProfile(value) {
@@ -4225,6 +4509,21 @@
           };
         }
         const profile = normalizeProfile(readLocalState(profileStorageKey, {}));
+        const creatorCameraRollPost = posts.find((post) => post.id === "creator-camera-roll");
+        if (creatorCameraRollPost) {
+          creatorCameraRollPost.username = profile.username;
+          creatorCameraRollPost.avatar = profile.displayName.slice(0, 1).toUpperCase() || "V";
+        }
+        if (!isLoggedIn) {
+          profile.followers = 2_700;
+          profile.following = 200;
+        }
+        const demoInstallKeyStorageKey = "vortex.demo-install-key.v1";
+        const demoAllocationStorageKey = "vortex.demo-id-allocation.v1";
+        let allocatedDemoId = localStorage.getItem(demoAllocationStorageKey);
+        if (typeof allocatedDemoId !== "string" || !/^VU-[0-9]{6,7}$/.test(allocatedDemoId)) {
+          allocatedDemoId = "";
+        }
         if (sharedProfileAvatar) profile.avatar = sharedProfileAvatar;
         const fallbackConnectionUsers = [
           { id: "user-maya-lee", username: "maya.lee", displayName: "Maya Lee", avatar: "" },
@@ -4886,6 +5185,7 @@
         const dmBotInput = document.querySelector("#dm-bot-input");
         const notificationStorageKey = "vortex.notifications.v1";
         const notificationPreferencesStorageKey = "vortex.notifications.preferences.v1";
+        const simulatedEngagementStorageKey = "vortex.simulated-engagement.v1";
         function readNotificationMap(key) {
           const raw = localStorage.getItem(key);
           if (!raw) return {};
@@ -4904,6 +5204,22 @@
         }
         const notificationMap = readNotificationMap(notificationStorageKey);
         const notificationPreferences = readNotificationMap(notificationPreferencesStorageKey);
+        function normalizeSimulatedEngagement(value) {
+          if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+          return Object.fromEntries(Object.entries(value).flatMap(([contentId, record]) => {
+            if (!/^[A-Za-z0-9._:-]{1,160}$/.test(contentId) || !record || typeof record !== "object"
+                || !Number.isFinite(record.createdAt) || !Array.isArray(record.events)) return [];
+            const events = record.events.flatMap((entry) => entry && Number.isInteger(entry.index)
+                && entry.index >= 0 && entry.index < 7
+                && ["like", "comment", "share"].includes(entry.type)
+                && typeof entry.senderUsername === "string"
+                && typeof entry.createdAt === "string" && Number.isFinite(Date.parse(entry.createdAt))
+              ? [{ index: entry.index, type: entry.type, senderUsername: entry.senderUsername.slice(0, 30), createdAt: entry.createdAt }]
+              : []).slice(-7);
+            return [[contentId, { createdAt: record.createdAt, events }]];
+          }).slice(-500));
+        }
+        let simulatedEngagement = normalizeSimulatedEngagement(readNotificationMap(simulatedEngagementStorageKey));
         const phase1StateStorageKey = "vortex.phase1.state.v1";
         const phase1StateListeners = new Set();
         let phase1Revision = 0;
@@ -5171,7 +5487,10 @@
             like: "liked your post.",
             reel_like: "liked your Reel.",
             story_like: "liked your story.",
+            story_comment: "commented on your story.",
             highlight_like: "liked your highlight.",
+            movie_like: "liked your V-Movie.",
+            movie_comment: "commented on your V-Movie.",
             comment_like: "liked your comment.",
             reply_like: "liked your reply.",
             comment: "commented on your post.",
@@ -5241,6 +5560,124 @@
             : false;
         }
         window.createGlobalNotification = createGlobalNotification;
+        const simulatedEngagementSchedule = [60_000, 6 * 60 * 60_000, 24 * 60 * 60_000,
+          2 * 24 * 60 * 60_000, 3 * 24 * 60 * 60_000, 5 * 24 * 60 * 60_000, 6 * 24 * 60 * 60_000];
+        function simulatedEngagementSummary(contentId) {
+          const events = simulatedEngagement[contentId]?.events || [];
+          return events.reduce((summary, entry) => {
+            summary[entry.type] += 1;
+            return summary;
+          }, { like: 0, comment: 0, share: 0 });
+        }
+        function persistSimulatedEngagement(next) {
+          try {
+            localStorage.setItem(simulatedEngagementStorageKey, JSON.stringify(next));
+            simulatedEngagement = next;
+            return true;
+          } catch (error) {
+            console.error("Could not save clearly labeled simulated engagement.", error);
+            showReelFeedback(`Could not save demo activity: ${error.message}`);
+            return false;
+          }
+        }
+        function simulatedContentItems() {
+          const ownedPosts = posts.filter((item) => item && typeof item.id === "string"
+            && (item.isCreator || item.username === profile.username) && !item.isSystemSeed)
+            .map((item) => ({ id: item.id, createdAt: item.createdAt, targetType: item.isReelOnly ? "reel" : "post" }));
+          const ownedReels = capturedReels.filter((item) => item && typeof item.id === "string")
+            .map((item) => ({ id: item.id, createdAt: item.createdAt, targetType: "reel" }));
+          const ownedStories = stories.filter((item) => item && typeof item.id === "string"
+            && item.username === profile.username)
+            .map((item) => ({ id: item.id, createdAt: item.createdAt, targetType: "story" }));
+          const ownedMovies = movieCatalog.filter((item) => item && typeof item.id === "string"
+            && item.uploader === profile.username)
+            .map((item) => ({ id: item.id, createdAt: item.createdAt, targetType: "movie" }));
+          return [...ownedPosts, ...ownedReels, ...ownedStories, ...ownedMovies];
+        }
+        let simulatedEngagementInFlight = false;
+        async function simulateDueEngagement() {
+          if (simulatedEngagementInFlight) return;
+          simulatedEngagementInFlight = true;
+          try {
+            const now = Date.now();
+            const next = { ...simulatedEngagement };
+            const pendingNotifications = [];
+            let changed = false;
+            Object.entries(next).forEach(([contentId, record]) => {
+              if (now - record.createdAt > 7 * 24 * 60 * 60_000) {
+                delete next[contentId];
+                changed = true;
+              }
+            });
+            for (const content of simulatedContentItems()) {
+              const createdAt = typeof content.createdAt === "number" ? content.createdAt : Date.parse(content.createdAt);
+              if (!Number.isFinite(createdAt) || now - createdAt < 0 || now - createdAt >= 7 * 24 * 60 * 60_000) continue;
+              const prior = next[content.id];
+              const record = prior ? { ...prior, events: [...prior.events] } : { createdAt, events: [] };
+              if (record.events.length >= 7) continue;
+              const existingIndexes = new Set(record.events.map((entry) => entry.index));
+              let newEvent = false;
+              for (let index = 0; index < simulatedEngagementSchedule.length; index += 1) {
+                if (existingIndexes.has(index) || now - createdAt < simulatedEngagementSchedule[index]) continue;
+                const response = await fetch(`/api/demo-users?offset=${Math.floor(Math.random() * 20_000)}&limit=1`, {
+                  cache: "no-store"
+                });
+                const result = await response.json();
+                if (!response.ok) throw new Error(result.error || `The simulated profile catalog returned ${response.status}.`);
+                if (result.simulated !== true || result.total !== 20_000 || !Array.isArray(result.profiles)
+                    || result.profiles.length !== 1 || result.profiles[0].is_simulated !== true) {
+                  throw new Error("The 20,000-profile simulated catalog response is invalid.");
+                }
+                const bot = result.profiles[0];
+                if (typeof bot.username !== "string" || typeof bot.fullName !== "string" || typeof bot.avatarUrl !== "string") {
+                  throw new Error("The selected simulated profile is incomplete.");
+                }
+                const type = ["like", "comment", "share"][index % 3];
+                record.events.push({ index, type, senderUsername: bot.username, createdAt: new Date(now).toISOString() });
+                const typeByTarget = {
+                  post: { like: "like", comment: "comment", share: "share" },
+                  reel: { like: "reel_like", comment: "reel_comment", share: "reel_share" },
+                  story: { like: "story_like", comment: "story_comment", share: "share" },
+                  movie: { like: "movie_like", comment: "movie_comment", share: "movie_share" }
+                };
+                pendingNotifications.push({
+                  actionType: typeByTarget[content.targetType][type],
+                  payload: {
+                    senderUsername: bot.username,
+                    senderName: bot.fullName,
+                    senderAvatar: bot.avatarUrl,
+                    detail: "SIMULATED BOT DEMO · fictional local activity; no real person interacted.",
+                    targetType: content.targetType,
+                    targetId: content.id
+                  }
+                });
+                next[content.id] = record;
+                newEvent = true;
+                changed = true;
+                break;
+              }
+              if (!newEvent && record.events.length > 0) next[content.id] = record;
+              if (newEvent) break;
+            }
+            if (!changed) return;
+            Object.keys(next).slice(0, Math.max(0, Object.keys(next).length - 500)).forEach((key) => delete next[key]);
+            if (!persistSimulatedEngagement(next)) return;
+            pendingNotifications.forEach((notification) => {
+              createGlobalNotification(currentNotificationRecipientId(), notification.actionType, notification.payload);
+            });
+            document.querySelectorAll("[data-simulated-engagement-for]").forEach((label) => {
+              const summary = simulatedEngagementSummary(label.dataset.simulatedEngagementFor);
+              label.textContent = `SIMULATED BOT DEMO · ${summary.like} likes · ${summary.comment} comments · ${summary.share} shares · first 7 days only`;
+              label.hidden = !summary.like && !summary.comment && !summary.share;
+            });
+          } catch (error) {
+            console.error("Could not generate simulated engagement from the 20,000-profile pool.", error);
+          } finally {
+            simulatedEngagementInFlight = false;
+          }
+        }
+        window.setInterval(simulateDueEngagement, 60_000);
+        window.setTimeout(simulateDueEngagement, 5_000);
         const reelPlayer = document.querySelector("#reel-player");
         staticReelCards.forEach((card) => syncCommentCount(card.dataset.reelId));
         const liveStage = document.querySelector("#live-stage");
@@ -5389,13 +5826,13 @@
             liveChatList.append(item);
           });
           liveChatList.scrollTop = liveChatList.scrollHeight;
-          document.querySelector("#live-chat-count").textContent = liveData.messages.length.toLocaleString();
+          document.querySelector("#live-chat-count").textContent = formatCount(liveData.messages.length);
           const session = liveData.session;
           if (session) {
-            document.querySelector("#live-viewer-count").textContent = session.viewerCount.toLocaleString();
-            document.querySelector(".live-viewers").setAttribute("aria-label", `${session.viewerCount.toLocaleString()} viewers`);
+            document.querySelector("#live-viewer-count").textContent = formatCount(session.viewerCount);
+            document.querySelector(".live-viewers").setAttribute("aria-label", `${formatCount(session.viewerCount)} viewers`);
             document.querySelector("#live-gift-total").textContent =
-              `🎁 ${session.giftCount.toLocaleString()} · ${session.giftCoins.toLocaleString()} V-Coins`;
+              `🎁 ${formatCount(session.giftCount)} · ${session.giftCoins.toLocaleString()} V-Coins`;
             const privateButton = document.querySelector("#live-private-toggle");
             privateButton.setAttribute("aria-pressed", String(session.private));
             privateButton.textContent = session.private ? "🔒 Private · 50 V-Coins" : "🔓 Public · lock";
@@ -5593,7 +6030,7 @@
           showStoreDialog({
             title: "Live stream ended",
             copy: "Session summary · saved in this browser.",
-            content: `${ended.viewerCount.toLocaleString()} viewers at end · ${ended.giftCount.toLocaleString()} gifts · ${ended.giftCoins.toLocaleString()} V-Coins collected.`,
+            content: `${formatCount(ended.viewerCount)} viewers at end · ${formatCount(ended.giftCount)} gifts · ${ended.giftCoins.toLocaleString()} V-Coins collected.`,
             confirmLabel: "Done",
             cancelLabel: "",
             onConfirm: () => {
@@ -6066,6 +6503,10 @@
           const storyOrHighlight = ["STORY", "HIGHLIGHT"].includes(capturedMode);
           document.querySelector("#capture-publish-feed").hidden = storyOrHighlight;
           document.querySelector("#capture-publish-reel").hidden = storyOrHighlight || capture.type !== "video";
+          document.querySelector("#capture-publish-feed").textContent = capturedMode === "HIGHLIGHT" ? "Add to Highlights" : "Publish to Feed";
+          document.querySelector("#capture-publish-reel").textContent = capturedMode === "MOVEMENT"
+            ? "Publish V-Movement"
+            : "Publish to V-Streams";
           document.querySelector("#capture-preview-status").textContent = "";
           applyPreviewEffects();
           document.querySelector("#capture-preview").hidden = false;
@@ -6101,6 +6542,9 @@
             openCameraCapturePreview({
               type: isVideo ? "video" : "photo",
               src: reader.result,
+              mode: isVideo
+                ? (["MOVEMENT", "REEL"].includes(currentCameraMode) ? currentCameraMode : "REEL")
+                : (currentCameraMode === "HIGHLIGHT" ? "HIGHLIGHT" : "PHOTO"),
               fileName: file.name.slice(0, 160),
               speed: 1,
               aspectRatio: document.querySelector("#camera-aspect-ratio").value,
@@ -6139,6 +6583,7 @@
           context.drawImage(video, 0, 0, canvas.width, canvas.height);
           openCameraCapturePreview({
             type: "photo",
+            mode: currentCameraMode,
             src: canvas.toDataURL("image/jpeg", 0.86),
             aspectRatio: document.querySelector("#camera-aspect-ratio").value,
             filter: cameraStudioFilter,
@@ -6415,14 +6860,25 @@
         let authMethod = "email";
         let authContinuation = null;
         let authModalOpener = null;
-        let mockOtpCode = null;
+        let activationContinuation = null;
+        let activationModalOpener = null;
+        let activationNoticeTimer = 0;
+        let phoneVerificationId = "";
+        let firebaseUserId = "";
+        let firebaseAuthReady = false;
+        let firebaseConfigured = false;
+        let firebaseAuthUnsubscribe = null;
+        let authBusy = false;
+        let pendingFirebaseUser = null;
+        let authLockActive = false;
+        let manualAuthInProgress = false;
 
         function renderAccountPopover() {
           const popover = document.querySelector("#account-popover");
           const name = document.querySelector("#account-popover-name");
           const email = document.querySelector("#account-popover-email");
           const phone = document.querySelector("#account-popover-phone");
-          const authenticated = isLoggedIn && currentUser !== null;
+          const authenticated = firebaseAuthReady && Boolean(firebaseUserId) && isLoggedIn && currentUser !== null;
           popover.hidden = !authenticated || document.querySelector("#auth-user-chip").getAttribute("aria-expanded") !== "true";
           name.textContent = authenticated ? currentUser.name : "";
           email.textContent = authenticated
@@ -6433,10 +6889,16 @@
         }
 
         function updateAuthUI() {
-          const authenticated = isLoggedIn && currentUser !== null;
-          document.querySelector("#auth-entry-actions").hidden = authenticated;
+          const authenticated = firebaseAuthReady && Boolean(firebaseUserId) && isLoggedIn && currentUser !== null;
+          const profileIdStatus = document.querySelector("#profile-id-status");
+          profileIdStatus.textContent = authenticated
+            ? `Active User ID${allocatedDemoId ? ` · ${allocatedDemoId}` : ""}`
+            : `Deactivated demo ID${allocatedDemoId ? ` · ${allocatedDemoId}` : " · allocation pending"}`;
+          profileIdStatus.dataset.activated = String(authenticated);
+          document.querySelector("#active-user-id-button").textContent = authenticated
+            ? `Active User ID · Connected${allocatedDemoId ? ` · ${allocatedDemoId}` : ""}`
+            : `Active User ID · Connect${allocatedDemoId ? ` · ${allocatedDemoId}` : ""}`;
           document.querySelector("#auth-user-actions").hidden = !authenticated;
-          document.querySelectorAll("button[data-panel]:not(#notification-bell):not(#direct-chat)").forEach((button) => { button.hidden = !authenticated; });
           const userName = document.querySelector("#auth-user-name");
           const initial = document.querySelector("#auth-user-initial");
           const userChip = document.querySelector("#auth-user-chip");
@@ -6506,6 +6968,7 @@
         }
 
         function setAuthFormState() {
+          const modal = document.querySelector("#auth-modal");
           document.querySelectorAll("[data-auth-tab]").forEach((button) => {
             button.setAttribute("aria-selected", String(button.dataset.authTab === authTab));
           });
@@ -6518,9 +6981,11 @@
           document.querySelector("#auth-phone-form").hidden = authMethod !== "phone";
           document.querySelector("#auth-email-submit").textContent = authTab === "signup" ? "Create Account" : "Log In";
           document.querySelector("#auth-phone-submit").textContent = authTab === "signup" ? "Verify & Create Account" : "Verify & Log In";
-          document.querySelector("#auth-otp-hint").hidden = !mockOtpCode;
-          document.querySelector("#auth-otp-field").hidden = !mockOtpCode;
-          document.querySelector("#auth-phone-submit").hidden = !mockOtpCode;
+          document.querySelector("#auth-otp-hint").hidden = !phoneVerificationId;
+          document.querySelector("#auth-otp-field").hidden = !phoneVerificationId;
+          document.querySelector("#auth-phone-submit").hidden = !phoneVerificationId;
+          document.querySelector("#auth-fingerprint").hidden = !authLockActive;
+          modal.dataset.biometricLock = String(authLockActive);
         }
 
         function openAuthModal(reason = "Log in or create an account to continue.", tab = "login") {
@@ -6540,26 +7005,100 @@
           const modal = document.querySelector("#auth-modal");
           if (modal.hidden) return;
           modal.hidden = true;
-          mockOtpCode = null;
+          phoneVerificationId = "";
           authContinuation = null;
           setAuthFormState();
           if (restoreFocus) authModalOpener?.focus();
           authModalOpener = null;
         }
 
-        function requireAuth(reason, continuation = null) {
-          if (isLoggedIn && currentUser) return true;
-          authContinuation = continuation;
-          openAuthModal(reason);
+        function openActivationModal(continuation = null) {
+          activationContinuation = continuation;
+          const modal = document.querySelector("#activation-modal");
+          if (modal.hidden) activationModalOpener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+          modal.hidden = false;
+          document.querySelector("#activation-close").focus();
+        }
+
+        function closeActivationModal(restoreFocus = true) {
+          const modal = document.querySelector("#activation-modal");
+          modal.hidden = true;
+          activationContinuation = null;
+          if (restoreFocus) activationModalOpener?.focus();
+          activationModalOpener = null;
+        }
+
+        function showActivationNotice() {
+          const notice = document.querySelector("#activation-notice");
+          notice.textContent = "Please activate this ID to continue";
+          notice.hidden = false;
+          notice.classList.add("is-visible");
+          window.clearTimeout(activationNoticeTimer);
+          activationNoticeTimer = window.setTimeout(() => {
+            notice.classList.remove("is-visible");
+            window.setTimeout(() => { notice.hidden = true; }, 180);
+          }, 5000);
+        }
+
+        function requireActivation(reason, continuation = null) {
+          if (firebaseAuthReady && firebaseUserId && isLoggedIn && currentUser) return true;
+          const copy = document.querySelector("#activation-copy");
+          copy.textContent = `${reason} Connect a verified account to activate this local ID. Sample follower counts remain simulated.`;
+          showActivationNotice();
+          openActivationModal(continuation);
           return false;
         }
 
-        function completeLocalAuthentication(user) {
+        function setActivationAuthMethod(method) {
+          if (!firebaseAuthReady) {
+            document.querySelector("#activation-copy").textContent = "Checking secure sign-in configuration. Please try again in a moment.";
+            return;
+          }
+          if (!firebaseConfigured) {
+            document.querySelector("#activation-copy").textContent = "Authentication is unavailable until Firebase is configured. Ask the app administrator to configure Firebase Phone and Google providers.";
+            return;
+          }
+          const continuation = activationContinuation;
+          closeActivationModal(false);
+          authContinuation = () => {
+            document.querySelector("#profile-id-status").textContent = "Active User ID";
+            document.querySelector("#profile-id-status").dataset.activated = "true";
+            const activeButton = document.querySelector("#active-user-id-button");
+            activeButton.textContent = "Active User ID · Connected";
+            activationContinuation = null;
+            continuation?.();
+          };
+          authMethod = method;
+          authTab = "login";
+          openAuthModal("Verify your account to activate this V-User ID.", "login");
+          if (method === "phone") {
+            document.querySelector('[data-auth-method="phone"]').click();
+            document.querySelector("#auth-phone-form").elements.phone.focus();
+          } else {
+            document.querySelector("#auth-google").click();
+          }
+        }
+
+        function requireAuth(reason, continuation = null) {
+          if (firebaseAuthReady && firebaseUserId && isLoggedIn && currentUser) return true;
+          const activationReason = reason.replace(/^Log in to /i, "").replace(/\.$/, "");
+          return requireActivation(activationReason, continuation);
+        }
+
+        function completeFirebaseAuthentication(user) {
+          if (!firebaseAuthReady || !user?.uid) return false;
+          if (firebaseUserId === user.uid && isLoggedIn && currentUser) {
+            document.querySelector("#auth-modal").hidden = true;
+            updateAuthUI();
+            return true;
+          }
+          firebaseUserId = user.uid;
           const normalizedUser = {
-            name: user.name.trim().slice(0, 60) || "Vortex User",
+            id: user.uid,
+            name: (user.displayName || user.name || user.email?.split("@")[0] || user.phoneNumber || "Vortex User").trim().slice(0, 60),
             email: (user.email || "").trim().slice(0, 254),
-            phone: (user.phone || "").trim().slice(0, 30),
-            avatar: ""
+            phone: (user.phoneNumber || user.phone || "").trim().slice(0, 30),
+            avatar: user.photoURL || user.avatar || ""
           };
           let needsReload;
           try {
@@ -6578,26 +7117,91 @@
           const continuation = authContinuation;
           closeAuthModal(false);
           recordDailyStreakLogin();
+          document.querySelector("#profile-id-status").textContent = "Active User ID";
+          document.querySelector("#profile-id-status").dataset.activated = "true";
+          document.querySelector("#active-user-id-button").textContent = "Active User ID · Connected";
           showReelFeedback(`Signed in as ${normalizedUser.name}.`);
           continuation?.();
           return true;
         }
 
-        function signOut() {
+        function clearLocalAuthentication() {
+          if (activeAccountId !== "guest") saveActiveAccountData();
+          firebaseUserId = "";
+          isLoggedIn = false;
+          currentUser = null;
+          activeAccountId = "guest";
+          accountRegistry.activeId = "guest";
+          localStorage.setItem(isLoggedInStorageKey, "false");
+          localStorage.setItem(currentUserStorageKey, "null");
+          persistAccountRegistry();
+          restoreAccountData(accountRegistry.guestData);
+          updateAuthUI();
+        }
+
+        async function initializeFirebaseAuthentication() {
+          if (!window.VortexFirebaseAuth) {
+            throw new Error("The Firebase client bundle is missing. Run npm install and npm run build before starting Vortex.");
+          }
+          const status = await window.VortexFirebaseAuth.configurationStatus();
+          firebaseConfigured = status.configured;
+          const setupNote = document.querySelector("#auth-setup-note");
+          const statusMessage = document.querySelector("#auth-status");
+          setupNote.hidden = status.configured;
+          if (!status.configured) {
+            firebaseAuthReady = true;
+            clearLocalAuthentication();
+            statusMessage.textContent = "Authentication is unavailable until Firebase is configured.";
+            return;
+          }
+          statusMessage.dataset.kind = "info";
+          statusMessage.textContent = "Checking secure sign-in...";
+          firebaseAuthUnsubscribe = await window.VortexFirebaseAuth.observeAuth((user) => {
+            firebaseAuthReady = true;
+            if (user) {
+              statusMessage.textContent = "";
+              if (status.native && !manualAuthInProgress && firebaseUserId !== user.uid
+                  && !(isLoggedIn && currentUser?.id === user.uid)) {
+                pendingFirebaseUser = user;
+                window.VortexFirebaseAuth.biometricStatus(user.uid).then((biometric) => {
+                  if (biometric.enabled && biometric.available) {
+                    authLockActive = true;
+                    clearLocalAuthentication();
+                    document.querySelector("#auth-heading").textContent = "Welcome back";
+                    document.querySelector("#auth-reason").textContent = "Verify your fingerprint to unlock Vortex.";
+                    document.querySelector("#auth-status").textContent = "Your Firebase session is protected by device biometrics.";
+                    document.querySelector("#auth-fingerprint").hidden = false;
+                    setAuthFormState();
+                  } else {
+                    authLockActive = false;
+                    completeFirebaseAuthentication(user);
+                  }
+                }).catch((error) => {
+                  console.error("Could not restore native biometric lock state.", error);
+                  document.querySelector("#auth-status").textContent = `Could not check fingerprint lock: ${error.message}`;
+                });
+                return;
+              }
+              completeFirebaseAuthentication(user);
+              return;
+            }
+            clearLocalAuthentication();
+            statusMessage.dataset.kind = "";
+            statusMessage.textContent = "";
+            document.querySelector("#auth-fingerprint").hidden = true;
+          });
+        }
+
+        async function signOut() {
           if (!window.confirm("Log out of this account on this device? Your saved account data will remain available in the switcher.")) return;
           try {
             saveActiveAccountData();
-            localStorage.setItem(isLoggedInStorageKey, "false");
-            localStorage.setItem(currentUserStorageKey, "null");
-            activeAccountId = "guest";
-            accountRegistry.activeId = "guest";
-            persistAccountRegistry();
-            restoreAccountData(accountRegistry.guestData);
+            await window.VortexFirebaseAuth.logout();
+            clearLocalAuthentication();
           } catch (error) {
-            showReelFeedback(`Could not end your local session: ${error.message}`);
+            showReelFeedback(`Could not sign out of Firebase: ${error.message}`);
             return;
           }
-          location.reload();
         }
 
         function profileVolumeIcon(muted) {
@@ -6728,7 +7332,7 @@
             + (engagementState.seedComments[postId]?.length || 0);
           const postCard = feedList.querySelector(`.post[data-post-id="${CSS.escape(postId)}"]`);
           const postButton = postCard?.querySelector(".comments");
-          if (postButton) postButton.textContent = `View all ${count.toLocaleString()} comments`;
+          if (postButton) postButton.textContent = `View all ${formatCount(count)} comments`;
           const reelCount = reelPlayer.querySelector(`.reel-card[data-reel-id="${CSS.escape(postId)}"] [data-comment-count]`);
           if (reelCount) {
             reelCount.dataset.count = String(count);
@@ -6861,7 +7465,7 @@
             like.append(heart);
             const likeCount = document.createElement("span");
             likeCount.className = "comment-like-count";
-            likeCount.textContent = String(engagementState.commentLikeCounts[comment.id] || 0);
+            likeCount.textContent = formatCount(engagementState.commentLikeCounts[comment.id] || 0);
             const likeWrap = document.createElement("div");
             likeWrap.className = "comment-like-wrap";
             likeWrap.append(like, likeCount);
@@ -7106,7 +7710,7 @@
           caption.append(captionText, more);
           const metrics = document.createElement("div");
           metrics.className = "seed-demo-label";
-          metrics.textContent = `${getSeedViewCount(post).toLocaleString()} views`;
+          metrics.textContent = `${formatCount(getSeedViewCount(post))} views`;
           info.append(creator, caption, metrics);
           const viralityScore = calculateViralityScore(post);
           if (viralityScore > 85) {
@@ -7345,7 +7949,7 @@
         reelCards.forEach((card) => reelObserver.observe(card));
 
         function formatReelLikes(value) {
-          return value.toLocaleString();
+          return formatCount(value);
         }
 
         function downloadReelVideo(card) {
@@ -7537,6 +8141,7 @@
               showReelFeedback("No more reels in this preview.");
             }
           } else if (option === "Copy Link") {
+            if (!requireAuth("Share this V-Stream.", () => showReelOptionsResult(option, card))) return;
             const link = `${location.origin}${location.pathname}#reels/${encodeURIComponent(card.dataset.reelId)}`;
             if (navigator.clipboard?.writeText) {
               navigator.clipboard.writeText(link)
@@ -8137,6 +8742,10 @@
           if (!button) return;
           const action = button.dataset.liveAction;
           if (action === "camera-start") {
+            if (!requireActivation("Start a Vortex live stream.", () => {
+              showView("live");
+              showReelFeedback("ID activated. Tap Start camera & mic to continue.");
+            })) return;
             startLiveCamera();
           } else if (action === "camera-stop") {
             stopLiveCamera();
@@ -8300,7 +8909,7 @@
               const label = document.createElement("strong");
               label.textContent = tag;
               const count = document.createElement("small");
-              count.textContent = `${metrics.count.toLocaleString()} ${metrics.count === 1 ? "post" : "posts"}`;
+              count.textContent = `${formatCount(metrics.count)} ${metrics.count === 1 ? "post" : "posts"}`;
               button.append(label, count);
               list.append(button);
             });
@@ -8981,7 +9590,7 @@
           const balance = document.querySelector("#wallet-balance");
           if (balance) balance.textContent = `🪙 ${walletData.balance.toLocaleString()} V-Coins`;
           const creatorTotal = walletData.creatorTotals[profile.username] || { giftCount: 0, coins: 0 };
-          document.querySelector("#earnings-gift-count").textContent = creatorTotal.giftCount.toLocaleString();
+          document.querySelector("#earnings-gift-count").textContent = formatCount(creatorTotal.giftCount);
           document.querySelector("#earnings-coins").textContent = creatorTotal.coins.toLocaleString();
           document.querySelector("#earnings-cash").textContent = new Intl.NumberFormat("en-US", {
             style: "currency", currency: "USD"
@@ -9167,7 +9776,7 @@
           balanceLabel.textContent = "V-Coins balance";
           balance.append(balanceLabel);
           const earnings = getStoreEarningsSnapshot();
-          document.querySelector("#store-ad-impressions").textContent = earnings.impressions.toLocaleString();
+          document.querySelector("#store-ad-impressions").textContent = formatCount(earnings.impressions);
           document.querySelector("#store-ad-earnings").textContent = formatStoreUsd(earnings.adUsd);
           document.querySelector("#store-cashout-available").textContent =
             `${formatStoreUsd(earnings.availableUsd)} · ₹${Math.floor(earnings.availableUsd * 96).toLocaleString()}`;
@@ -9659,7 +10268,7 @@
               actions.append(button);
               return button;
             };
-            addAction("like", movie.likedBy.includes(profile.username) ? "♥" : "♡", String(movie.likes), "Like V-Movie", movie.likedBy.includes(profile.username));
+            addAction("like", movie.likedBy.includes(profile.username) ? "♥" : "♡", formatCount(movie.likes), "Like V-Movie", movie.likedBy.includes(profile.username));
             addAction("comments", "▢", String(movie.comments.length), "Open V-Movie comments");
             const shareButton = addAction("share", "↗", "Share", "Share V-Movie");
             shareButton.classList.add("share-btn");
@@ -9771,7 +10380,7 @@
           logMovieActivity(`45-minute preview finished for "${movie.title}"; playback paused.`, "info", 100);
           document.querySelector("#movie-paywall-heading").textContent = `${movie.title} · Preview Finished`;
           document.querySelector("#movie-paywall-copy").textContent =
-            "Unlock Full Movie Access! Scan the QR Code using PhonePe/GooglePay/Paytm to pay ₹99 (or 1 USD) and enjoy unlimited viewing for this movie.";
+            "This movie is preview-only in this build. Real payments and full unlocks are unavailable; the QR below is a non-scannable demo illustration.";
           document.querySelector("#movie-paywall-qr").src = makeMovieQrPlaceholder();
           document.querySelector("#movie-paywall-qr").alt = "Demo illustration marked not payable; this is not a scannable QR code";
           document.querySelector("#movie-paywall").hidden = false;
@@ -9925,7 +10534,7 @@
           button.setAttribute("aria-pressed", String(updated.likedBy.includes(profile.username)));
           button.setAttribute("aria-label", updated.likedBy.includes(profile.username) ? "Unlike V-Movie" : "Like V-Movie");
           button.querySelector("span[aria-hidden='true']").textContent = updated.likedBy.includes(profile.username) ? "♥" : "♡";
-          button.querySelectorAll("span")[1].textContent = String(updated.likes);
+          button.querySelectorAll("span")[1].textContent = formatCount(updated.likes);
           logMovieActivity(`${updated.likedBy.includes(profile.username) ? "Liked" : "Unliked"} "${movie.title}".`, "success");
         }
 
@@ -9959,6 +10568,7 @@
         }
 
         function openReelShare(card, trigger = null) {
+          if (!requireAuth("Share this V-Stream.", () => openReelShare(card, trigger))) return;
           const reelId = card.dataset.reelId;
           if (!reelId) {
             showReelFeedback("This V-Stream cannot be shared from this browser.");
@@ -11088,7 +11698,7 @@
                   label: `Added ${followers} followers`,
                   changes: { followerBoosts, purchases }
                 })) return;
-                document.querySelector("#profile-follower-count").textContent = getStoreFollowerCount().toLocaleString();
+                document.querySelector("#profile-follower-count").textContent = formatCount(getStoreFollowerCount());
                 setStoreActivity(`+${followers} followers added to your profile.`);
                 closeStoreDialog();
               }
@@ -11672,11 +12282,11 @@
             name.textContent = `${entry.displayName} · @${entry.username}`;
             const detail = document.createElement("small");
             const medal = entry.rank <= 3 ? `${rankLabel(entry.rank)} · ` : "";
-            detail.textContent = `${medal}${entry.earnedCoins.toLocaleString()} earned V-Coins · ${entry.viralityPoints.toLocaleString()} virality points`;
+            detail.textContent = `${medal}${entry.earnedCoins.toLocaleString()} earned V-Coins · ${formatCount(entry.viralityPoints)} virality points`;
             copy.append(name, detail);
             const score = document.createElement("span");
             score.className = "leaderboard-score";
-            score.textContent = `${entry.score.toLocaleString()} pts`;
+            score.textContent = `${formatCount(entry.score)} pts`;
             item.append(rank, copy, score);
             list.append(item);
           });
@@ -11912,7 +12522,7 @@
             const count = shareMetrics.counts[postId] || 0;
             button.setAttribute("aria-label", `${button.hasAttribute("data-reel-share-id") ? "Share reel" : "Share post"}, ${count} shares`);
             const label = button.querySelector("[data-share-count]");
-            if (label) label.textContent = count.toLocaleString();
+            if (label) label.textContent = formatCount(count);
           });
         }
 
@@ -11932,7 +12542,7 @@
           syncShareCounts();
           const shareCount = document.querySelector("#share-post-count");
           if (activeSharePostId === postId && shareCount) {
-            shareCount.textContent = `${nextMetrics.counts[postId].toLocaleString()} shares`;
+            shareCount.textContent = `${formatCount(nextMetrics.counts[postId])} shares`;
           }
           syncTrendingBadges();
           recordViralShare();
@@ -11949,6 +12559,7 @@
         }
 
         function openPostShareModal(postId, copy = "") {
+          if (!requireAuth("Share this post or video.", () => openPostShareModal(postId, copy))) return;
           if (!/^[a-zA-Z0-9._:-]{1,160}$/.test(postId)) {
             showReelFeedback("This post cannot be shared from this browser.");
             return;
@@ -11963,7 +12574,7 @@
           document.querySelector("#share-post-link").value = url;
           document.querySelector("#share-post-whatsapp").href = `https://api.whatsapp.com/send?text=${encodeURIComponent(`${caption.slice(0, 220)} ${url}`)}`;
           document.querySelector("#share-post-twitter").href = `https://twitter.com/intent/tweet?text=${encodeURIComponent(caption.slice(0, 220))}&url=${encodeURIComponent(url)}`;
-          document.querySelector("#share-post-count").textContent = `${(shareMetrics.counts[postId] || 0).toLocaleString()} shares`;
+          document.querySelector("#share-post-count").textContent = `${formatCount(shareMetrics.counts[postId] || 0)} shares`;
           document.querySelector("#share-post-modal").hidden = false;
           document.querySelector("#share-post-close").focus();
         }
@@ -11994,7 +12605,7 @@
             const boost = boostedPosts.posts[label.dataset.boostMetrics];
             label.hidden = !boost;
             label.textContent = boost
-              ? `Boosted ${boost.multiplier.toFixed(1)}× · ${boost.boostedReach.toLocaleString()} estimated reach · ${boost.boostedViews.toLocaleString()} views`
+              ? `Boosted ${boost.multiplier.toFixed(1)}× · ${formatCount(boost.boostedReach)} estimated reach · ${formatCount(boost.boostedViews)} views`
               : "";
           });
         }
@@ -12061,10 +12672,10 @@
             + Object.values(seedAdminConfig.dynamicViews).reduce((total, count) => total + count, 0);
           const dmTotal = Object.values(botDmConversations)
             .filter((messages) => Array.isArray(messages) && messages.length > 0).length;
-          document.querySelector("#seed-admin-bots").textContent = Math.max(100_000, seedProfiles.length).toLocaleString();
-          document.querySelector("#seed-admin-comments").textContent = commentTotal.toLocaleString();
-          document.querySelector("#seed-admin-engagement").textContent = engagementTotal.toLocaleString();
-          document.querySelector("#seed-admin-dms").textContent = dmTotal.toLocaleString();
+          document.querySelector("#seed-admin-bots").textContent = formatCount(Math.max(100_000, seedProfiles.length));
+          document.querySelector("#seed-admin-comments").textContent = formatCount(commentTotal);
+          document.querySelector("#seed-admin-engagement").textContent = formatCount(engagementTotal);
+          document.querySelector("#seed-admin-dms").textContent = formatCount(dmTotal);
         }
 
         function renderSeedAdminCatalog() {
@@ -12108,7 +12719,7 @@
             const liked = activity.likedPostIds.includes(post.id);
             if (likeCount) {
               likeCount.dataset.likeCount = String(getSeedLikeCount(post));
-              likeCount.textContent = `${(getSeedLikeCount(post) + (liked ? 1 : 0)).toLocaleString()} likes`;
+              likeCount.textContent = `${formatCount(getSeedLikeCount(post) + (liked ? 1 : 0))} likes`;
             }
             const reelCard = document.querySelector(`#reel-player [data-seed-post-id="${CSS.escape(post.id)}"]`);
             const reelLikeCount = reelCard?.querySelector("[data-reel-likes]");
@@ -12118,14 +12729,14 @@
               reelLikeCount.textContent = formatReelLikes(totalLikes);
             }
             const metrics = postElement.querySelector(".seed-demo-label");
-            if (metrics) metrics.textContent = `${getSeedViewCount(post).toLocaleString()} views`;
+            if (metrics) metrics.textContent = `${formatCount(getSeedViewCount(post))} views`;
             const reelMetrics = reelCard?.querySelector(".seed-demo-label");
-            if (reelMetrics) reelMetrics.textContent = `${getSeedViewCount(post).toLocaleString()} views`;
+            if (reelMetrics) reelMetrics.textContent = `${formatCount(getSeedViewCount(post))} views`;
           });
           document.querySelectorAll("#reel-player .reel-card[data-seed-post-id]").forEach((card) => {
             const post = seedPosts.find((item) => item.id === card.dataset.seedPostId);
             const metrics = card.querySelector(".seed-demo-label");
-            if (post && metrics) metrics.textContent = `${getSeedViewCount(post).toLocaleString()} views`;
+            if (post && metrics) metrics.textContent = `${formatCount(getSeedViewCount(post))} views`;
           });
         }
 
@@ -12305,7 +12916,7 @@
               <header class="post-head">
                 ${avatar}
                 <div><div class="post-user">${username}</div><div class="post-location">${escaped(post.location)}</div></div>
-                ${post.isSystemSeed ? `<div class="post-follow-wrap"><span class="post-follow-count"><span data-seed-follower-count="${escaped(post.seedProfileId)}">${(seedProfileById(post.seedProfileId).followers + (followsSeed ? 1 : 0)).toLocaleString()}</span> followers</span><button class="post-follow${followsSeed ? " is-following" : ""}" type="button" data-follow-seed="${escaped(post.seedProfileId)}" aria-pressed="${followsSeed}">${followsSeed ? "Following" : "Follow"}</button></div>` : ""}
+                ${post.isSystemSeed ? `<div class="post-follow-wrap"><span class="post-follow-count"><span data-seed-follower-count="${escaped(post.seedProfileId)}">${formatCount(seedProfileById(post.seedProfileId).followers + (followsSeed ? 1 : 0))}</span> followers</span><button class="post-follow${followsSeed ? " is-following" : ""}" type="button" data-follow-seed="${escaped(post.seedProfileId)}" aria-pressed="${followsSeed}">${followsSeed ? "Following" : "Follow"}</button></div>` : ""}
                 <button class="more-button" type="button" data-action="more" aria-label="More options for ${escaped(post.username)}'s post">···</button>
               </header>
               <div class="post-carousel" data-carousel aria-label="Photo carousel for ${post.username}'s post">
@@ -12317,20 +12928,25 @@
               <div class="post-actions" aria-label="Post actions">
                 <button class="icon-button like-button${liked ? " is-liked" : ""}" type="button" data-action="like" aria-label="${liked ? "Unlike post" : "Like post"}" aria-pressed="${liked}">${icons.heart}</button>
                 <button class="icon-button" type="button" data-action="comment" aria-label="Show comments">${icons.comment}</button>
-                <button class="icon-button" type="button" data-action="share" data-share-count-for="${escaped(post.id)}" aria-label="Share post, ${shareCount} shares">${icons.share}<span data-share-count>${shareCount.toLocaleString()}</span></button>
+                <button class="icon-button" type="button" data-action="share" data-share-count-for="${escaped(post.id)}" aria-label="Share post, ${formatCount(shareCount)} shares">${icons.share}<span data-share-count>${formatCount(shareCount)}</span></button>
                 <button class="icon-button gift-action" type="button" data-action="gift" aria-label="Send a virtual gift" title="Send a virtual gift">🎁</button>
                 <button class="icon-button save-button${saved ? " is-saved" : ""}" type="button" data-action="save" aria-label="${saved ? "Remove saved post" : "Save post"}" aria-pressed="${saved}">${icons.bookmark}</button>
               </div>
               ${viralityScore > 85 ? `<span class="trending-badge" aria-label="Trending with a virality score of ${viralityScore}%">🔥 Trending · ${viralityScore}%</span>` : ""}
-              ${isUserOwnedPost(post) ? `<div class="boost-post-row" data-boost-row="${escaped(post.id)}"><button class="boost-post-button" type="button" data-action="boost" data-boost-post="${escaped(post.id)}">Boost Post</button><span class="boost-post-metrics" data-boost-metrics="${escaped(post.id)}"${boost ? "" : " hidden"}>${boost ? `Boosted ${boost.multiplier.toFixed(1)}× · ${boost.boostedReach.toLocaleString()} estimated reach · ${boost.boostedViews.toLocaleString()} views` : ""}</span></div>` : ""}
-              <div class="likes"><strong data-like-count="${getSeedLikeCount(post)}">${(getSeedLikeCount(post) + (liked ? 1 : 0)).toLocaleString()} likes</strong></div>
-              ${post.isSystemSeed ? `<span class="seed-demo-label">${getSeedViewCount(post).toLocaleString()} views</span>` : ""}
+              ${isUserOwnedPost(post) ? `<div class="boost-post-row" data-boost-row="${escaped(post.id)}"><button class="boost-post-button" type="button" data-action="boost" data-boost-post="${escaped(post.id)}">Boost Post</button><span class="boost-post-metrics" data-boost-metrics="${escaped(post.id)}"${boost ? "" : " hidden"}>${boost ? `Boosted ${boost.multiplier.toFixed(1)}× · ${formatCount(boost.boostedReach)} estimated reach · ${formatCount(boost.boostedViews)} views` : ""}</span></div>` : ""}
+              <div class="likes"><strong data-like-count="${getSeedLikeCount(post)}">${formatCount(getSeedLikeCount(post) + (liked ? 1 : 0))} likes</strong></div>
+              ${isUserOwnedPost(post) ? (() => {
+                const summary = simulatedEngagementSummary(post.id);
+                const total = summary.like + summary.comment + summary.share;
+                return `<div class="simulated-engagement-note" data-simulated-engagement-for="${escaped(post.id)}"${total ? "" : " hidden"}>SIMULATED BOT DEMO · ${summary.like} likes · ${summary.comment} comments · ${summary.share} shares · first 7 days only</div>`;
+              })() : ""}
+              ${post.isSystemSeed ? `<span class="seed-demo-label">${formatCount(getSeedViewCount(post))} views</span>` : ""}
               <div class="caption">
                 <strong>${username}</strong><span class="caption-text collapsed">${escaped(post.caption)}</span>
                 <button class="caption-toggle" type="button" data-action="caption" aria-expanded="false">more</button>
               </div>
               <div class="comment-preview">${escaped(post.commentPreview)}</div>
-              <button class="comments" type="button" data-action="comments">View all ${(engagementState.commentCounts[post.id] || post.comments).toLocaleString()} comments</button>
+              <button class="comments" type="button" data-action="comments">View all ${formatCount(engagementState.commentCounts[post.id] || post.comments)} comments</button>
               <div class="post-time"><time datetime="PT${post.ageHours}H">${relativeTime(post.ageHours)}</time></div>
             </article>
           `;
@@ -12430,7 +13046,7 @@
           button.setAttribute("aria-pressed", String(liked));
           button.setAttribute("aria-label", liked ? "Unlike post" : "Like post");
           button.classList.toggle("is-liked", liked);
-          count.textContent = `${(originalCount + (liked ? 1 : 0)).toLocaleString()} likes`;
+          count.textContent = `${formatCount(originalCount + (liked ? 1 : 0))} likes`;
           if (liked && !wasLiked) {
             awardLikeXp(`post:${postId}`);
             const targetPost = posts.find((item) => item.id === postId) || seedPosts.find((item) => item.id === postId);
@@ -12899,7 +13515,7 @@
             button.textContent = following ? "Following" : "+ Follow";
             button.classList.toggle("is-following", following);
           });
-          const followerCount = (creator.followers + (following ? 1 : 0)).toLocaleString();
+          const followerCount = formatCount(creator.followers + (following ? 1 : 0));
           if (activeSeedProfileId === profileId) {
             document.querySelector("#seed-profile-follower-count").textContent = followerCount;
             document.querySelector("#seed-profile-followers-inline").textContent = followerCount;
@@ -13040,12 +13656,19 @@
             const strong = document.createElement("strong");
             strong.textContent = `@${item.senderUsername || "user"}`;
             const action = document.createElement("span");
-            action.textContent = `${item.actionText}${item.detail ? ` ${item.detail}` : ""}`;
+            const simulated = item.detail.startsWith("SIMULATED BOT DEMO ·");
+            action.textContent = `${item.actionText}${item.detail && !simulated ? ` ${item.detail}` : ""}`;
             const time = document.createElement("time");
             time.dateTime = item.createdAt;
             time.textContent = notificationRelativeTime(item.createdAt);
             text.append(strong, document.createTextNode(` ${action.textContent} `), time);
             openButton.append(avatar, text);
+            if (simulated) {
+              const simulatedTag = document.createElement("span");
+              simulatedTag.className = "notification-simulated-tag";
+              simulatedTag.textContent = "SIMULATED";
+              openButton.append(simulatedTag);
+            }
             if (item.thumbnail && /^(https?:|data:image\/|\/)/i.test(item.thumbnail)) {
               const thumbnail = document.createElement("img");
               thumbnail.className = "notification-thumbnail";
@@ -13223,6 +13846,11 @@
           }
           const actions = document.createElement("div");
           actions.className = "profile-share-actions";
+          const nativeShare = document.createElement("button");
+          nativeShare.type = "button";
+          nativeShare.dataset.profileNativeShare = "true";
+          nativeShare.textContent = "Share using your device";
+          actions.append(nativeShare);
           const shareForBadge = document.createElement("button");
           shareForBadge.type = "button";
           shareForBadge.dataset.viralProfileShare = "true";
@@ -13272,6 +13900,29 @@
             link.focus();
             link.select();
             showReelFeedback("Copy was blocked; the profile link is selected for copying. Use Share Vortex Profile to count a share.");
+          }
+        }
+
+        async function shareProfileWithDevice() {
+          const link = panelBody.querySelector(".profile-share-link");
+          if (!link) return;
+          if (typeof navigator.share !== "function") {
+            await copyProfileLink();
+            return;
+          }
+          try {
+            await navigator.share({
+              title: `${profile.displayName} on Vortex`,
+              text: `View @${profile.username}'s Vortex profile.`,
+              url: link.value
+            });
+            recordViralShare();
+            showReelFeedback("Profile shared using your device.");
+          } catch (error) {
+            if (error.name !== "AbortError") {
+              console.error("Could not open the device share sheet.", error);
+              showReelFeedback(`Could not share this profile: ${error.message}`);
+            }
           }
         }
 
@@ -13684,9 +14335,10 @@
               : activeProfileGrid === "posts" ? !slide.video : true));
           const postItems = publicPosts.filter((post) => post.isCreator && !post.isReelOnly)
             .flatMap((post) => post.slides.filter((slide) => !slide.video).map((slide) => ({ post, slide })));
-          document.querySelector("#profile-post-count").textContent = (
+          const visiblePostCount = (
             activeProfileGrid === "posts" ? grid.querySelectorAll(".profile-grid-item").length : postItems.length
-          ).toLocaleString();
+          );
+          document.querySelector("#profile-post-count").textContent = formatCount(visiblePostCount);
           if (!visibleItems.length) {
             const empty = document.createElement("p");
             empty.className = "profile-grid-empty";
@@ -13755,7 +14407,7 @@
           });
           if (activeProfileGrid === "posts") {
             document.querySelector("#profile-post-count").textContent =
-              grid.querySelectorAll(".profile-grid-item").length.toLocaleString();
+              formatCount(grid.querySelectorAll(".profile-grid-item").length);
           }
           if (activeProfileGrid === "saved") void appendCachedGalleryVideos(grid);
           persistBoostedPostState();
@@ -13867,7 +14519,7 @@
           restoreButton.dataset.vaultId = vaultId;
           title.textContent = label;
           captionLabel.textContent = postCaption || label;
-          likesLabel.textContent = `${Number(likes).toLocaleString()} likes`;
+          likesLabel.textContent = `${formatCount(likes)} likes`;
           ownerLabel.textContent = owner ? `@${owner}` : "";
           commentForm.dataset.postId = postId;
           commentForm.hidden = !postId;
@@ -13936,9 +14588,17 @@
           externalLink.hidden = !profile.externalLink;
           externalLink.href = profile.externalLink || "";
           externalLink.textContent = profile.externalLink;
-          const connections = getConnectionLists("");
-          document.querySelector("#profile-follower-count strong").textContent = connections.followers.length.toLocaleString();
-          document.querySelector("#profile-following-count strong").textContent = connections.following.length.toLocaleString();
+          document.querySelector("#profile-follower-count strong").textContent = formatCount(profile.followers);
+          document.querySelector("#profile-following-count strong").textContent = formatCount(profile.following);
+          const activeId = firebaseAuthReady && Boolean(firebaseUserId) && isLoggedIn && currentUser !== null;
+          const profileIdStatus = document.querySelector("#profile-id-status");
+          profileIdStatus.textContent = activeId
+            ? `Active User ID${allocatedDemoId ? ` · ${allocatedDemoId}` : ""}`
+            : `Deactivated demo ID${allocatedDemoId ? ` · ${allocatedDemoId}` : " · allocation pending"}`;
+          profileIdStatus.dataset.activated = String(activeId);
+          document.querySelector("#active-user-id-button").textContent = activeId
+            ? `Active User ID · Connected${allocatedDemoId ? ` · ${allocatedDemoId}` : ""}`
+            : `Active User ID · Connect${allocatedDemoId ? ` · ${allocatedDemoId}` : ""}`;
           document.querySelector("#profile-avatar-initial").textContent = profile.displayName.trim().charAt(0).toUpperCase() || "V";
           const avatarImage = document.querySelector("#profile-avatar-image");
           avatarImage.src = profile.avatar || "/media/user/1782994890985.jpg";
@@ -13946,7 +14606,6 @@
           document.querySelector("#profile-name-input").value = profile.displayName;
           document.querySelector("#profile-handle-input").value = profile.username;
           document.querySelector("#profile-bio-input").value = profile.bio;
-          document.querySelector("#profile-link-input").value = profile.externalLink;
           updateWalletUI();
           const settingsForm = document.querySelector("#settings-form");
           settingsForm.elements.privateProfile.checked = settings.privateProfile;
@@ -13961,6 +14620,44 @@
           renderVault();
           renderProfileStatusBadges();
           applyDataSaverPolicy();
+        }
+
+        async function allocateGuestDemoId() {
+          if (isLoggedIn) return;
+          try {
+            let installKey = localStorage.getItem(demoInstallKeyStorageKey) || "";
+            if (!/^[a-f0-9]{32}$/.test(installKey)) {
+              installKey = crypto.randomUUID().replaceAll("-", "").toLowerCase();
+              localStorage.setItem(demoInstallKeyStorageKey, installKey);
+            }
+            const response = await fetch("/api/demo-id", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ installKey }),
+              cache: "no-store"
+            });
+            const result = await response.json();
+            if (!response.ok) throw new Error(result.error || `Allocation failed (${response.status}).`);
+            if (result.simulated !== true || !/^VU-[0-9]{6,7}$/.test(result.demoId)
+                || result.followers !== 2700 || result.following !== 200) {
+              throw new Error("The Vortex server returned an invalid simulated ID allocation.");
+            }
+            allocatedDemoId = result.demoId;
+            localStorage.setItem(demoAllocationStorageKey, allocatedDemoId);
+            profile.followers = result.followers;
+            profile.following = result.following;
+            if (!profile.username || profile.username === defaultProfile.username || profile.username.startsWith("guest_")) {
+              profile.username = `vuser_${String(result.slot).padStart(6, "0")}`;
+            }
+            persistPhase1Domain(profileStorageKey, JSON.stringify(profile), "profile");
+            renderProfile();
+          } catch (error) {
+            console.error("Could not allocate a simulated V-User ID from this Vortex server.", error);
+            const status = document.querySelector("#profile-id-status");
+            status.textContent = "Deactivated demo ID · server unavailable";
+            document.querySelector("#active-user-id-button").textContent = "Active User ID · allocation pending";
+            showReelFeedback(`A simulated V-User ID could not be allocated: ${error.message}`);
+          }
         }
 
         function renderProfileHighlights() {
@@ -14112,6 +14809,7 @@
         renderFeed();
         if (isLoggedIn && currentUser) recordDailyStreakLogin();
         renderProfile();
+        void allocateGuestDemoId();
         updateNotificationBadge();
         window.setTimeout(() => {
           syncPendingProfileMedia().catch((error) => {
@@ -14237,7 +14935,10 @@
           if (event.target === uploadCaptionModal) uploadCaptionModal.hidden = true;
         });
         document.querySelector("#upload-caption-choose-media").addEventListener("click", () => {
-          if (!requireAuth("Log in to upload a post.", () => document.querySelector("#upload-file-input").click())) return;
+          if (!requireActivation("Upload a post, story, or V-Stream.", () => {
+            showView("upload");
+            showReelFeedback("ID activated. Tap Add media to choose a photo or video.");
+          })) return;
           document.querySelector("#upload-file-input").click();
         });
         document.querySelector("#upload-caption-form").addEventListener("submit", (event) => {
@@ -14370,6 +15071,11 @@
         let activeConnectionTab = "followers";
         let activeConnectionOwnerId = "";
         let connectionModalReturnFocus = null;
+        const simulatedConnectionLists = { followers: [], following: [] };
+        const simulatedConnectionOffsets = { followers: 0, following: 0 };
+        const simulatedConnectionTotals = { followers: 2_700, following: 200 };
+        const simulatedConnectionLoading = { followers: false, following: false };
+        const simulatedConnectionErrors = { followers: "", following: "" };
         renderExplore();
 
         function seedProfileById(profileId) {
@@ -14389,10 +15095,10 @@
           updateRankBadge(document.querySelector("#seed-profile-rank"), owner.username);
           setSeedAvatar(document.querySelector("#seed-profile-avatar"), owner.avatar);
           document.querySelector("#seed-profile-bio").textContent = owner.bio;
-          document.querySelector("#seed-profile-post-count").textContent = creatorPosts.length.toLocaleString();
-          document.querySelector("#seed-profile-follower-count").textContent = (owner.followers + (followedSeedProfileIds.includes(owner.id) ? 1 : 0)).toLocaleString();
-          document.querySelector("#seed-profile-following-count").textContent = (owner.following || 0).toLocaleString();
-          document.querySelector("#seed-profile-followers-inline").textContent = (owner.followers + (followedSeedProfileIds.includes(owner.id) ? 1 : 0)).toLocaleString();
+          document.querySelector("#seed-profile-post-count").textContent = formatCount(creatorPosts.length);
+          document.querySelector("#seed-profile-follower-count").textContent = formatCount(owner.followers + (followedSeedProfileIds.includes(owner.id) ? 1 : 0));
+          document.querySelector("#seed-profile-following-count").textContent = formatCount(owner.following || 0);
+          document.querySelector("#seed-profile-followers-inline").textContent = formatCount(owner.followers + (followedSeedProfileIds.includes(owner.id) ? 1 : 0));
           const tagContainer = document.querySelector("#seed-profile-tags");
           tagContainer.replaceChildren();
           owner.niche_tags.forEach((tag) => {
@@ -14451,7 +15157,7 @@
           updateRankBadge(document.querySelector("#profile-overlay-rank"), owner.username);
           setSeedAvatar(document.querySelector("#profile-overlay-avatar"), owner.avatar);
           document.querySelector("#profile-overlay-post-count").textContent = String(creatorPosts.length);
-          document.querySelector("#profile-overlay-followers").textContent = (owner.followers + (followedSeedProfileIds.includes(owner.id) ? 1 : 0)).toLocaleString();
+          document.querySelector("#profile-overlay-followers").textContent = formatCount(owner.followers + (followedSeedProfileIds.includes(owner.id) ? 1 : 0));
           document.querySelector("#profile-overlay-bio").textContent = `${owner.bio} · ${owner.niche_tags.join(" · ")}`;
           const followButton = document.querySelector("#profile-overlay-follow");
           const following = followedSeedProfileIds.includes(owner.id);
@@ -14627,72 +15333,179 @@
 
         function renderConnectionList() {
           const list = document.querySelector("#followers-following-list");
-          const connections = getConnectionLists();
-          const users = connections[activeConnectionTab];
+          const isAllocatedDemoProfile = !activeConnectionOwnerId && Boolean(allocatedDemoId);
+          const connections = isAllocatedDemoProfile ? null : getConnectionLists();
+          const users = isAllocatedDemoProfile
+            ? simulatedConnectionLists[activeConnectionTab]
+            : connections[activeConnectionTab];
           const query = document.querySelector("#followers-following-search").value.trim().toLowerCase();
-          document.querySelector("#followers-tab-count").textContent = `(${connections.followers.length})`;
-          document.querySelector("#following-tab-count").textContent = `(${connections.following.length})`;
+          const followerCount = isAllocatedDemoProfile ? simulatedConnectionTotals.followers : connections.followers.length;
+          const followingCount = isAllocatedDemoProfile ? simulatedConnectionTotals.following : connections.following.length;
+          document.querySelector("#followers-tab-count").textContent = `(${formatCount(followerCount)})`;
+          document.querySelector("#following-tab-count").textContent = `(${formatCount(followingCount)})`;
           document.querySelector("#followers-tab").setAttribute("aria-selected", String(activeConnectionTab === "followers"));
           document.querySelector("#following-tab").setAttribute("aria-selected", String(activeConnectionTab === "following"));
           list.setAttribute("aria-labelledby", activeConnectionTab === "followers" ? "followers-tab" : "following-tab");
+          const previousScrollTop = list.scrollTop;
           list.replaceChildren();
+          if (isAllocatedDemoProfile) {
+            const disclaimer = document.createElement("p");
+            disclaimer.className = "followers-following-empty";
+            disclaimer.textContent = "SIMULATED DEMO PROFILES · These are fictional local connections.";
+            list.append(disclaimer);
+          }
           const filteredUsers = users.filter((user) => `${user.username} ${user.displayName}`.toLowerCase().includes(query));
+          if (isAllocatedDemoProfile && !users.length) {
+            const state = document.createElement("p");
+            state.className = "followers-following-empty";
+            if (simulatedConnectionLoading[activeConnectionTab]) {
+              state.textContent = `Loading simulated ${activeConnectionTab}…`;
+            } else if (simulatedConnectionErrors[activeConnectionTab]) {
+              state.textContent = `Could not load simulated ${activeConnectionTab}: ${simulatedConnectionErrors[activeConnectionTab]}`;
+            } else {
+              state.textContent = `Loading simulated ${activeConnectionTab}…`;
+              void loadSimulatedConnectionPage(activeConnectionTab);
+            }
+            list.append(state);
+            if (simulatedConnectionErrors[activeConnectionTab]) {
+              const retry = document.createElement("button");
+              retry.type = "button";
+              retry.dataset.retryDemoRelations = activeConnectionTab;
+              retry.textContent = "Retry loading simulated profiles";
+              list.append(retry);
+            }
+            return;
+          }
           if (!filteredUsers.length) {
             const empty = document.createElement("p");
             empty.className = "followers-following-empty";
-            empty.textContent = query ? "No matching users." : `No ${activeConnectionTab} to show yet.`;
+            empty.textContent = query
+              ? isAllocatedDemoProfile ? "No matching profiles in the loaded page." : "No matching users."
+              : `No ${activeConnectionTab} to show yet.`;
             list.append(empty);
+          } else {
+            filteredUsers.forEach((user) => {
+              const row = document.createElement("article");
+              row.className = "followers-user-row";
+              const openButton = document.createElement("button");
+              openButton.className = "followers-user-open";
+              openButton.type = "button";
+              openButton.dataset.openUserProfile = user.id;
+              openButton.setAttribute("aria-label", `Open ${user.displayName} (@${user.username}) profile`);
+              const avatar = document.createElement("span");
+              avatar.className = "followers-user-avatar";
+              setConnectionAvatar(avatar, user);
+              const copy = document.createElement("span");
+              copy.className = "followers-user-copy";
+              const displayName = document.createElement("strong");
+              displayName.textContent = user.displayName;
+              const username = document.createElement("small");
+              username.textContent = `@${user.username}`;
+              copy.append(displayName, username);
+              openButton.append(avatar, copy);
+              const actions = document.createElement("div");
+              actions.className = "followers-user-actions";
+              if (activeConnectionTab === "followers") {
+                const isFollowing = profileConnections.following.some((item) => item.id === user.id);
+                const followButton = document.createElement("button");
+                followButton.className = "followers-user-action";
+                followButton.type = "button";
+                followButton.dataset.toggleConnectionFollow = user.id;
+                followButton.textContent = isFollowing ? "Unfollow" : "Follow";
+                actions.append(followButton);
+                if (!activeConnectionOwnerId) {
+                  const removeButton = document.createElement("button");
+                  removeButton.className = "followers-user-action is-secondary";
+                  removeButton.type = "button";
+                  removeButton.dataset.removeFollower = user.id;
+                  removeButton.textContent = "Remove";
+                  actions.append(removeButton);
+                }
+              } else {
+                const isFollowing = profileConnections.following.some((item) => item.id === user.id);
+                const followButton = document.createElement("button");
+                followButton.className = `followers-user-action${isFollowing ? " is-secondary" : ""}`;
+                followButton.type = "button";
+                followButton.dataset.toggleConnectionFollow = user.id;
+                followButton.textContent = isFollowing ? "Unfollow" : "Follow";
+                actions.append(followButton);
+              }
+              row.append(openButton, actions);
+              list.append(row);
+            });
+          }
+          if (isAllocatedDemoProfile) {
+            const offset = simulatedConnectionOffsets[activeConnectionTab];
+            const total = simulatedConnectionTotals[activeConnectionTab];
+            if (simulatedConnectionErrors[activeConnectionTab]) {
+              const retry = document.createElement("button");
+              retry.type = "button";
+              retry.dataset.retryDemoRelations = activeConnectionTab;
+              retry.textContent = "Retry loading simulated profiles";
+              list.append(retry);
+            } else if (simulatedConnectionLoading[activeConnectionTab] || offset < total) {
+              const more = document.createElement("p");
+              more.className = "followers-following-empty";
+              more.textContent = simulatedConnectionLoading[activeConnectionTab]
+                ? "Loading more simulated profiles…"
+                : "Scroll to load more simulated profiles.";
+              list.append(more);
+            }
+          }
+          list.scrollTop = previousScrollTop;
+        }
+
+        async function loadSimulatedConnectionPage(kind) {
+          if (!["followers", "following"].includes(kind) || simulatedConnectionLoading[kind]
+              || simulatedConnectionErrors[kind] || simulatedConnectionOffsets[kind] >= simulatedConnectionTotals[kind]) return;
+          const installKey = localStorage.getItem(demoInstallKeyStorageKey) || "";
+          if (!/^[a-f0-9]{32}$/.test(installKey)) {
+            simulatedConnectionErrors[kind] = "This browser installation has no valid demo ID key.";
+            renderConnectionList();
             return;
           }
-          filteredUsers.forEach((user) => {
-            const row = document.createElement("article");
-            row.className = "followers-user-row";
-            const openButton = document.createElement("button");
-            openButton.className = "followers-user-open";
-            openButton.type = "button";
-            openButton.dataset.openUserProfile = user.id;
-            openButton.setAttribute("aria-label", `Open ${user.displayName} (@${user.username}) profile`);
-            const avatar = document.createElement("span");
-            avatar.className = "followers-user-avatar";
-            setConnectionAvatar(avatar, user);
-            const copy = document.createElement("span");
-            copy.className = "followers-user-copy";
-            const displayName = document.createElement("strong");
-            displayName.textContent = user.displayName;
-            const username = document.createElement("small");
-            username.textContent = `@${user.username}`;
-            copy.append(displayName, username);
-            openButton.append(avatar, copy);
-            const actions = document.createElement("div");
-            actions.className = "followers-user-actions";
-            if (activeConnectionTab === "followers") {
-              const isFollowing = profileConnections.following.some((item) => item.id === user.id);
-              const followButton = document.createElement("button");
-              followButton.className = "followers-user-action";
-              followButton.type = "button";
-              followButton.dataset.toggleConnectionFollow = user.id;
-              followButton.textContent = isFollowing ? "Unfollow" : "Follow";
-              actions.append(followButton);
-              if (!activeConnectionOwnerId) {
-                const removeButton = document.createElement("button");
-                removeButton.className = "followers-user-action is-secondary";
-                removeButton.type = "button";
-                removeButton.dataset.removeFollower = user.id;
-                removeButton.textContent = "Remove";
-                actions.append(removeButton);
-              }
-            } else {
-              const isFollowing = profileConnections.following.some((item) => item.id === user.id);
-              const followButton = document.createElement("button");
-              followButton.className = `followers-user-action${isFollowing ? " is-secondary" : ""}`;
-              followButton.type = "button";
-              followButton.dataset.toggleConnectionFollow = user.id;
-              followButton.textContent = isFollowing ? "Unfollow" : "Follow";
-              actions.append(followButton);
+          simulatedConnectionLoading[kind] = true;
+          renderConnectionList();
+          try {
+            const offset = simulatedConnectionOffsets[kind];
+            const response = await fetch(
+              `/api/demo-id/relations?installKey=${encodeURIComponent(installKey)}&kind=${kind}&offset=${offset}&limit=40`,
+              { cache: "no-store" }
+            );
+            const result = await response.json();
+            if (!response.ok) throw new Error(result.error || `The demo relation service returned ${response.status}.`);
+            if (result.simulated !== true || result.demoId !== allocatedDemoId || result.kind !== kind
+                || !Array.isArray(result.profiles) || !Number.isSafeInteger(result.total)
+                || result.total !== simulatedConnectionTotals[kind] || result.offset !== offset) {
+              throw new Error("The Vortex server returned invalid simulated connection data.");
             }
-            row.append(openButton, actions);
-            list.append(row);
-          });
+            const loaded = result.profiles.map((person) => {
+              if (!person || person.is_simulated !== true || typeof person.id !== "string"
+                  || typeof person.username !== "string" || typeof person.fullName !== "string") {
+                throw new Error("The Vortex server returned an invalid simulated profile.");
+              }
+              return {
+                id: person.id,
+                username: person.username,
+                displayName: person.fullName,
+                avatar: typeof person.avatarUrl === "string" ? person.avatarUrl : "",
+                privateProfile: false,
+                isGenerated: true,
+                isSimulated: true
+              };
+            });
+            if (!loaded.length && offset < result.total) {
+              throw new Error("The server returned no simulated profiles for a non-empty page.");
+            }
+            simulatedConnectionLists[kind].push(...loaded);
+            simulatedConnectionOffsets[kind] = offset + loaded.length;
+          } catch (error) {
+            console.error(`Could not load the assigned simulated ${kind}.`, error);
+            simulatedConnectionErrors[kind] = error.message;
+          } finally {
+            simulatedConnectionLoading[kind] = false;
+            renderConnectionList();
+          }
         }
 
         function openFollowersFollowingModal(tab, trigger, ownerId = "") {
@@ -14702,11 +15515,17 @@
           const modal = document.querySelector("#followers-following-modal");
           modal.hidden = false;
           document.body.classList.add("followers-following-open");
+          document.querySelector("#followers-following-title").textContent = !ownerId && allocatedDemoId
+            ? "Simulated demo connections"
+            : "Connections";
           const followerTrigger = document.querySelector(ownerId ? "#user-profile-follower-count" : "#profile-follower-count");
           const followingTrigger = document.querySelector(ownerId ? "#user-profile-following-count" : "#profile-following-count");
           followerTrigger.setAttribute("aria-expanded", String(activeConnectionTab === "followers"));
           followingTrigger.setAttribute("aria-expanded", String(activeConnectionTab === "following"));
           document.querySelector("#followers-following-search").value = "";
+          document.querySelector("#followers-following-search").placeholder = !ownerId && allocatedDemoId
+            ? "Search loaded simulated profiles"
+            : "Search usernames";
           renderConnectionList();
           document.querySelector(activeConnectionTab === "followers" ? "#followers-tab" : "#following-tab").focus();
         }
@@ -14987,7 +15806,7 @@
             grid.append(item);
           });
           document.querySelector("#user-profile-post-count").textContent =
-            grid.querySelectorAll(".user-profile-grid-item").length.toLocaleString();
+            formatCount(grid.querySelectorAll(".user-profile-grid-item").length);
         }
 
         function renderUserProfile(userId) {
@@ -15018,8 +15837,8 @@
           followButton.hidden = false;
           messageButton.hidden = false;
           const connections = getConnectionLists(user.id);
-          document.querySelector("#user-profile-follower-count strong").textContent = connections.followers.length.toLocaleString();
-          document.querySelector("#user-profile-following-count strong").textContent = connections.following.length.toLocaleString();
+          document.querySelector("#user-profile-follower-count strong").textContent = formatCount(connections.followers.length);
+          document.querySelector("#user-profile-following-count strong").textContent = formatCount(connections.following.length);
           renderUserProfileGrid(user);
           const isFollowing = profileConnections.following.some((item) => item.id === user.id);
           followButton.textContent = isFollowing ? "Unfollow" : "Follow";
@@ -15343,6 +16162,15 @@
         document.querySelector("#followers-following-search").addEventListener("input", renderConnectionList);
         document.querySelector("#followers-following-close").addEventListener("click", () => closeFollowersFollowingModal());
         const connectionsModal = document.querySelector("#followers-following-modal");
+        const connectionsList = document.querySelector("#followers-following-list");
+        connectionsList.addEventListener("scroll", () => {
+          if (activeConnectionOwnerId || !allocatedDemoId
+              || document.querySelector("#followers-following-search").value.trim()) return;
+          const kind = activeConnectionTab;
+          if (connectionsList.scrollTop + connectionsList.clientHeight >= connectionsList.scrollHeight - 80) {
+            void loadSimulatedConnectionPage(kind);
+          }
+        }, { passive: true });
         connectionsModal.addEventListener("click", (event) => {
           if (event.target === connectionsModal) {
             closeFollowersFollowingModal();
@@ -15352,6 +16180,13 @@
           const openUserButton = event.target.closest("[data-open-user-profile]");
           if (openUserButton) {
             openUserProfile(openUserButton.dataset.openUserProfile);
+            return;
+          }
+          const retryButton = event.target.closest("[data-retry-demo-relations]");
+          if (retryButton) {
+            const kind = retryButton.dataset.retryDemoRelations;
+            simulatedConnectionErrors[kind] = "";
+            void loadSimulatedConnectionPage(kind);
             return;
           }
           const followButton = event.target.closest("[data-toggle-connection-follow]");
@@ -15391,14 +16226,15 @@
         });
 
         function updateCameraCaptureMode(mode) {
-          const nextMode = ["PHOTO", "REEL", "STORY", "HIGHLIGHT"].includes(mode)
+          const nextMode = ["PHOTO", "REEL", "STORY", "HIGHLIGHT", "MOVEMENT"].includes(mode)
             ? mode
             : mode === "video" ? "REEL" : "PHOTO";
           currentCameraMode = nextMode;
-          cameraCaptureMode = nextMode === "PHOTO" ? "photo" : "video";
-          const isReelMode = nextMode !== "PHOTO";
+          const isReelMode = ["REEL", "MOVEMENT"].includes(nextMode);
+          cameraCaptureMode = isReelMode ? "video" : "photo";
           const captureLabel = nextMode === "STORY" ? "V-Moment"
-            : nextMode === "REEL" ? "V-Stream" : "highlight";
+            : nextMode === "MOVEMENT" ? "V-Movement"
+              : nextMode === "REEL" ? "V-Stream" : "highlight";
           document.querySelectorAll("[data-camera-mode]").forEach((button) => {
             const selected = button.dataset.cameraMode === (isReelMode ? "video" : "photo");
             button.setAttribute("aria-pressed", String(selected));
@@ -15407,10 +16243,10 @@
             button.setAttribute("aria-pressed", String(button.dataset.cameraSubmode === nextMode));
           });
           document.querySelectorAll("[data-camera-mode-picker]").forEach((picker) => {
-            picker.classList.toggle("is-expanded", isReelMode);
+            picker.classList.add("is-expanded");
             const suboptions = picker.querySelector("[data-camera-suboptions]");
-            suboptions.setAttribute("aria-hidden", String(!isReelMode));
-            suboptions.inert = !isReelMode;
+            suboptions.setAttribute("aria-hidden", "false");
+            suboptions.inert = false;
           });
           const durationSwitch = document.querySelector("#camera-duration-switch");
           durationSwitch.hidden = !isReelMode;
@@ -15616,7 +16452,10 @@
         }
 
         function startHighlightUpload(targetId = "new") {
-          if (!requireAuth("Log in to create or update a profile Highlight.", () => startHighlightUpload(targetId))) return;
+          if (!requireActivation("Upload a story or profile Highlight.", () => {
+            showView("upload");
+            showReelFeedback("ID activated. Tap Add media to choose a Highlight.");
+          })) return;
           if (!resetUploadComposerState()) return;
           const destination = document.querySelector("#upload-publish-type");
           destination.value = "highlight";
@@ -15939,7 +16778,7 @@
           const mediaFile = new File([blob], fileName, {
             type: blob.type || (mediaType === "video" ? "video/webm" : "image/jpeg")
           });
-          const mediaUrl = URL.createObjectURL(mediaFile);
+          const mediaUrl = await uploadSelectedMedia(mediaFile);
           const publishedStory = {
             id: `story-${crypto.randomUUID()}`,
             userId: currentUser?.id || "self",
@@ -15961,15 +16800,15 @@
             caption: caption || fileName.replace(/\.[^.]+$/, "").slice(0, 120) || "Your V-Moments",
             timestamp: Date.now(),
             viewers: [],
-            localObjectUrl: true,
-            mediaBlob: mediaFile
+            localObjectUrl: false,
+            mediaBlob: null
           };
           stories.unshift(publishedStory);
           try {
+            await shareStoryCapture(publishedStory);
             await persistStoryFeed();
           } catch (error) {
             stories = stories.filter((story) => story.id !== publishedStory.id);
-            URL.revokeObjectURL(mediaUrl);
             throw error;
           }
           publishPhase1State("stories");
@@ -15991,7 +16830,7 @@
             document.querySelector("#upload-composer-status").textContent = "Add or record media before publishing.";
             return;
           }
-          if (!requireAuth("Log in to publish your post, V-Stream, or V-Movie.", () => publishUploadDraft())) return;
+          if (!requireActivation("Publish a post, V-Stream, or V-Movie.", () => publishUploadDraft())) return;
           const destination = document.querySelector("#upload-publish-type").value;
           if (["reel", "v_movie"].includes(destination) && pendingUpload.type !== "video") {
             document.querySelector("#upload-composer-status").textContent =
@@ -16123,6 +16962,13 @@
               unlockedBy: []
             };
             if (!persistMovieCatalog([...movieCatalog, movie].slice(-100))) return;
+            let movieShareError = "";
+            try {
+              await shareMovieCapture(movie);
+            } catch (error) {
+              movieShareError = error.message;
+              console.error(`V-Movie ${movie.id} was saved locally but could not be shared.`, error);
+            }
             notifyTaggedProfile(metadata.taggedPeople, {
               senderUsername: profile.username,
               senderName: profile.displayName,
@@ -16142,7 +16988,11 @@
               : `Free V-Movie "${movie.title}" published to the public feed.`, "success", 100);
             showReelFeedback(movie.paid
               ? "Premium V-Movie published after the 720p HD quality check."
-              : "Free V-Movie published to the public long-form feed.");
+              : "Free V-Movie published to the long-form feed.");
+            if (movieShareError) {
+              status.textContent = `V-Movie saved on this device, but could not sync to other Vortex devices: ${movieShareError}`;
+              showReelFeedback(status.textContent);
+            }
             return;
           }
           if (destination === "highlight") {
@@ -16199,6 +17049,7 @@
           const capture = {
             id: `capture-${destination}-${crypto.randomUUID().toLowerCase()}`,
             destination: destination === "reel" ? "reel" : "post",
+            mode: captureMode,
             type: pendingUpload.type,
             src: pendingUpload.src,
             caption,
@@ -16368,7 +17219,7 @@
 
         async function publishCameraCapture(targetDestination) {
           if (!capturedCameraData) return;
-          if (!requireAuth("Log in to publish your camera capture.", () => publishCameraCapture(targetDestination))) return;
+          if (!requireActivation("Publish a post or V-Stream from Camera.", () => publishCameraCapture(targetDestination))) return;
           const status = document.querySelector("#capture-preview-status");
           const caption = document.querySelector("#capture-caption-input").value.trim();
           const textOverlay = document.querySelector("#capture-text-input").value.trim();
@@ -16378,6 +17229,7 @@
           const edits = { ...cameraEditValues };
           const filter = cameraStudioFilter;
           const destination = targetDestination || "post";
+          const captureMode = capturedCameraData.mode || "PHOTO";
           if (destination === "reel" && capturedCameraData.type !== "video") {
             status.textContent = "Only a recorded video can be shared as a V-Stream.";
             return;
@@ -16453,7 +17305,9 @@
               createdAt: capture.createdAt,
               username: "vinsta_creator",
               avatar: "V",
-              location: isReelOnly ? "Camera Studio · Reel" : "Camera Studio",
+              location: isReelOnly
+                ? `Camera Studio · ${captureMode === "MOVEMENT" ? "V-Movement" : "V-Stream"}`
+                : "Camera Studio",
               likes: 0,
               ageHours: 0,
               caption,
@@ -16476,9 +17330,10 @@
               reelObserver.observe(card);
               syncShareCounts();
               showView("reels");
+              const destinationLabel = captureMode === "MOVEMENT" ? "V-Movement" : "V-Stream";
               showReelFeedback(shareFailed
-                ? "Your Reel is saved on this device, but did not sync to the laptop server."
-                : "Your new Reel is shared with Vortex devices on this Wi-Fi.");
+                ? `Your ${destinationLabel} is saved on this device, but did not sync to the laptop server.`
+                : `Your new ${destinationLabel} is shared with Vortex devices on this Wi-Fi.`);
             } else {
               renderFeed();
               showView("home");
@@ -16771,7 +17626,7 @@
             ...capturedCameraData,
             destination: capturedCameraData.mode === "STORY" ? "moment"
               : capturedCameraData.mode === "HIGHLIGHT" ? "highlight"
-                : capturedCameraData.mode === "REEL" ? "reel" : "photo",
+                : ["REEL", "MOVEMENT"].includes(capturedCameraData.mode) ? "reel" : "photo",
             textOverlay,
             stickerOverlay,
             drawings: normalizeCameraDrawings(cameraDrawings),
@@ -16806,7 +17661,13 @@
           openUploadComposer(uploadMedia);
           document.querySelector("#capture-preview").hidden = true;
         });
-        document.querySelector("#capture-publish-feed").addEventListener("click", () => publishCameraCapture("post"));
+        document.querySelector("#capture-publish-feed").addEventListener("click", () => {
+          if (capturedCameraData?.mode === "HIGHLIGHT") {
+            document.querySelector("#capture-continue-upload").click();
+            return;
+          }
+          publishCameraCapture("post");
+        });
         document.querySelector("#capture-publish-reel").addEventListener("click", () => publishCameraCapture("reel"));
         document.querySelector("#capture-save-device").addEventListener("click", saveCameraCaptureToDevice);
         document.querySelector("#capture-share-device").addEventListener("click", shareCameraCapture);
@@ -16828,51 +17689,189 @@
         document.querySelectorAll("[data-auth-tab]").forEach((button) => {
           button.addEventListener("click", () => {
             authTab = button.dataset.authTab;
-            mockOtpCode = null;
+            phoneVerificationId = "";
             setAuthFormState();
           });
         });
         document.querySelectorAll("[data-auth-method]").forEach((button) => {
           button.addEventListener("click", () => {
             authMethod = button.dataset.authMethod;
-            mockOtpCode = null;
+            phoneVerificationId = "";
             setAuthFormState();
+            if (authMethod === "email" && authTab === "login") {
+              window.VortexFirebaseAuth.biometricStatus().then((biometric) => {
+                document.querySelector("#auth-fingerprint").hidden = !biometric.available || !biometric.credentialsSaved;
+              }).catch((error) => console.error("Could not check fingerprint availability.", error));
+            }
           });
         });
-        document.querySelector("#auth-email-form").addEventListener("submit", (event) => {
+        document.querySelector("#auth-email-form").addEventListener("submit", async (event) => {
           event.preventDefault();
+          if (authBusy) return;
           const form = event.currentTarget;
-          completeLocalAuthentication({
-            name: authTab === "signup" ? form.elements.name.value.trim() : form.elements.email.value.split("@")[0],
-            email: form.elements.email.value
-          });
+          const status = document.querySelector("#auth-status");
+          authBusy = true;
+          manualAuthInProgress = true;
+          document.querySelector("#auth-email-submit").disabled = true;
+          status.textContent = authTab === "signup" ? "Creating your secure account..." : "Signing in securely...";
+          try {
+            const user = authTab === "signup"
+              ? await window.VortexFirebaseAuth.createEmailAccount(form.elements.email.value.trim(), form.elements.password.value)
+              : await window.VortexFirebaseAuth.signInEmail(form.elements.email.value.trim(), form.elements.password.value);
+            if (authTab === "signup") {
+              const displayName = form.elements.name.value.trim();
+              await window.VortexFirebaseAuth.setDisplayName(displayName);
+              user.displayName = displayName;
+            }
+            status.textContent = "";
+            completeFirebaseAuthentication(user);
+            form.elements.password.value = "";
+          } catch (error) {
+            status.textContent = `Sign-in failed: ${error.message}`;
+          } finally {
+            authBusy = false;
+            manualAuthInProgress = false;
+            document.querySelector("#auth-email-submit").disabled = false;
+          }
         });
-        document.querySelector("#auth-send-otp").addEventListener("click", () => {
+        document.querySelector("#auth-send-otp").addEventListener("click", async () => {
+          if (authBusy) return;
           const phoneInput = document.querySelector("#auth-phone-form").elements.phone;
-          if (!/^[+\d][\d\s().-]{6,}$/.test(phoneInput.value.trim())) {
-            phoneInput.setCustomValidity("Enter a valid phone number.");
+          const phoneNumber = phoneInput.value.trim().replace(/[\s().-]/g, "");
+          if (!/^\+[1-9]\d{7,14}$/.test(phoneNumber)) {
+            phoneInput.setCustomValidity("Enter a valid international phone number, including +country code.");
             phoneInput.reportValidity();
             phoneInput.setCustomValidity("");
             return;
           }
-          mockOtpCode = "123456";
-          document.querySelector("#auth-otp-hint").textContent = "Your verification code is 123456.";
-          setAuthFormState();
-          document.querySelector("#auth-phone-form").elements.otp.focus();
+          const sendButton = document.querySelector("#auth-send-otp");
+          const status = document.querySelector("#auth-status");
+          authBusy = true;
+          sendButton.disabled = true;
+          status.textContent = "Requesting a real SMS verification code...";
+          try {
+            const result = await window.VortexFirebaseAuth.requestPhoneCode(phoneNumber);
+            if (result.user) {
+              status.textContent = "";
+              completeFirebaseAuthentication(result.user);
+              return;
+            }
+            phoneVerificationId = result.verificationId;
+            document.querySelector("#auth-otp-hint").textContent = "Enter the verification code sent by Firebase SMS.";
+            setAuthFormState();
+            document.querySelector("#auth-phone-form").elements.otp.focus();
+            status.textContent = "Verification code sent.";
+          } catch (error) {
+            status.textContent = `Could not send a code: ${error.message}`;
+          } finally {
+            authBusy = false;
+            sendButton.disabled = false;
+          }
         });
-        document.querySelector("#auth-phone-form").addEventListener("submit", (event) => {
+        document.querySelector("#auth-phone-form").addEventListener("submit", async (event) => {
           event.preventDefault();
+          if (authBusy) return;
           const form = event.currentTarget;
-          if (!mockOtpCode || form.elements.otp.value.trim() !== mockOtpCode) {
-            showReelFeedback("Enter the displayed verification code to continue.");
+          if (!phoneVerificationId) {
+            document.querySelector("#auth-status").textContent = "Request an SMS verification code first.";
             return;
           }
-          completeLocalAuthentication({ name: "Vortex User", phone: form.elements.phone.value });
+          const status = document.querySelector("#auth-status");
+          authBusy = true;
+          manualAuthInProgress = true;
+          document.querySelector("#auth-phone-submit").disabled = true;
+          status.textContent = "Verifying your SMS code...";
+          try {
+            const user = await window.VortexFirebaseAuth.confirmPhoneCode(phoneVerificationId, form.elements.otp.value.trim());
+            phoneVerificationId = "";
+            status.textContent = "";
+            completeFirebaseAuthentication(user);
+          } catch (error) {
+            status.textContent = `Code verification failed: ${error.message}`;
+          } finally {
+            authBusy = false;
+            manualAuthInProgress = false;
+            document.querySelector("#auth-phone-submit").disabled = false;
+          }
         });
-        document.querySelector("#auth-google").addEventListener("click", () => {
-          completeLocalAuthentication({ name: "Google User", email: "google.user@example.test" });
+        document.querySelector("#auth-google").addEventListener("click", async () => {
+          if (authBusy) return;
+          const status = document.querySelector("#auth-status");
+          authBusy = true;
+          manualAuthInProgress = true;
+          document.querySelector("#auth-google").disabled = true;
+          status.textContent = "Connecting to Google...";
+          try {
+            const user = await window.VortexFirebaseAuth.signInGoogle();
+            status.textContent = "";
+            completeFirebaseAuthentication(user);
+          } catch (error) {
+            status.textContent = `Google sign-in failed: ${error.message}`;
+          } finally {
+            authBusy = false;
+            manualAuthInProgress = false;
+            document.querySelector("#auth-google").disabled = false;
+          }
+        });
+        document.querySelector("#auth-reset-password").addEventListener("click", async () => {
+          const email = document.querySelector("#auth-email-form").elements.email.value.trim();
+          if (!email) {
+            document.querySelector("#auth-status").textContent = "Enter your email address first.";
+            return;
+          }
+          try {
+            await window.VortexFirebaseAuth.resetPassword(email);
+            document.querySelector("#auth-status").textContent = "If this email has an account, Firebase has sent a password-reset link.";
+          } catch (error) {
+            document.querySelector("#auth-status").textContent = `Could not request password reset: ${error.message}`;
+          }
+        });
+        document.querySelector("#auth-fingerprint").addEventListener("click", async () => {
+          const button = document.querySelector("#auth-fingerprint");
+          const status = document.querySelector("#auth-status");
+          const user = pendingFirebaseUser;
+          if (!authLockActive || !user?.uid) {
+            status.textContent = "Fingerprint unlock is not available for this sign-in.";
+            return;
+          }
+          button.disabled = true;
+          status.textContent = "Verify your device fingerprint...";
+          try {
+            await window.VortexFirebaseAuth.biometricLogin(user.uid);
+            authLockActive = false;
+            pendingFirebaseUser = null;
+            status.textContent = "";
+            completeFirebaseAuthentication(user);
+          } catch (error) {
+            status.textContent = `Fingerprint sign-in failed: ${error.message}`;
+          } finally {
+            button.disabled = false;
+          }
         });
         document.querySelector("#auth-close").addEventListener("click", () => closeAuthModal());
+        document.querySelectorAll("[data-user-activation-open]").forEach((button) => {
+          button.addEventListener("click", () => openActivationModal());
+        });
+        document.querySelector("#activation-close").addEventListener("click", () => closeActivationModal());
+        document.querySelector("#activation-cancel").addEventListener("click", () => closeActivationModal());
+        document.querySelector("#activation-connect-phone").addEventListener("click", () => setActivationAuthMethod("phone"));
+        document.querySelector("#activation-connect-email").addEventListener("click", () => setActivationAuthMethod("email"));
+        document.querySelector("#activation-modal").addEventListener("click", (event) => {
+          if (event.target === event.currentTarget) closeActivationModal();
+        });
+        document.addEventListener("keydown", (event) => {
+          if (event.key === "Escape" && !document.querySelector("#activation-modal").hidden) closeActivationModal();
+        });
+        initializeFirebaseAuthentication().catch((error) => {
+          firebaseAuthReady = true;
+          clearLocalAuthentication();
+          const setupNote = document.querySelector("#auth-setup-note");
+          setupNote.hidden = false;
+          if (!window.VortexFirebaseAuth) {
+            setupNote.textContent = "The authentication client bundle is missing. Run npm install and npm run build before starting the Vortex server.";
+          }
+          document.querySelector("#auth-status").textContent = `Firebase could not be initialized: ${error.message}`;
+        });
         document.querySelector("#auth-modal").addEventListener("click", (event) => {
           if (event.target === event.currentTarget) closeAuthModal();
         });
@@ -18039,7 +19038,6 @@
           }
           const actionButton = target?.closest("[data-profile-action]");
           if (actionButton?.dataset.profileAction === "avatar") {
-            if (!requireAuth("Log in to update your profile photo.", () => profileAvatarInput.click())) return;
             profileAvatarInput.click();
             return;
           }
@@ -18069,7 +19067,6 @@
               openProfileSharePanel();
               return;
             }
-            if (action === "edit" && !requireAuth("Log in to edit your profile.", () => actionButton.click())) return;
             if (action === "vault") {
               if (!requireAuth("Log in to access your Ghost Grid Vault.", () => actionButton.click())) return;
               settingsDashboard.hidden = true;
@@ -18186,29 +19183,38 @@
             profileAvatarInput.value = "";
           }
         });
+        document.querySelector("#profile-edit-avatar").addEventListener("click", () => profileAvatarInput.click());
 
-        profileEditForm.addEventListener("submit", (event) => {
+        profileEditForm.addEventListener("submit", async (event) => {
           event.preventDefault();
           const displayName = profileEditForm.elements.displayName.value.trim();
           const username = profileEditForm.elements.username.value.trim().replace(/^@/, "").toLowerCase();
           const bio = profileEditForm.elements.bio.value.trim();
-          const externalLinkValue = profileEditForm.elements.externalLink.value.trim();
-          let externalLink = "";
-          if (externalLinkValue) {
-            try {
-              const parsedLink = new URL(externalLinkValue);
-              if (!["http:", "https:"].includes(parsedLink.protocol)) throw new Error("Use an HTTP or HTTPS link.");
-              externalLink = parsedLink.href;
-            } catch (error) {
-              showReelFeedback(`Enter a valid external link: ${error.message}`);
-              return;
-            }
-          }
           if (!displayName || !/^[a-zA-Z0-9._]{3,30}$/.test(username)) {
             showReelFeedback("Enter a display name and a username with 3–30 letters, numbers, dots, or underscores.");
             return;
           }
-          const nextProfile = { ...profile, displayName, username, bio, externalLink };
+          const nextProfile = { ...profile, displayName, username, bio };
+          const newPassword = profileEditForm.elements.newPassword.value;
+          if (newPassword && newPassword.length < 6) {
+            showReelFeedback("Firebase passwords must be at least 6 characters.");
+            return;
+          }
+          const currentPassword = profileEditForm.elements.biometricPassword.value;
+          if (newPassword && !currentPassword) {
+            profileEditForm.elements.biometricPassword.focus();
+            showReelFeedback("Enter your current Firebase password to reauthenticate before changing it.");
+            return;
+          }
+          try {
+            if (displayName !== currentUser?.name && firebaseUserId) {
+              await window.VortexFirebaseAuth.setDisplayName(displayName);
+            }
+            if (newPassword) await window.VortexFirebaseAuth.changePassword(currentPassword, newPassword);
+          } catch (error) {
+            showReelFeedback(`Could not update Firebase account security: ${error.message}`);
+            return;
+          }
           try {
             persistPhase1Domain(profileStorageKey, JSON.stringify(nextProfile), "profile");
           } catch (error) {
@@ -18216,6 +19222,12 @@
             return;
           }
           Object.assign(profile, nextProfile);
+          if (currentUser) {
+            currentUser.name = displayName;
+            localStorage.setItem(currentUserStorageKey, JSON.stringify(currentUser));
+          }
+          profileEditForm.elements.newPassword.value = "";
+          profileEditForm.elements.biometricPassword.value = "";
           closeProfileEditModal();
           renderProfile();
           showReelFeedback("Profile saved on this device.");
@@ -18229,6 +19241,34 @@
         }
 
         document.querySelector("#profile-edit-close").addEventListener("click", () => closeProfileEditModal());
+        document.querySelector("#profile-enable-biometric").addEventListener("click", async () => {
+          const input = profileEditForm.elements.biometricPassword;
+          if (!firebaseUserId || !currentUser?.email) {
+            showReelFeedback("Fingerprint unlock needs a signed-in Firebase email/password account.");
+            return;
+          }
+          if (!input.value) {
+            input.focus();
+            showReelFeedback("Enter your Firebase account password to securely enable fingerprint unlock.");
+            return;
+          }
+          try {
+            await window.VortexFirebaseAuth.enableBiometric(firebaseUserId, currentUser.email, input.value);
+            showReelFeedback("Device fingerprint unlock is enabled for this account.");
+          } catch (error) {
+            showReelFeedback(`Could not enable fingerprint unlock: ${error.message}`);
+          } finally {
+            input.value = "";
+          }
+        });
+        document.querySelector("#profile-disable-biometric").addEventListener("click", async () => {
+          try {
+            await window.VortexFirebaseAuth.setBiometricEnabled(firebaseUserId, false);
+            showReelFeedback("Fingerprint unlock has been disabled on this device.");
+          } catch (error) {
+            showReelFeedback(`Could not disable fingerprint unlock: ${error.message}`);
+          }
+        });
         profileEditModal.addEventListener("click", (event) => {
           if (event.target === profileEditModal) closeProfileEditModal();
         });
@@ -18391,6 +19431,242 @@
           else showReelFeedback("Full screen is not supported by this browser.");
         });
 
+        const demoUserInspector = document.querySelector("#demo-user-inspector");
+        const demoUserInspectorButton = document.querySelector("#demo-user-inspector-open");
+        const demoUserList = document.querySelector("#demo-user-list");
+        const demoUserSearch = document.querySelector("#demo-user-search");
+        const demoUserProfileModal = document.querySelector("#demo-user-profile");
+        const demoUserProfilesById = new Map();
+        const demoUserFollows = new Set();
+        const demoProfileSamples = [
+          { label: "Culture", icon: "🌸" },
+          { label: "Daily moments", icon: "📸" },
+          { label: "Creative ideas", icon: "✨" }
+        ];
+        let activeDemoProfile = null;
+        let demoUserOffset = 0;
+        let demoUserMatchCount = 20_000;
+        let demoUserQuery = "";
+        let demoUserRequestId = 0;
+        let demoUserAbortController = null;
+        let demoUserLoading = false;
+        let demoUserSearchTimer = 0;
+
+        function appendDemoUserRows(profiles) {
+          const fragment = document.createDocumentFragment();
+          profiles.forEach((profile) => {
+            demoUserProfilesById.set(profile.id, profile);
+            const row = document.createElement("button");
+            row.className = "demo-user-row";
+            row.type = "button";
+            row.dataset.demoUserId = profile.id;
+            row.setAttribute("aria-label", `View simulated profile for ${profile.fullName}, @${profile.username}`);
+            const avatar = document.createElement("img");
+            avatar.className = "demo-user-avatar";
+            avatar.src = profile.avatarUrl;
+            avatar.alt = "";
+            avatar.loading = "lazy";
+            const copy = document.createElement("span");
+            copy.className = "demo-user-copy";
+            const name = document.createElement("strong");
+            name.textContent = profile.fullName;
+            const username = document.createElement("small");
+            username.textContent = `@${profile.username}`;
+            copy.append(name, username);
+            const stats = document.createElement("span");
+            stats.className = "demo-user-stats";
+            const followers = document.createElement("strong");
+            followers.textContent = `${formatCount(profile.followers)} followers`;
+            const following = document.createElement("span");
+            following.textContent = `${formatCount(profile.following)} following · demo`;
+            stats.append(followers, following);
+            row.append(avatar, copy, stats);
+            fragment.append(row);
+          });
+          demoUserList.append(fragment);
+        }
+
+        function openDemoUserProfile(profile) {
+          if (!profile || profile.is_simulated !== true) {
+            showReelFeedback("That simulated profile is unavailable.");
+            return;
+          }
+          activeDemoProfile = profile;
+          const avatar = document.querySelector("#demo-user-profile-avatar");
+          const initials = profile.fullName.trim().charAt(0).toUpperCase() || "?";
+          avatar.replaceChildren();
+          avatar.textContent = initials;
+          if (profile.avatarUrl) {
+            const image = document.createElement("img");
+            image.src = profile.avatarUrl;
+            image.alt = "";
+            image.addEventListener("error", () => {
+              image.remove();
+              avatar.textContent = initials;
+            }, { once: true });
+            avatar.replaceChildren(image);
+          }
+          document.querySelector("#demo-user-profile-name").textContent = profile.fullName;
+          document.querySelector("#demo-user-profile-username").textContent = `@${profile.username}`;
+          document.querySelector("#demo-user-profile-post-count").textContent = formatCount(demoProfileSamples.length);
+          document.querySelector("#demo-user-profile-followers").textContent = formatCount(profile.followers);
+          document.querySelector("#demo-user-profile-following").textContent = formatCount(profile.following);
+          document.querySelector("#demo-user-profile-bio").textContent =
+            "Exploring creativity, culture, and everyday moments. ✨";
+          const followButton = document.querySelector("#demo-user-profile-follow");
+          const following = demoUserFollows.has(profile.id);
+          followButton.textContent = following ? "Following · demo" : "Follow · demo";
+          followButton.setAttribute("aria-pressed", String(following));
+          const postGrid = document.querySelector("#demo-user-profile-posts");
+          postGrid.replaceChildren();
+          demoProfileSamples.forEach((sample) => {
+            const post = document.createElement("div");
+            post.className = "demo-user-profile-post";
+            post.textContent = sample.icon;
+            post.setAttribute("role", "img");
+            post.setAttribute("aria-label", `Sample post: ${sample.label}`);
+            postGrid.append(post);
+          });
+          demoUserProfileModal.hidden = false;
+          document.body.classList.add("demo-user-profile-open");
+          demoUserProfileModal.querySelector(".demo-user-profile-card").focus();
+          document.querySelector("#demo-user-profile-close").focus();
+        }
+
+        function closeDemoUserProfile() {
+          if (demoUserProfileModal.hidden) return;
+          demoUserProfileModal.hidden = true;
+          document.body.classList.remove("demo-user-profile-open");
+          const profileId = activeDemoProfile?.id;
+          activeDemoProfile = null;
+          const previousRow = [...demoUserList.querySelectorAll("[data-demo-user-id]")]
+            .find((row) => row.dataset.demoUserId === profileId);
+          (previousRow || demoUserInspectorButton).focus();
+        }
+
+        demoUserList.addEventListener("click", (event) => {
+          const row = event.target.closest("[data-demo-user-id]");
+          if (!row) return;
+          openDemoUserProfile(demoUserProfilesById.get(row.dataset.demoUserId));
+        });
+        document.querySelector("#demo-user-profile-close").addEventListener("click", closeDemoUserProfile);
+        demoUserProfileModal.addEventListener("click", (event) => {
+          if (event.target === demoUserProfileModal) closeDemoUserProfile();
+        });
+        document.querySelector("#demo-user-profile-follow").addEventListener("click", (event) => {
+          if (!activeDemoProfile) return;
+          if (demoUserFollows.has(activeDemoProfile.id)) demoUserFollows.delete(activeDemoProfile.id);
+          else demoUserFollows.add(activeDemoProfile.id);
+          const following = demoUserFollows.has(activeDemoProfile.id);
+          event.currentTarget.textContent = following ? "Following · demo" : "Follow · demo";
+          event.currentTarget.setAttribute("aria-pressed", String(following));
+        });
+        document.querySelector("#demo-user-profile-message").addEventListener("click", () => {
+          showReelFeedback("Simulated profiles cannot receive messages.");
+        });
+
+        async function loadDemoUsers(reset = false) {
+          if (reset) {
+            demoUserRequestId += 1;
+            demoUserAbortController?.abort();
+            demoUserAbortController = new AbortController();
+            demoUserOffset = 0;
+            demoUserQuery = demoUserSearch.value.trim();
+            demoUserList.replaceChildren();
+            demoUserList.insertAdjacentHTML("afterbegin", '<p class="demo-user-state">Loading simulated profiles…</p>');
+            demoUserLoading = false;
+          }
+          if (demoUserLoading || demoUserOffset >= demoUserMatchCount) return;
+          demoUserLoading = true;
+          const requestId = demoUserRequestId;
+          const controller = demoUserAbortController || new AbortController();
+          demoUserAbortController = controller;
+          try {
+            const params = new URLSearchParams({
+              q: demoUserQuery,
+              offset: String(demoUserOffset),
+              limit: "50"
+            });
+            const response = await fetch(`/api/demo-users?${params}`, {
+              cache: "no-store",
+              signal: controller.signal
+            });
+            const result = await response.json();
+            if (!response.ok) throw new Error(result.error || `Profile list could not be loaded (${response.status}).`);
+            if (requestId !== demoUserRequestId) return;
+            if (result.simulated !== true || !Array.isArray(result.profiles)
+                || !Number.isSafeInteger(result.matchCount)) {
+              throw new Error("The demo profile response is invalid.");
+            }
+            demoUserMatchCount = result.matchCount;
+            document.querySelector("#demo-user-total").textContent = formatCount(result.total);
+            document.querySelector("#demo-user-match-count").textContent =
+              `${formatCount(demoUserMatchCount)} matches · simulated`;
+            if (demoUserOffset === 0 && result.profiles.length === 0) {
+              demoUserList.replaceChildren();
+              demoUserList.insertAdjacentHTML("afterbegin", '<p class="demo-user-state">No matching demo profiles.</p>');
+              return;
+            }
+            demoUserList.querySelector(".demo-user-state")?.remove();
+            appendDemoUserRows(result.profiles);
+            demoUserOffset += result.profiles.length;
+            if (demoUserOffset < demoUserMatchCount && result.profiles.length) {
+              const loadMore = document.createElement("p");
+              loadMore.className = "demo-user-state";
+              loadMore.textContent = "Scroll for more simulated profiles";
+              demoUserList.append(loadMore);
+            }
+          } catch (error) {
+            if (error.name === "AbortError" || requestId !== demoUserRequestId) return;
+            console.error("Could not load simulated Indian profiles.", error);
+            demoUserList.replaceChildren();
+            const message = document.createElement("p");
+            message.className = "demo-user-state";
+            message.textContent = error.message;
+            demoUserList.append(message);
+            document.querySelector("#demo-user-match-count").textContent = "Unavailable";
+          } finally {
+            if (requestId === demoUserRequestId) demoUserLoading = false;
+          }
+        }
+
+        function closeDemoUserInspector() {
+          if (demoUserInspector.hidden) return;
+          demoUserInspector.hidden = true;
+          document.body.classList.remove("demo-user-inspector-open");
+          demoUserInspectorButton.setAttribute("aria-expanded", "false");
+          demoUserInspectorButton.focus();
+        }
+
+        demoUserInspectorButton.addEventListener("click", () => {
+          demoUserInspector.hidden = false;
+          document.body.classList.add("demo-user-inspector-open");
+          demoUserInspectorButton.setAttribute("aria-expanded", "true");
+          demoUserSearch.focus();
+          void loadDemoUsers(true);
+        });
+        document.querySelector("#demo-user-inspector-close").addEventListener("click", closeDemoUserInspector);
+        demoUserInspector.addEventListener("click", (event) => {
+          if (event.target === demoUserInspector) closeDemoUserInspector();
+        });
+        demoUserSearch.addEventListener("input", () => {
+          window.clearTimeout(demoUserSearchTimer);
+          demoUserSearchTimer = window.setTimeout(() => void loadDemoUsers(true), 180);
+        });
+        demoUserList.addEventListener("scroll", () => {
+          if (demoUserList.scrollTop + demoUserList.clientHeight >= demoUserList.scrollHeight - 100) {
+            demoUserList.querySelector(".demo-user-state")?.remove();
+            void loadDemoUsers();
+          }
+        }, { passive: true });
+        document.addEventListener("keydown", (event) => {
+          if (event.key === "Escape" && !demoUserProfileModal.hidden) {
+            closeDemoUserProfile();
+            return;
+          }
+          if (event.key === "Escape" && !demoUserInspector.hidden) closeDemoUserInspector();
+        });
+
         document.querySelectorAll("button[data-panel]").forEach((button) => {
           button.addEventListener("click", () => {
             const kind = button.dataset.panel;
@@ -18436,6 +19712,7 @@
           const copilotPrompt = target?.closest("[data-copilot-prompt]");
           const copyButton = target?.closest("[data-share-copy]");
           const shareButton = target?.closest("[data-profile-share-to]");
+          const nativeProfileShareButton = target?.closest("[data-profile-native-share]");
           const viralShareButton = target?.closest("[data-viral-profile-share]");
           if (hideButton) {
             const postId = hideButton.dataset.hidePost;
@@ -18453,6 +19730,8 @@
           } else if (viralShareButton) {
             recordViralShare();
             viralShareButton.disabled = part7State.viralBadgeUnlocked;
+          } else if (nativeProfileShareButton) {
+            void shareProfileWithDevice();
           } else if (copyButton) {
             copyProfileLink();
           } else if (shareButton) {
@@ -18706,6 +19985,31 @@
               own: true
             };
           });
+          let sharedStories = [];
+          try {
+            const response = await fetch("/api/shared-stories", { cache: "no-store" });
+            if (!response.ok) throw new Error(`V-Moments could not be loaded (${response.status}).`);
+            const result = await response.json();
+            if (!Array.isArray(result.stories)) throw new Error("The shared V-Moment list has an invalid format.");
+            sharedStories = result.stories.filter((story) => story && typeof story.id === "string"
+              && typeof story.username === "string" && typeof story.src === "string"
+              && /^\/media\/uploads\/[a-f0-9]{32}\.(?:jpg|png|webp|mp4|mkv|webm|mov)$/i.test(story.src)
+              && Number.isFinite(story.timestamp) && Date.now() - story.timestamp <= 86_400_000
+              && !stories.some((existing) => existing.id === story.id)
+              && !restored.some((existing) => existing.id === story.id)).map((story) => ({
+              ...story,
+              mediaUrl: story.src,
+              video: story.type === "video",
+              localObjectUrl: false,
+              mediaBlob: null,
+              own: story.username.toLowerCase() === profile.username.toLowerCase(),
+              viewers: []
+            }));
+          } catch (error) {
+            console.error("Could not synchronize V-Moments from the Vortex server.", error);
+            document.querySelector("#navigation-status").textContent = `Shared V-Moments could not be loaded: ${error.message}`;
+          }
+          restored.push(...sharedStories);
           if (restored.length) {
             stories.unshift(...restored);
             renderStories();

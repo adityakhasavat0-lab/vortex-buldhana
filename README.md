@@ -27,6 +27,50 @@ The starter deliberately cannot run shell commands, change files, or operate acc
 
 The app uses Python's standard library; no pip packages are required.
 
+## Simulated Indian profile inspector
+
+Generate the local 20,000-profile demo catalog with:
+
+```powershell
+.\.venv-2\Scripts\python.exe .\scripts\seed_demo_users.py
+```
+
+The generated `data/demo-users.json` is local, ignored demo data. Inspector
+profiles are explicitly marked simulated; sample follower/following counts are
+not real users or engagement and are never added to real feed counts.
+
+Each browser installation can request one server-issued demo ID from
+`POST /api/demo-id`. The shared local/LAN server stores the install-key
+allocation in `data/aadi.sqlite3`, supports up to 1,000,000 IDs, and returns
+simulated counts of 2,700 followers and 200 following. Their profile references
+are generated deterministically and paginated by
+`GET /api/demo-id/relations`; this avoids storing billions of duplicate
+relationships. The profile's Followers/Following dialog loads those
+simulated profiles in pages of 40 as the list is scrolled. The allocation is
+for the current Vortex demo server, not a global production account service.
+Clearing app storage can produce a new install key, and these
+IDs/relationships are not real accounts or social connections.
+
+## Vortex Firebase sign-in
+
+Vortex opens directly in guest mode with a deactivated demo ID and clearly
+labeled simulated 2.7k-follower / 200-following counts. Uploading a post,
+Highlight, story, or V-Stream opens the ID activation prompt. Phone activation
+uses real Firebase SMS verification; Gmail activation uses Google sign-in.
+Local-only accounts, demo OTPs, and synthetic Google logins are not accepted.
+Configure the Firebase Web app and Android app as described in
+[docs/firebase-auth.md](./docs/firebase-auth.md). Until Firebase is configured,
+the app remains browseable as a guest, but protected uploads cannot be
+activated. Simulated engagement notifications and counts are prominently
+marked as fictional local demo activity and expire after the first seven days
+of each item; they do not change real engagement totals.
+
+The LAN allocator does not verify Firebase credentials or bind an allocation
+server-side to a verified phone/Gmail identity. The client shows an ID as active
+only after Firebase authentication succeeds. Production-wide allocation and
+server-enforced identity binding require a hosted backend with Firebase token
+verification configured.
+
 ## Mika multilingual AI companion
 
 Mika answers Vortex feature and wallet questions from local platform context.
@@ -57,12 +101,21 @@ only when the server is bound to localhost; public-interface deployments return
 404 for these files. V-Streams and feed videos start muted for autoplay; the
 explicit speaker button toggles audio without starting or pausing playback,
 and feed videos retain their native controls. A muted-video badge points to the
-speaker control. Profile grid images and videos open in a full-screen viewer, and
-videos have an explicit volume toggle; click the profile avatar to choose a
-photo, which is cropped and saved in this browser before it syncs to the local
-Vortex server. The original bundled sample
-remains available at `/media/vinsta-test-reel.mp4` and is excluded from Git and
+speaker control. Reel More options downloads local videos as attachments while
+normal playback remains inline. Profile grid images and videos open in a
+full-screen viewer, and videos have an explicit volume toggle; click the profile
+avatar to choose a photo, which is cropped and saved in this browser before it
+syncs to the local Vortex server. The original bundled sample remains available
+at `/media/vinsta-test-reel.mp4` and is excluded from Git and
 Docker builds.
+V-Gallery caches same-origin V-Stream videos in this browser for offline
+playback; saved clips are served from the media cache by the service worker,
+including byte-range requests, and can be removed from the same action button
+or cleared from Settings. Reel sharing includes Followers and Following in the
+existing Direct Message list, with local Sent/Seen receipts when the thread is
+opened. Shared reel links open at the specific reel. Direct Message content and
+read receipts are browser-local and are not synced between devices or user
+accounts.
 
 ## Camera Studio filters and editing
 
@@ -93,14 +146,14 @@ metadata reporting at least 30 minutes; V-Streams accept videos shorter than
 Copyright Scanner and must meet the 720p minimum. Free V-Movies skip the
 resolution gate. Paid prices decay from 60 to 5 V-Coins over eight days, then
 the title migrates to the public free feed. Paid playback pauses at 45 minutes
-until the viewer unlocks with V-Coins or confirms a simulated QR payment.
+until the preview ends. Full unlocks and real payments are unavailable in this
+build; the QR shown on the preview dialog is a non-scannable illustration.
 
 V-Movie catalog, sales, and the platform commission ledger are saved in this
 browser under `vortex_movies_v1`, `vortex_movie_sales_v1`, and
 `vortex_platform_ledger_v1`. Sales credit 90% of the listed V-Coin price to the
-uploader and record 10% in the platform ledger. The scanner, QR payment,
-wallet sale, countdown, and commission flows are local simulations: no
-copyright determination, external payment, or real-money transfer occurs.
+uploader and record 10% in the platform ledger. The scanner, wallet sale, countdown, and commission flows are local simulations:
+no copyright determination, external payment, or real-money transfer occurs.
 
 ## Vortex live preview
 
@@ -289,8 +342,9 @@ the activity events and engagement metrics do not represent a live network.
 
 ## Part 9.1: earning and store page
 
-The bottom navigation replaces Live with Earning / Store beside Profile; Live
-remains available from the top header. The store offers simulated V-Coin packs,
+The bottom navigation includes Earning / Store and V-User as separate tabs; the
+V-User header also has an Earning / Store shortcut and Wallet beside Settings.
+Live remains available from the top header. The store offers simulated V-Coin packs,
 a five-second ad reward, 500-coin recharge/UPI redemption, follower boosts,
 account marketplace actions, and movie/anime unlocks with an embedded local
 preview. No payments, cashouts, real followers, account transfers, or external
@@ -358,8 +412,9 @@ The Camera Studio adds AR-style filter presets, audio-track selection, recording
 speed, countdown, beauty, torch, and aspect-ratio controls. After capture, continue
 to the Create composer to add captions, local hashtag suggestions, Reel links,
 polls, prompt questions, people, products, locations, and publishing options.
-Photo and Video open the local gallery picker, as does the Gallery tile; choosing
-supported media opens its preview in the Create composer.
+Photo supports regular Posts and the Highlights sub-option; V-Stream supports
+V-Streams and the V-Movement sub-option. Both modes open the local gallery picker;
+choosing supported media opens its preview in the Create composer.
 Save Draft stores the selected media and metadata in this browser; publishing
 adds photo and video posts/Reels to the local server's shared-media collection
 when private-LAN sharing is enabled. The audio picker changes the

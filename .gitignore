@@ -6,3 +6,6 @@ __pycache__/
 /static/media/vinsta-test-reel.mp4
 /www/
 /node_modules/
+/static/firebase-config.json
+/android/app/google-services.json
+/static/firebase-auth.bundle.js
