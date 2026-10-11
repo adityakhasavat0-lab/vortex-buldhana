@@ -53,17 +53,30 @@ IDs/relationships are not real accounts or social connections.
 
 ## Vortex Firebase sign-in
 
-Vortex opens directly in guest mode with a deactivated demo ID and clearly
-labeled simulated 2.7k-follower / 200-following counts. Uploading a post,
-Highlight, story, or V-Stream opens the ID activation prompt. Phone activation
-uses real Firebase SMS verification; Gmail activation uses Google sign-in.
-Local-only accounts, demo OTPs, and synthetic Google logins are not accepted.
-Configure the Firebase Web app and Android app as described in
+The Vortex app now requires a successful Firebase sign-in before its feed or
+other app features can be opened. Email/Password, SMS phone verification, and
+Google sign-in use Firebase Authentication; there is no guest or local-account
+bypass. Configure the Firebase Web app and Android app as described in
 [docs/firebase-auth.md](./docs/firebase-auth.md). Until Firebase is configured,
-the app remains browseable as a guest, but protected uploads cannot be
-activated. Simulated engagement notifications and counts are prominently
-marked as fictional local demo activity and expire after the first seven days
-of each item; they do not change real engagement totals.
+the login screen remains visible and the app stays locked.
+
+After sign-in, the app can request a server-issued demo ID for that Firebase
+account on this browser installation. Its 2,700-follower / 200-following counts
+and generated connections are simulated demo data, not real users or
+engagement. The local LAN allocator does not verify Firebase credentials or
+bind an allocation server-side to a verified phone/Gmail identity.
+Production-wide allocation and server-enforced identity binding require a
+hosted backend with Firebase token verification configured. Simulated
+engagement activity remains clearly labeled as fictional and does not change
+real engagement totals.
+
+Creator/demo profiles and their chats remain local. Real Firebase-user
+conversations and WebRTC calls use the Realtime Database after users set up a
+unique chat username. Add the database URL locally, publish the restrictive
+[`database.rules.json`](./database.rules.json), and configure TURN credentials
+for reliable cross-network calls; see [docs/firebase-auth.md](./docs/firebase-auth.md).
+STUN-only calling is best-effort, and the separate Flutter messaging repository
+remains a demo implementation.
 
 The LAN allocator does not verify Firebase credentials or bind an allocation
 server-side to a verified phone/Gmail identity. The client shows an ID as active

@@ -16,11 +16,13 @@ import {
   reauthenticateWithCredential,
 } from "firebase/auth";
 import { FirebaseAuthentication } from "@capacitor-firebase/authentication";
+import { App } from "@capacitor/app";
 import { registerPlugin } from "@capacitor/core";
 
 const configUrl = new URL("/firebase-config.json", window.location.origin);
 const VortexBiometric = registerPlugin("VortexBiometric");
 let auth = null;
+let firebaseConfig = null;
 let phoneConfirmation = null;
 
 async function getConfig() {
@@ -28,7 +30,8 @@ async function getConfig() {
     const response = await fetch(configUrl, { cache: "no-store" });
     if (!response.ok) return null;
     const config = await response.json();
-    return config && config.apiKey && config.authDomain && config.projectId ? config : null;
+    return config && config.apiKey && config.authDomain && config.projectId
+      && typeof config.databaseURL === "string" ? config : null;
   } catch {
     return null;
   }
@@ -41,10 +44,127 @@ const isNative = () => Boolean(capacitor()?.isNativePlatform?.());
 async function ensureConfigured() {
   const config = await configPromise;
   if (!config) throw new Error("Firebase setup is incomplete. Add your Firebase Web config and enable Email/Password, Phone, and Google providers.");
-  if (!isNative()) {
-    const app = getApps()[0] || initializeApp(config);
-    auth = getAuth(app);
+  firebaseConfig = config;
+  const app = getApps()[0] || initializeApp(config);
+  if (!isNative()) auth = getAuth(app);
+}
+
+export async function getIdToken() {
+  await ensureConfigured();
+  if (isNative()) {
+    const result = await FirebaseAuthentication.getIdToken({ forceRefresh: false });
+    if (!result.token) throw new Error("Firebase did not provide an authentication token.");
+    return result.token;
   }
+  if (!auth.currentUser) throw new Error("Sign in to Firebase before using realtime features.");
+  return auth.currentUser.getIdToken();
+}
+
+export async function getIceServers() {
+  await ensureConfigured();
+  const configured = firebaseConfig.iceServers;
+  return Array.isArray(configured) && configured.length
+    ? configured
+    : [{ urls: "stun:stun.l.google.com:19302" }];
+}
+
+function databaseEndpoint(path, token) {
+  if (!firebaseConfig?.databaseURL) throw new Error("Firebase Realtime Database URL is missing from the app configuration.");
+  const segments = String(path || "").split("/").filter(Boolean);
+  if (segments.some((segment) => /[.#$\[\]]/.test(segment))) {
+    throw new Error("Realtime Database path contains an invalid key.");
+  }
+  const baseUrl = firebaseConfig.databaseURL.replace(/\/+$/, "");
+  const encodedPath = segments.map((segment) => encodeURIComponent(segment)).join("/");
+  const url = new URL(`${baseUrl}/${encodedPath}.json`);
+  url.searchParams.set("auth", token);
+  return url;
+}
+
+export async function databaseRequest(path, { method = "GET", body, query = {}, ifMatch } = {}) {
+  const token = await getIdToken();
+  const url = databaseEndpoint(path, token);
+  Object.entries(query).forEach(([key, value]) => url.searchParams.set(key, String(value)));
+  const headers = {};
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+  if (ifMatch) headers["If-Match"] = ifMatch;
+  const response = await fetch(url, {
+    method,
+    headers,
+    body: body === undefined ? undefined : JSON.stringify(body)
+  });
+  let result = null;
+  if (response.status !== 204) {
+    try {
+      result = await response.json();
+    } catch (error) {
+      throw new Error(`Firebase Realtime Database returned invalid JSON: ${error.message}`);
+    }
+  }
+  if (!response.ok) {
+    const detail = result && typeof result.error === "string" ? result.error : `HTTP ${response.status}`;
+    throw new Error(`Realtime Database request failed: ${detail}`);
+  }
+  return result;
+}
+
+export function listenDatabase(path, onValue, onError = console.error, query = {}) {
+  const controller = new AbortController();
+  let stopped = false;
+  const connect = async () => {
+    let retryDelay = 1000;
+    while (!stopped) {
+      try {
+        const token = await getIdToken();
+        const url = databaseEndpoint(path, token);
+        Object.entries(query).forEach(([key, value]) => url.searchParams.set(key, String(value)));
+        const response = await fetch(url, {
+          headers: { Accept: "text/event-stream" },
+          signal: controller.signal
+        });
+        if (!response.ok || !response.body) throw new Error(`Realtime Database listener failed (HTTP ${response.status}).`);
+        retryDelay = 1000;
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = "";
+        while (!stopped) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          let boundary;
+          while ((boundary = buffer.indexOf("\n\n")) >= 0) {
+            const block = buffer.slice(0, boundary);
+            buffer = buffer.slice(boundary + 2);
+            const eventName = block.match(/^event:\s*(.+)$/m)?.[1];
+            if (!["put", "patch"].includes(eventName)) continue;
+            const dataLine = block.match(/^data:\s*(.+)$/m)?.[1];
+            if (!dataLine) continue;
+            let event;
+            try {
+              event = JSON.parse(dataLine);
+            } catch (error) {
+              onError(new Error(`Realtime Database sent malformed listener data: ${error.message}`));
+              continue;
+            }
+            const snapshot = await databaseRequest(path, { query });
+            Promise.resolve(onValue(snapshot, event)).catch(onError);
+          }
+        }
+      } catch (error) {
+        if (stopped || error.name === "AbortError") return;
+        onError(error);
+      }
+      if (!stopped) {
+        await new Promise((resolve) => setTimeout(resolve, retryDelay));
+        retryDelay = Math.min(retryDelay * 2, 30_000);
+      }
+    }
+  };
+  void connect();
+  return () => {
+    stopped = true;
+    controller.abort();
+  };
 }
 
 function nativeUser(result) {
@@ -193,6 +313,16 @@ export async function changePassword(currentPassword, password) {
 export async function logout() {
   if (isNative()) return FirebaseAuthentication.signOut();
   if (auth) return signOut(auth);
+}
+
+export async function addBackButtonListener(callback) {
+  if (!isNative()) return null;
+  return App.addListener("backButton", callback);
+}
+
+export async function exitApp() {
+  if (!isNative()) return;
+  return App.exitApp();
 }
 
 export async function biometricStatus(accountId = "") {

@@ -662,16 +662,20 @@ class MediaUploadApiTests(unittest.TestCase):
         self.assertIn('<link rel="manifest" href="/manifest.json">', page)
         self.assertIn('navigator.serviceWorker.register("/sw.js")', page)
         self.assertIn('src="/firebase-auth.bundle.js"', page)
-        if (agent.ROOT / "static" / "firebase-auth.bundle.js").is_file():
-            with urllib.request.urlopen(f"{self.base_url}/firebase-auth.bundle.js", timeout=10) as response:
-                self.assertEqual(response.status, 200)
-                self.assertTrue(response.headers["Content-Type"].startswith("application/javascript"))
+        self.assertIn('src="/firebase-realtime.bundle.js"', page)
+        for bundle in ("firebase-auth.bundle.js", "firebase-realtime.bundle.js"):
+            if (agent.ROOT / "static" / bundle).is_file():
+                with urllib.request.urlopen(f"{self.base_url}/{bundle}", timeout=10) as response:
+                    self.assertEqual(response.status, 200)
+                    self.assertTrue(response.headers["Content-Type"].startswith("application/javascript"))
 
-    def test_login_dialog_is_optional_at_app_launch(self):
+    def test_firebase_login_gate_is_required_at_app_launch(self):
         with urllib.request.urlopen(f"{self.base_url}/", timeout=10) as response:
             page = response.read().decode("utf-8")
-        self.assertIn('id="auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-heading" hidden', page)
-        self.assertNotIn("auth-launch-screen", page)
+        self.assertIn('<body class="auth-locked">', page)
+        self.assertIn('<div class="app">', page)
+        self.assertIn('id="auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-heading">', page)
+        self.assertIn('class="auth-brand-mark" aria-hidden="true"><svg viewBox="0 0 48 48">', page)
 
     def test_vortex_navigation_and_device_profile_sharing_controls(self):
         with urllib.request.urlopen(f"{self.base_url}/", timeout=10) as response:

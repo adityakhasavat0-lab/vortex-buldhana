@@ -1,7 +1,9 @@
 # Vortex
 
 Vortex is a Flutter social-video prototype with a vertically paged V-Movie feed
-and a lightweight local messaging experience.
+and a lightweight local messaging experience. The V-Movie feed can load uploaded
+V-Movies from the Aadi private-LAN server; without a configured API URL it uses
+the local demo repository.
 
 ## Features
 
@@ -9,6 +11,8 @@ and a lightweight local messaging experience.
 - Video playback pauses when the app leaves the foreground and when another
   reel becomes active.
 - Movie and messaging repositories isolate local demo data from their UI.
+- `HttpMovieRepository` loads the server's shared V-Movies and resolves
+  server-relative uploaded video URLs against the configured API origin.
 - JSON-capable movie, conversation, and chat message models are ready to map to
   backend responses.
 
@@ -21,16 +25,21 @@ flutter pub get
 flutter run
 ```
 
-The demo reels use `assets/video.mp4`. Replace `DemoMovieRepository` and
-`DemoMessageRepository` with backend-backed implementations when API endpoints
-are available. Movie responses currently map to `id`, `title`, `videoUrl`,
-`thumbnailUrl`, `creatorId`, `creatorName`, `creatorHandle`, `caption`,
-`likeCount`, and `commentCount`. Conversation and message fields are defined in
-`lib/features/messaging/domain/message_entity.dart`.
+To load V-Movies shared by the Aadi server, pass its origin:
 
-Followed creators are saved in this browser/device using local preferences and
-restored when the app is reopened. Likes are held in feed state only. Message
-sending is persisted only for the lifetime of the local demo repository.
-Authentication, server-side follows, server pagination, durable like state,
-comment threads, delivery/read receipts, and real-time message updates remain
-backend integration work.
+```sh
+flutter run --dart-define=VORTEX_API_BASE_URL=http://YOUR_LAPTOP_LAN_IP:8000
+```
+
+The server must be running with private-LAN uploads enabled (`scripts/start-lan.ps1`)
+and the phone/emulator must be able to reach it. Android debug builds allow
+cleartext HTTP for a trusted local network. Android release builds reject
+cleartext HTTP; configure HTTPS for release use. The backend response maps
+`id`, `title`, `src`, `uploader`, `likes`, and `comments` into the feed model.
+The demo reels still use `assets/video.mp4` when the API URL is omitted.
+
+Followed creators are currently saved on-device, while feed likes and the
+messaging repository remain demo-only. User profiles are still local demo data.
+Server-side follow state, paginated movie feeds, durable likes/comments,
+authentication, message persistence, delivery/read receipts, and real-time
+message updates remain future backend integration work.

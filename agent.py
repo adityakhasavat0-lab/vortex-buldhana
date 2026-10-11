@@ -57,6 +57,7 @@ PWA_ASSETS = {
     "/manifest.json": ("manifest.json", "application/manifest+json; charset=utf-8", "no-cache"),
     "/sw.js": ("sw.js", "application/javascript; charset=utf-8", "no-cache"),
     "/firebase-auth.bundle.js": ("firebase-auth.bundle.js", "application/javascript; charset=utf-8", "no-cache"),
+    "/firebase-realtime.bundle.js": ("firebase-realtime.bundle.js", "application/javascript; charset=utf-8", "no-cache"),
     "/icon-192.svg": ("icon-192.svg", "image/svg+xml", "public, max-age=31536000, immutable"),
     "/icon-512.svg": ("icon-512.svg", "image/svg+xml", "public, max-age=31536000, immutable"),
 }

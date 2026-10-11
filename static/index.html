@@ -186,6 +186,38 @@
       .auth-modal { position: fixed; z-index: 90; inset: 0; display: grid; place-items: center; padding: 16px; background: #000c; }
       .auth-card { position: relative; width: min(100%, 430px); max-height: min(92dvh, 760px); overflow-y: auto; padding: 22px; border: 1px solid #343434; border-radius: 18px; background: #151515; box-shadow: 0 22px 90px #000c; }
       .auth-brand-mark { display: grid; width: 48px; height: 48px; margin-bottom: 18px; place-items: center; border: 1px solid #b879ff88; border-radius: 16px; background: #a542ff20; color: #d6aaff; font-size: 22px; box-shadow: 0 0 25px #a542ff30; }
+      .auth-brand-mark svg { width: 34px; height: 34px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8; filter: drop-shadow(0 0 7px #bd72ff); }
+      .auth-brand-label { display: block; margin: -8px 0 14px; color: #bca4d7; font-size: 9px; font-weight: 800; letter-spacing: .2em; }
+      body.auth-locked { min-height: 100dvh; overflow: hidden; background: #08070d; }
+      body.auth-locked > .app > :not(#auth-modal) { visibility: hidden; pointer-events: none; }
+      body.auth-locked #auth-modal { z-index: 10000; overflow-y: auto; align-items: center; padding: max(18px, env(safe-area-inset-top)) 16px max(18px, env(safe-area-inset-bottom)); background: radial-gradient(ellipse at 50% 28%, #52217c55, transparent 46%), radial-gradient(ellipse at 85% 88%, #123a6650, transparent 38%), #08070df5; }
+      body.auth-locked .auth-card { width: min(100%, 460px); max-height: none; padding: clamp(22px, 5vw, 34px); border-color: #a970e755; border-radius: 24px; background: linear-gradient(155deg, #181522f5, #0d0e16f5 70%); box-shadow: 0 28px 100px #000d, 0 0 44px #9d54ff1a; }
+      body.auth-locked .auth-brand-mark { width: 62px; height: 62px; border-radius: 20px; }
+      body.auth-locked .auth-brand-mark { margin: 4px auto 16px; }
+      body.auth-locked .auth-brand-mark svg { width: 44px; height: 44px; }
+      body.auth-locked .auth-brand-label { margin: 0 0 9px; text-align: center; }
+      body.auth-locked .auth-card h2 { margin: 0 0 7px; font-size: clamp(24px, 6vw, 31px); letter-spacing: -.035em; text-align: center; }
+      body.auth-locked .auth-intro { margin-bottom: 22px; font-size: 13px; text-align: center; }
+      body.auth-locked #auth-close { display: none; }
+      body.auth-locked .auth-tabs, body.auth-locked .auth-method-tabs { display: none; }
+      body.auth-locked .auth-fields { gap: 13px; margin: 0; }
+      body.auth-locked .auth-fields label { gap: 7px; color: #d9d3e6; font-size: 11px; font-weight: 650; }
+      body.auth-locked .auth-fields input { min-height: 52px; padding: 13px 15px; border-color: #443b58; border-radius: 13px; background: #0d0d16; font-size: 14px; }
+      body.auth-locked .auth-fields input:focus { border-color: #b86bff; box-shadow: 0 0 0 3px #a14cff20; }
+      body.auth-locked .auth-primary, body.auth-locked .auth-google { min-height: 50px; border-radius: 13px; }
+      body.auth-locked .auth-primary { background: linear-gradient(105deg, #853dff, #c341ef 55%, #ff587c); box-shadow: 0 9px 25px #a342ff35; }
+      body.auth-locked #auth-reset-password { min-height: 34px; margin: 0; border: 0; background: transparent; color: #d0b4ff; font-size: 12px; font-weight: 600; }
+      body.auth-locked .auth-divider { margin-top: 19px; }
+      body.auth-locked .auth-google { margin-top: 10px; border-color: #524565; background: #171320; }
+      .auth-footer { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 22px; color: var(--muted); font-size: 12px; }
+      .auth-footer button { min-height: 36px; padding: 5px 8px; border: 1px solid #a970e766; border-radius: 10px; background: #a542ff12; color: #e1c4ff; cursor: pointer; font: inherit; font-weight: 750; }
+      .auth-footer button[hidden] { display: none; }
+      .auth-phone-back { min-height: 34px; border: 0; background: transparent; color: #d0b4ff; cursor: pointer; font: inherit; font-size: 12px; }
+      .auth-phone-back[hidden] { display: none; }
+      @media (prefers-reduced-motion: no-preference) {
+        body.auth-locked .auth-brand-mark svg { animation: vortex-swirl 12s linear infinite; }
+      }
+      @keyframes vortex-swirl { to { transform: rotate(360deg); } }
       .auth-method-tabs { margin-bottom: 14px; }
       .auth-status { min-height: 18px; margin: 9px 0 0; color: #ffc0cc; font-size: 11px; line-height: 1.45; }
       .auth-status[data-kind="info"] { color: #bd9cff; }
@@ -201,6 +233,7 @@
       .activation-disclosure { margin-bottom: 0; font-size: 10px !important; }
       .profile-id-status { display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px; border: 1px solid #ffbf5b66; border-radius: 99px; background: #ffbf5b12; color: #ffd796; font-size: 9px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
       .profile-id-status[data-activated="true"] { border-color: #57d9a466; background: #57d9a412; color: #8ef0c5; }
+      .profile-user-id-count { margin: 6px 14px 0; color: var(--muted); font-size: 11px; }
       .profile-header-shortcuts { display: flex; align-items: center; gap: 7px; }
       .profile-header-shortcuts button { min-height: 34px; padding: 6px 9px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface-raised); color: var(--text); cursor: pointer; font: inherit; font-size: 10px; font-weight: 700; }
       .profile-header-shortcuts .header-wallet-badge { border-color: #f1be8466; background: #f1be8414; color: #ffd48c; }
@@ -220,6 +253,7 @@
       #auth-modal[data-biometric-lock="true"] #phone-recaptcha,
       #auth-modal[data-biometric-lock="true"] .auth-divider,
       #auth-modal[data-biometric-lock="true"] #auth-google,
+      #auth-modal[data-biometric-lock="true"] .auth-footer,
       #auth-modal[data-biometric-lock="true"] #auth-setup-note { display: none; }
       .profile-security { display: grid; gap: 9px; margin-top: 14px; padding-top: 13px; border-top: 1px solid var(--border); }
       .profile-security h4 { margin: 0; font-size: 12px; }
@@ -239,6 +273,10 @@
       .auth-fields label { display: grid; gap: 6px; color: #ddd; font-size: 12px; }
       .auth-fields input { width: 100%; min-height: 42px; padding: 10px 12px; border: 1px solid #3a3a3a; border-radius: 9px; outline: 0; background: #202020; color: white; font: inherit; font-size: 13px; }
       .auth-fields input:focus { border-color: #a85cff; }
+      .auth-password-control { position: relative; display: flex; }
+      .auth-password-control input { flex: 1; min-width: 0; padding-right: 56px; }
+      .auth-password-toggle { position: absolute; top: 50%; right: 12px; padding: 4px 0; transform: translateY(-50%); border: 0; background: transparent; color: #d0b4ff; cursor: pointer; font: inherit; font-size: 12px; font-weight: 700; }
+      body.auth-locked .auth-password-toggle { color: #d0b4ff; }
       .auth-primary, .auth-google { width: 100%; min-height: 42px; border: 0; border-radius: 9px; cursor: pointer; font-size: 13px; font-weight: 700; }
       .auth-primary { background: var(--accent); color: white; }
       .auth-google { margin-top: 12px; border: 1px solid #444; background: #222; color: white; }
@@ -1979,7 +2017,7 @@
       .upload-movie-fields input, .upload-movie-fields select { min-height: 38px; padding: 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; }
     </style>
   </head>
-  <body>
+  <body class="auth-locked">
     <div class="app">
       <aside class="install-banner" id="install-banner" aria-label="Install Vortex" hidden>
         <p>Install Vortex App on your phone for a full-screen experience</p>
@@ -2089,10 +2127,6 @@
         <section class="view is-active" id="view-home" data-view="home" aria-label="Home feed">
           <div class="stories" id="stories-list" aria-label="V-Moments"></div>
           <input type="file" id="story-gallery-input" accept="image/*,video/*" style="display:none">
-          <section class="challenge-widget" id="home-challenge-widget" aria-labelledby="home-challenge-heading">
-            <div class="challenge-widget-head"><h2 id="home-challenge-heading">🔥 Viral Challenges</h2><button type="button" data-open-leaderboard>🏆 Leaderboard</button></div>
-            <div class="challenge-list" data-challenge-list></div>
-          </section>
           <div class="feed-list" id="feed-list" aria-label="Posts"></div>
         </section>
 
@@ -2528,6 +2562,7 @@
 
         <section class="view" id="view-profile" data-view="profile" aria-label="V-User">
           <div class="view-header"><div><h2 class="view-heading" id="profile-display-name">Vortex Creator</h2><div class="profile-handle" id="profile-username">@vinsta_creator</div><div class="profile-badges-row" aria-label="Creator status"><span class="profile-id-status" id="profile-id-status">Deactivated demo ID</span><span class="rank-badge" id="profile-rank" hidden></span><span class="wallet-balance" id="wallet-balance" aria-live="polite">🪙 500 V-Coins</span><span class="daily-streak-badge" id="daily-streak-badge" aria-live="polite">🔥 1 Day Streak</span></div></div><div class="profile-header-actions"><div class="auth-user-actions" id="auth-user-actions" hidden><button class="auth-user-chip" id="auth-user-chip" type="button" aria-label="Show signed-in account details" aria-haspopup="true" aria-expanded="false" aria-controls="account-popover"><span class="auth-user-initial" id="auth-user-initial">V</span><span class="auth-user-name" id="auth-user-name"></span></button><div class="account-popover" id="account-popover" role="status" aria-label="Signed-in account details" hidden><span class="account-popover-label">Signed in as</span><strong id="account-popover-name"></strong><span id="account-popover-email"></span><span id="account-popover-phone"></span></div></div><div class="profile-header-shortcuts"><button type="button" data-destination="earning-store" aria-label="Open Earning and Store">Earning / Store</button><button class="header-wallet-badge" id="header-wallet-badge" type="button" aria-label="Open V-Coins wallet" aria-haspopup="dialog" aria-controls="wallet-popup" aria-expanded="false">Wallet 👛</button><button class="icon-button" type="button" data-profile-action="settings" aria-label="Open settings dashboard" title="Settings">⚙</button></div></div></div>
+          <p class="profile-user-id-count" id="profile-user-id-count" aria-live="polite">V-User IDs saved on this device: 0</p>
           <div class="profile-summary"><button class="profile-photo" type="button" id="profile-avatar" data-profile-action="avatar" aria-label="Change profile photo"><span id="profile-avatar-initial" aria-hidden="true">V</span><img id="profile-avatar-image" src="/media/user/1782994890985.jpg" alt="" loading="lazy"></button><input class="profile-avatar-input" id="profile-avatar-input" type="file" accept="image/jpeg,image/png,image/webp"><div class="profile-counts"><div><strong id="profile-post-count">0</strong><span>posts</span></div><div><button class="profile-count-trigger" type="button" id="profile-follower-count" aria-haspopup="dialog" aria-controls="followers-following-modal"><strong>248</strong><span>followers</span></button></div><div><button class="profile-count-trigger" type="button" id="profile-following-count" aria-haspopup="dialog" aria-controls="followers-following-modal"><strong>180</strong><span>following</span></button></div></div></div>
           <div class="profile-bio"><span id="profile-bio-text">Making moments feel a little more vivid. ✨</span><a id="profile-external-link" href="" target="_blank" rel="noopener noreferrer" hidden></a></div>
           <p class="simulated-stats-note" id="simulated-stats-note">2.7k followers / 200 following are simulated demo counts, not real users or engagement.</p>
@@ -2922,24 +2957,17 @@
           <button class="movie-paywall-close" id="activation-cancel" type="button">Continue as guest</button>
         </div>
       </section>
-      <section class="auth-modal" id="auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-heading" hidden>
+      <section class="auth-modal" id="auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-heading">
         <div class="auth-card">
           <button class="auth-close" id="auth-close" type="button" aria-label="Close authentication dialog">×</button>
-          <div class="auth-brand-mark" aria-hidden="true">V</div>
-          <h2 id="auth-heading">Welcome to Vortex</h2>
-          <p class="auth-intro" id="auth-reason">Sign in to access account-only features.</p>
-          <div class="auth-tabs" role="tablist" aria-label="Authentication">
-            <button type="button" id="auth-tab-login" role="tab" aria-selected="true" data-auth-tab="login">Log In</button>
-            <button type="button" id="auth-tab-signup" role="tab" aria-selected="false" data-auth-tab="signup">Sign Up</button>
-          </div>
-          <div class="auth-method-tabs" aria-label="Sign-in method">
-            <button type="button" data-auth-method="email" aria-pressed="true">Email &amp; password</button>
-            <button type="button" data-auth-method="phone" aria-pressed="false">Phone OTP</button>
-          </div>
+          <div class="auth-brand-mark" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M8 27c0-10 8-18 18-18 7 0 13 4 16 10"/><path d="M40 21c0 10-8 18-18 18-7 0-13-4-16-10"/><path d="M14 27c0-6 5-11 11-11 4 0 7 2 9 5"/><path d="M34 21c0 6-5 11-11 11-4 0-7-2-9-5"/><path d="m29 16 5 5 6-1"/><path d="m19 32-5-5-6 1"/></svg></div>
+          <span class="auth-brand-label">VORTEX · SECURE ACCESS</span>
+          <h2 id="auth-heading">Sign in to Vortex</h2>
+          <p class="auth-intro" id="auth-reason">Sign in or create an account to unlock your Vortex profile, feed, and creator tools.</p>
           <form id="auth-email-form" class="auth-fields">
             <label id="auth-name-field" hidden>Name<input name="name" maxlength="60" autocomplete="name"></label>
-            <label>Email address<input name="email" type="email" autocomplete="email" required></label>
-            <label>Password<input name="password" type="password" minlength="6" autocomplete="current-password" required></label>
+            <label>Username, email or mobile number<input name="identifier" type="text" autocomplete="username" placeholder="Your Vortex login" required></label>
+            <label>Password<span class="auth-password-control"><input id="auth-password" name="password" type="password" minlength="6" autocomplete="current-password" required><button class="auth-password-toggle" type="button" id="auth-password-toggle" aria-controls="auth-password" aria-pressed="false">Show</button></span></label>
             <button class="auth-primary" type="submit" id="auth-email-submit">Log In</button>
             <button type="button" id="auth-reset-password" class="auth-google">Forgot password?</button>
           </form>
@@ -2949,6 +2977,7 @@
             <p class="auth-otp-hint" id="auth-otp-hint" hidden></p>
             <label id="auth-otp-field" hidden>One-time code<input name="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label>
             <button class="auth-primary" type="submit" id="auth-phone-submit" hidden>Verify &amp; Continue</button>
+            <button class="auth-phone-back" type="button" id="auth-phone-back">Use a different sign-in</button>
           </form>
           <div id="phone-recaptcha"></div>
           <div class="auth-divider">or continue with</div>
@@ -2959,6 +2988,11 @@
           </button>
           <p class="auth-status" id="auth-status" role="status" aria-live="polite"></p>
           <p class="auth-setup-note" id="auth-setup-note" hidden>Firebase is not configured yet. Set up a Firebase project, enable Email/Password, Phone and Google sign-in providers, then add the web config and Android google-services.json. Sign-in stays disabled until this is done.</p>
+          <div class="auth-footer">
+            <span id="auth-footer-copy">New to Vortex?</span>
+            <button type="button" id="auth-tab-signup" data-auth-tab="signup">Create account</button>
+            <button type="button" id="auth-tab-login" data-auth-tab="login" hidden>Back to sign in</button>
+          </div>
         </div>
       </section>
       <section class="vault-lock-modal" id="vault-lock-modal" role="dialog" aria-modal="true" aria-labelledby="vault-lock-heading" hidden>
@@ -3176,8 +3210,20 @@
     </div>
 
     <script src="/firebase-auth.bundle.js"></script>
+    <script src="/firebase-realtime.bundle.js"></script>
     <script>
       (async () => {
+        const applicationShell = document.querySelector(".app");
+        const authenticationModal = document.querySelector("#auth-modal");
+        function setAuthenticationGate(locked) {
+          document.body.classList.toggle("auth-locked", locked);
+          [...applicationShell.children].forEach((child) => {
+            if (child !== authenticationModal) child.inert = locked;
+          });
+          authenticationModal.hidden = !locked;
+        }
+        setAuthenticationGate(true);
+
         function formatCount(value) {
           const count = Number(value);
           if (!Number.isFinite(count)) return "0";
@@ -4484,12 +4530,11 @@
         function switchToAccount(accountId) {
           const account = accountRegistry.accounts.find((item) => item.id === accountId);
           if (!account || account.id === activeAccountId) return;
-          authMethod = account.user.phone ? "phone" : "email";
+          authMethod = "email";
           authTab = "login";
           openAuthModal("Verify this Firebase account to switch profiles.", "login");
           setAuthFormState();
-          if (account.user.email) document.querySelector("#auth-email-form").elements.email.value = account.user.email;
-          if (account.user.phone) document.querySelector("#auth-phone-form").elements.phone.value = account.user.phone;
+          document.querySelector("#auth-email-form").elements.identifier.value = account.user.email || account.user.phone || "";
         }
 
         function normalizeProfile(value) {
@@ -4520,9 +4565,18 @@
         }
         const demoInstallKeyStorageKey = "vortex.demo-install-key.v1";
         const demoAllocationStorageKey = "vortex.demo-id-allocation.v1";
-        let allocatedDemoId = localStorage.getItem(demoAllocationStorageKey);
+        let allocatedDemoId = isLoggedIn && currentUser?.id
+          ? localStorage.getItem(`${demoAllocationStorageKey}:${currentUser.id}`)
+          : "";
         if (typeof allocatedDemoId !== "string" || !/^VU-[0-9]{6,7}$/.test(allocatedDemoId)) {
           allocatedDemoId = "";
+        }
+        function countSavedVortexUserIds() {
+          const users = accountRegistry.accounts.map((account) => account.user);
+          if (isLoggedIn && currentUser) users.push(currentUser);
+          return new Set(users
+            .map((user) => user.id ? localStorage.getItem(`${demoAllocationStorageKey}:${user.id}`) : "")
+            .filter((id) => typeof id === "string" && /^VU-[0-9]{6,7}$/.test(id))).size;
         }
         if (sharedProfileAvatar) profile.avatar = sharedProfileAvatar;
         const fallbackConnectionUsers = [
@@ -5086,7 +5140,8 @@
         }
         function isOutgoingDmMessage(message) {
           return Boolean(message && typeof message === "object"
-            && message.senderUsername === profile.username
+            && ((message.senderId && message.senderId === firebaseUserId)
+              || message.senderUsername === profile.username)
             && ["text", "movie-share", "reel-share"].includes(message.type));
         }
         function persistDmThreadMessages() {
@@ -6865,6 +6920,15 @@
         let activationNoticeTimer = 0;
         let phoneVerificationId = "";
         let firebaseUserId = "";
+        let firebaseDirectoryUsers = new Map();
+        let firebaseDmThreadsLoading = false;
+        let firebaseDmThreadsLoadedFor = "";
+        let firebaseProfileReady = false;
+        let firebaseChatUsername = "";
+        let firebaseDmUnsubscribe = null;
+        let firebaseCallUnsubscribe = null;
+        let handledIncomingCallIds = new Set();
+        let activeRealtimeCall = null;
         let firebaseAuthReady = false;
         let firebaseConfigured = false;
         let firebaseAuthUnsubscribe = null;
@@ -6872,6 +6936,238 @@
         let pendingFirebaseUser = null;
         let authLockActive = false;
         let manualAuthInProgress = false;
+
+        function stopRealtimeCall() {
+          const call = activeRealtimeCall;
+          if (!call) return;
+          activeRealtimeCall = null;
+          call.unsubscribers.forEach((unsubscribe) => unsubscribe());
+          call.peerConnection?.close();
+          call.localStream?.getTracks().forEach((track) => track.stop());
+          call.overlay?.remove();
+        }
+
+        async function removeRealtimeCallReferences(callId, otherUid) {
+          const results = await Promise.allSettled([
+            window.VortexFirebaseRealtime.removeCallReferences(firebaseUserId, callId),
+            window.VortexFirebaseRealtime.removeCallReferences(otherUid, callId)
+          ]);
+          results.filter((result) => result.status === "rejected").forEach((result) => {
+            console.error(`Could not clean up call ${callId} from the inbox.`, result.reason);
+          });
+        }
+
+        async function endRealtimeCall() {
+          const call = activeRealtimeCall;
+          if (!call) return;
+          try {
+            await window.VortexFirebaseRealtime.setCallStatus(call.id, "ended");
+            await removeRealtimeCallReferences(call.id, call.remoteUid);
+          } catch (error) {
+            console.error("Could not end the Firebase call cleanly.", error);
+            showReelFeedback(`Call ended locally; signaling cleanup failed: ${error.message}`);
+          } finally {
+            stopRealtimeCall();
+          }
+        }
+
+        function buildCallOverlay(type) {
+          const overlay = document.createElement("section");
+          overlay.setAttribute("role", "dialog");
+          overlay.setAttribute("aria-modal", "true");
+          overlay.setAttribute("aria-label", `${type === "video" ? "Video" : "Voice"} call`);
+          Object.assign(overlay.style, {
+            position: "fixed", inset: "0", zIndex: "1000", display: "grid",
+            placeContent: "center", gap: "14px", padding: "24px",
+            background: "rgba(4, 7, 15, .96)", color: "#fff"
+          });
+          const status = document.createElement("p");
+          status.textContent = "Connecting securely…";
+          const remote = document.createElement(type === "video" ? "video" : "audio");
+          remote.autoplay = true;
+          remote.playsInline = true;
+          if (type === "video") Object.assign(remote.style, { width: "min(88vw, 720px)", maxHeight: "65vh", background: "#111", borderRadius: "16px" });
+          const local = document.createElement("video");
+          local.autoplay = true;
+          local.muted = true;
+          local.playsInline = true;
+          if (type !== "video") local.hidden = true;
+          else Object.assign(local.style, { width: "min(28vw, 180px)", maxHeight: "22vh", position: "fixed", right: "20px", top: "20px", borderRadius: "12px" });
+          const hangup = document.createElement("button");
+          hangup.type = "button";
+          hangup.textContent = "End call";
+          Object.assign(hangup.style, { padding: "12px 22px", border: "0", borderRadius: "24px", background: "#e54357", color: "#fff", fontWeight: "700" });
+          hangup.addEventListener("click", () => void endRealtimeCall());
+          overlay.append(status, remote, local, hangup);
+          document.body.append(overlay);
+          return { overlay, status, remote, local };
+        }
+
+        async function createCallConnection(type, remoteUid, callId, role, offer = null) {
+          const localStream = await navigator.mediaDevices.getUserMedia({
+            audio: true,
+            video: type === "video"
+          });
+          const ui = buildCallOverlay(type);
+          const peerConnection = new RTCPeerConnection({
+            iceServers: await window.VortexFirebaseAuth.getIceServers()
+          });
+          const call = {
+            id: callId,
+            role,
+            remoteUid,
+            type,
+            localStream,
+            peerConnection,
+            overlay: ui.overlay,
+            unsubscribers: [],
+            appliedCandidateIds: new Set(),
+            pendingCandidates: []
+          };
+          const listenForRemoteCandidates = () => {
+            if (!call.id || call.candidateListenerStarted) return;
+            call.candidateListenerStarted = true;
+            const remoteCandidateSide = role === "caller" ? "callee" : "caller";
+            call.unsubscribers.push(window.VortexFirebaseRealtime.listenCallCandidates(call.id, remoteCandidateSide, (candidates) => {
+              candidates.forEach((candidate) => {
+                if (call.appliedCandidateIds.has(candidate.id)) return;
+                call.appliedCandidateIds.add(candidate.id);
+                void peerConnection.addIceCandidate(new RTCIceCandidate(candidate)).catch((error) => {
+                  console.error("Could not apply a remote WebRTC candidate.", error);
+                });
+              });
+            }, (error) => console.error("WebRTC candidate listener failed.", error)));
+          };
+          call.startCandidateListener = listenForRemoteCandidates;
+          activeRealtimeCall = call;
+          ui.local.srcObject = localStream;
+          localStream.getTracks().forEach((track) => peerConnection.addTrack(track, localStream));
+          peerConnection.ontrack = (event) => {
+            ui.remote.srcObject = event.streams[0];
+            ui.status.textContent = `Connected to ${remoteUid}`;
+          };
+          peerConnection.onconnectionstatechange = () => {
+            if (activeRealtimeCall !== call) return;
+            if (["failed", "disconnected"].includes(peerConnection.connectionState)) {
+              ui.status.textContent = "Connection interrupted. Check network or TURN settings.";
+            }
+            if (peerConnection.connectionState === "closed") stopRealtimeCall();
+          };
+          peerConnection.onicecandidate = (event) => {
+            if (!event.candidate) return;
+            const side = role === "caller" ? "caller" : "callee";
+            const candidate = event.candidate.toJSON();
+            if (!call.id) {
+              call.pendingCandidates.push(candidate);
+              return;
+            }
+            void window.VortexFirebaseRealtime.addIceCandidate(call.id, side, candidate)
+              .catch((error) => {
+                console.error("Could not send a WebRTC network candidate.", error);
+                ui.status.textContent = `Call setup failed: ${error.message}`;
+              });
+          };
+          if (offer) await peerConnection.setRemoteDescription(new RTCSessionDescription(offer));
+          listenForRemoteCandidates();
+          return { call, peerConnection };
+        }
+
+        async function startRealtimeCall(remoteUid, type) {
+          if (!firebaseUserId || activeRealtimeCall) {
+            showReelFeedback(activeRealtimeCall ? "Finish the active call before starting another." : "Sign in to place a call.");
+            return;
+          }
+          if (!navigator.mediaDevices?.getUserMedia || typeof RTCPeerConnection === "undefined") {
+            showReelFeedback("This browser does not support WebRTC calls.");
+            return;
+          }
+          let realtimeCallId = "";
+          try {
+            const connection = await createCallConnection(type, remoteUid, "", "caller");
+            const offer = await connection.peerConnection.createOffer();
+            await connection.peerConnection.setLocalDescription(offer);
+            const callId = await window.VortexFirebaseRealtime.createCall(firebaseUserId, remoteUid, type, offer);
+            realtimeCallId = callId;
+            connection.call.id = callId;
+            connection.call.startCandidateListener();
+            await Promise.all(connection.call.pendingCandidates.splice(0)
+              .map((candidate) => window.VortexFirebaseRealtime.addIceCandidate(callId, "caller", candidate)));
+            connection.call.unsubscribers.push(window.VortexFirebaseRealtime.listenCall(callId, async (data) => {
+              if (activeRealtimeCall !== connection.call || !data) return;
+              if (data.answer && !connection.peerConnection.currentRemoteDescription) {
+                await connection.peerConnection.setRemoteDescription(new RTCSessionDescription(data.answer));
+                connection.call.overlay.querySelector("p").textContent = `Calling ${remoteUid}…`;
+              }
+              if (["rejected", "ended"].includes(data.status)) {
+                await removeRealtimeCallReferences(callId, remoteUid);
+                stopRealtimeCall();
+              }
+            }, (error) => console.error("Call signaling listener failed.", error)));
+          } catch (error) {
+            if (realtimeCallId) {
+              try {
+                await window.VortexFirebaseRealtime.setCallStatus(realtimeCallId, "ended");
+                await removeRealtimeCallReferences(realtimeCallId, remoteUid);
+              } catch (cleanupError) {
+                console.error("Could not clean up an incomplete outgoing call.", cleanupError);
+              }
+            }
+            stopRealtimeCall();
+            showReelFeedback(`Could not start the call: ${error.message}`);
+          }
+        }
+
+        async function acceptRealtimeCall(callId, callData) {
+          if (activeRealtimeCall) return;
+          try {
+            const connection = await createCallConnection(callData.type, callData.callerId, callId, "callee", callData.offer);
+            const answer = await connection.peerConnection.createAnswer();
+            await connection.peerConnection.setLocalDescription(answer);
+            await Promise.all([
+              window.VortexFirebaseRealtime.addCallAnswer(callId, answer),
+              window.VortexFirebaseRealtime.setCallStatus(callId, "accepted")
+            ]);
+            connection.call.unsubscribers.push(window.VortexFirebaseRealtime.listenCall(callId, async (data) => {
+              if (activeRealtimeCall === connection.call && data && ["rejected", "ended"].includes(data.status)) {
+                await removeRealtimeCallReferences(callId, callData.callerId);
+                stopRealtimeCall();
+              }
+            }, (error) => console.error("Call signaling listener failed.", error)));
+          } catch (error) {
+            stopRealtimeCall();
+            try {
+              await window.VortexFirebaseRealtime.setCallStatus(callId, "rejected");
+              await removeRealtimeCallReferences(callId, callData.callerId);
+            } catch (statusError) {
+              console.error("Could not reject a call after local setup failed.", statusError);
+            }
+            showReelFeedback(`Could not accept the call: ${error.message}`);
+          }
+        }
+
+        function startFirebaseCallListener(uid) {
+          firebaseCallUnsubscribe?.();
+          firebaseCallUnsubscribe = window.VortexFirebaseRealtime.listenIncomingCalls(uid, async (calls) => {
+            for (const call of calls) {
+              if (handledIncomingCallIds.has(call.id)) continue;
+              handledIncomingCallIds.add(call.id);
+              const accept = window.confirm(`Incoming ${call.type} call from ${call.callerId}. Accept?`);
+              if (accept) await acceptRealtimeCall(call.id, call);
+              else {
+                try {
+                  await window.VortexFirebaseRealtime.setCallStatus(call.id, "rejected");
+                  await removeRealtimeCallReferences(call.id, call.callerId);
+                } catch (error) {
+                  console.error("Could not reject the incoming call.", error);
+                  showReelFeedback(`Could not reject the call: ${error.message}`);
+                }
+              }
+            }
+          }, (error) => {
+            console.error("Firebase incoming-call listener failed.", error);
+            showReelFeedback(`Incoming calls unavailable: ${error.message}`);
+          });
+        }
 
         function renderAccountPopover() {
           const popover = document.querySelector("#account-popover");
@@ -6967,10 +7263,20 @@
             : "Add / Switch Account";
         }
 
+        function setAuthPasswordVisibility(visible) {
+          const password = document.querySelector("#auth-password");
+          const toggle = document.querySelector("#auth-password-toggle");
+          password.type = visible ? "text" : "password";
+          toggle.textContent = visible ? "Hide" : "Show";
+          toggle.setAttribute("aria-pressed", String(visible));
+        }
+
         function setAuthFormState() {
           const modal = document.querySelector("#auth-modal");
+          setAuthPasswordVisibility(false);
           document.querySelectorAll("[data-auth-tab]").forEach((button) => {
             button.setAttribute("aria-selected", String(button.dataset.authTab === authTab));
+            button.hidden = button.dataset.authTab === authTab;
           });
           document.querySelectorAll("[data-auth-method]").forEach((button) => {
             button.setAttribute("aria-pressed", String(button.dataset.authMethod === authMethod));
@@ -6979,11 +7285,18 @@
           document.querySelector("#auth-name-field input").required = authTab === "signup" && authMethod === "email";
           document.querySelector("#auth-email-form").hidden = authMethod !== "email";
           document.querySelector("#auth-phone-form").hidden = authMethod !== "phone";
+          document.querySelector("#auth-footer-copy").textContent = authTab === "signup" ? "Already on Vortex?" : "New to Vortex?";
+          document.querySelector("#auth-heading").textContent = authTab === "signup" ? "Create your Vortex account" : "Sign in to Vortex";
+          document.querySelector("#auth-reason").textContent = authTab === "signup"
+            ? "One account opens your own corner of the Vortex universe."
+            : "Your people, your stories, your universe.";
+          document.querySelector("#auth-email-form").elements.password.autocomplete = authTab === "signup" ? "new-password" : "current-password";
           document.querySelector("#auth-email-submit").textContent = authTab === "signup" ? "Create Account" : "Log In";
           document.querySelector("#auth-phone-submit").textContent = authTab === "signup" ? "Verify & Create Account" : "Verify & Log In";
           document.querySelector("#auth-otp-hint").hidden = !phoneVerificationId;
           document.querySelector("#auth-otp-field").hidden = !phoneVerificationId;
           document.querySelector("#auth-phone-submit").hidden = !phoneVerificationId;
+          document.querySelector("#auth-phone-back").hidden = false;
           document.querySelector("#auth-fingerprint").hidden = !authLockActive;
           modal.dataset.biometricLock = String(authLockActive);
         }
@@ -6992,17 +7305,18 @@
           const modal = document.querySelector("#auth-modal");
           if (modal.hidden) authModalOpener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
           authTab = tab;
-          document.querySelector("#auth-reason").textContent = reason;
           setAuthFormState();
+          document.querySelector("#auth-reason").textContent = reason;
           modal.hidden = false;
           const focusTarget = authMethod === "email"
-            ? document.querySelector(`#auth-email-form input[name="${authTab === "signup" ? "name" : "email"}"]`)
+            ? document.querySelector(`#auth-email-form input[name="${authTab === "signup" ? "name" : "identifier"}"]`)
             : document.querySelector("#auth-phone-form input[name=phone]");
           focusTarget.focus();
         }
 
         function closeAuthModal(restoreFocus = true) {
           const modal = document.querySelector("#auth-modal");
+          if (document.body.classList.contains("auth-locked")) return;
           if (modal.hidden) return;
           modal.hidden = true;
           phoneVerificationId = "";
@@ -7088,11 +7402,14 @@
         function completeFirebaseAuthentication(user) {
           if (!firebaseAuthReady || !user?.uid) return false;
           if (firebaseUserId === user.uid && isLoggedIn && currentUser) {
-            document.querySelector("#auth-modal").hidden = true;
+            setAuthenticationGate(false);
             updateAuthUI();
+            startFirebaseCallListener(user.uid);
             return true;
           }
           firebaseUserId = user.uid;
+          allocatedDemoId = localStorage.getItem(`${demoAllocationStorageKey}:${user.uid}`) || "";
+          if (!/^VU-[0-9]{6,7}$/.test(allocatedDemoId)) allocatedDemoId = "";
           const normalizedUser = {
             id: user.uid,
             name: (user.displayName || user.name || user.email?.split("@")[0] || user.phoneNumber || "Vortex User").trim().slice(0, 60),
@@ -7114,9 +7431,15 @@
           }
           updateAuthUI();
           renderAccountSwitcher();
+          setAuthenticationGate(false);
+          firebaseDmThreadsLoadedFor = "";
+          firebaseProfileReady = false;
+          firebaseChatUsername = "";
+          startFirebaseCallListener(user.uid);
           const continuation = authContinuation;
           closeAuthModal(false);
           recordDailyStreakLogin();
+          void allocateAuthenticatedDemoId(normalizedUser);
           document.querySelector("#profile-id-status").textContent = "Active User ID";
           document.querySelector("#profile-id-status").dataset.activated = "true";
           document.querySelector("#active-user-id-button").textContent = "Active User ID · Connected";
@@ -7126,8 +7449,19 @@
         }
 
         function clearLocalAuthentication() {
+          firebaseCallUnsubscribe?.();
+          firebaseDmUnsubscribe?.();
+          firebaseCallUnsubscribe = null;
+          firebaseDmUnsubscribe = null;
+          stopRealtimeCall();
+          firebaseDirectoryUsers.clear();
+          firebaseDmThreadsLoadedFor = "";
+          firebaseProfileReady = false;
+          handledIncomingCallIds.clear();
+          setAuthenticationGate(true);
           if (activeAccountId !== "guest") saveActiveAccountData();
           firebaseUserId = "";
+          allocatedDemoId = "";
           isLoggedIn = false;
           currentUser = null;
           activeAccountId = "guest";
@@ -7198,6 +7532,14 @@
             saveActiveAccountData();
             await window.VortexFirebaseAuth.logout();
             clearLocalAuthentication();
+            authMethod = "email";
+            authTab = "login";
+            authLockActive = false;
+            phoneVerificationId = "";
+            document.querySelector("#auth-email-form").reset();
+            document.querySelector("#auth-phone-form").reset();
+            document.querySelector("#auth-status").textContent = "You have been logged out. Sign in to continue.";
+            openAuthModal("You have been logged out. Sign in to continue.", "login");
           } catch (error) {
             showReelFeedback(`Could not sign out of Firebase: ${error.message}`);
             return;
@@ -7913,6 +8255,32 @@
             }
           });
         }, { root: reelPlayer, threshold: [0, 0.65, 1] });
+        let reelScrollFrame = 0;
+        reelPlayer.addEventListener("scroll", () => {
+          if (reelScrollFrame) return;
+          reelScrollFrame = requestAnimationFrame(() => {
+            reelScrollFrame = 0;
+            const bounds = reelPlayer.getBoundingClientRect();
+            const viewportArea = Math.max(1, bounds.width * bounds.height);
+            let activeCard = null;
+            let activeRatio = 0;
+            reelCards.forEach((card) => {
+              if (card.hidden) return;
+              const rect = card.getBoundingClientRect();
+              const width = Math.max(0, Math.min(rect.right, bounds.right) - Math.max(rect.left, bounds.left));
+              const height = Math.max(0, Math.min(rect.bottom, bounds.bottom) - Math.max(rect.top, bounds.top));
+              const ratio = width * height / viewportArea;
+              if (ratio > activeRatio) {
+                activeRatio = ratio;
+                activeCard = card;
+              }
+            });
+            reelCards.forEach((card) => {
+              const video = card.querySelector("video.reel-media");
+              if (card !== activeCard && video && !video.paused) video.pause();
+            });
+          });
+        }, { passive: true });
         async function removeSharedReel(captureId) {
           try {
             const response = await fetch(`/api/shared-media?id=${encodeURIComponent(captureId)}`, { method: "DELETE" });
@@ -8994,6 +9362,7 @@
               video: Boolean(card.dataset.videoSrc),
               image: false,
               src: card.dataset.videoSrc || "",
+              reelId: card.dataset.reelId,
               scene: card.dataset.scene || "mountains",
               label: caption.slice(0, 80) || card.dataset.track || "V-Stream"
             };
@@ -9033,6 +9402,7 @@
             tile.dataset.exploreLabel = `${post.username} · ${slide.label}`;
             tile.dataset.exploreCaption = post.caption;
             tile.dataset.exploreUsername = post.username;
+            if (slide.reelId) tile.dataset.exploreReelId = slide.reelId;
             tile.setAttribute("aria-label", `Open ${post.username}'s ${slide.label}`);
             let media;
             if (slide.image) {
@@ -10950,7 +11320,7 @@
           publishType.dispatchEvent(new Event("change", { bubbles: true }));
           document.querySelector("#upload-movie-format").value = format;
           if (premium) document.querySelector("#upload-movie-monetization").value = "paid";
-          document.querySelector("[data-upload-back]").setAttribute("aria-label", "Back to media gallery");
+          document.querySelector("[data-upload-back]").setAttribute("aria-label", "Back to V-Movie");
           if (selectMedia) document.querySelector("#upload-file-input").click();
         }
 
@@ -13087,8 +13457,144 @@
           panelBody.append(hide);
         }
 
+        async function ensureFirebaseProfile() {
+          if (!firebaseUserId) throw new Error("Sign in to set up your chat profile.");
+          const existing = await window.VortexFirebaseRealtime.getPublicUser(firebaseUserId);
+          if (existing) {
+            firebaseProfileReady = true;
+            firebaseChatUsername = existing.username;
+            return existing;
+          }
+          const username = window.prompt("Choose a unique public username (3-30 letters, numbers, dots, or underscores):");
+          if (username === null) return null;
+          const chatProfile = await window.VortexFirebaseRealtime.claimUsername(firebaseUserId, {
+            username,
+            displayName: currentUser?.name || profile.username,
+            avatar: profile.avatar || currentUser?.avatar || ""
+          });
+          firebaseProfileReady = true;
+          firebaseChatUsername = chatProfile.username;
+          showReelFeedback(`Chat profile @${chatProfile.username} is ready.`);
+          renderDmPanel();
+          return { uid: firebaseUserId, ...chatProfile };
+        }
+
+        async function loadFirebaseDmThreads() {
+          if (!firebaseUserId || firebaseDmThreadsLoadedFor === firebaseUserId || firebaseDmThreadsLoading) return;
+          firebaseDmThreadsLoading = true;
+          const uid = firebaseUserId;
+          try {
+            const ownProfile = await window.VortexFirebaseRealtime.getPublicUser(uid);
+            if (ownProfile) {
+              firebaseProfileReady = true;
+              firebaseChatUsername = ownProfile.username;
+            }
+            const references = await window.VortexFirebaseRealtime.listUserChats(uid);
+            const entries = await Promise.all(Object.entries(references).slice(0, 50).map(async ([otherUid, conversationId]) => {
+              const user = await window.VortexFirebaseRealtime.getPublicUser(otherUid);
+              return user && typeof conversationId === "string" ? { user, conversationId } : null;
+            }));
+            entries.filter(Boolean).forEach(({ user, conversationId }) => {
+              firebaseDirectoryUsers.set(user.uid, user);
+              let thread = dmThreads.find((item) => item.userId === user.uid);
+              if (!thread) {
+                thread = { username: user.username, userId: user.uid, messages: [], preview: "Start a conversation" };
+                dmThreads.push(thread);
+              }
+              Object.assign(thread, {
+                username: user.username,
+                userId: user.uid,
+                recipientUsername: user.username,
+                displayName: user.displayName || user.username,
+                avatarUrl: user.avatar || "",
+                firebaseConversationId: conversationId
+              });
+            });
+            dmThreads.sort((left, right) => dmThreadActivityTime(right) - dmThreadActivityTime(left));
+            firebaseDmThreadsLoadedFor = uid;
+            if (!panel.hidden && panel.dataset.panelType === "messages") renderDmPanel();
+          } catch (error) {
+            firebaseDmThreadsLoadedFor = uid;
+            console.error("Could not load Firebase chat list.", error);
+            showReelFeedback(`Could not load real conversations: ${error.message}`);
+          } finally {
+            firebaseDmThreadsLoading = false;
+          }
+        }
+
+        async function openFirebaseDm(userOrUid) {
+          try {
+            if (!firebaseProfileReady) {
+              const ownProfile = await window.VortexFirebaseRealtime.getPublicUser(firebaseUserId);
+              if (!ownProfile) {
+                showReelFeedback("Set up your real chat username before starting a conversation.");
+                return;
+              }
+              firebaseProfileReady = true;
+              firebaseChatUsername = ownProfile.username;
+            }
+            const user = typeof userOrUid === "string"
+              ? firebaseDirectoryUsers.get(userOrUid) || await window.VortexFirebaseRealtime.getPublicUser(userOrUid)
+              : userOrUid;
+            if (!user?.uid || user.uid === firebaseUserId) {
+              showReelFeedback("Choose another registered Firebase user.");
+              return;
+            }
+            firebaseDirectoryUsers.set(user.uid, user);
+            const conversationId = await window.VortexFirebaseRealtime.ensureConversation(firebaseUserId, user.uid);
+            let thread = dmThreads.find((item) => item.userId === user.uid);
+            if (!thread) {
+              thread = { username: user.username, userId: user.uid, messages: [], preview: "Start a conversation" };
+              dmThreads.push(thread);
+            }
+            Object.assign(thread, {
+              username: user.username,
+              userId: user.uid,
+              recipientUsername: user.username,
+              displayName: user.displayName || user.username,
+              avatarUrl: user.avatar || "",
+              firebaseConversationId: conversationId
+            });
+            firebaseDmUnsubscribe?.();
+            activeMessageThread = thread.username;
+            activeChatUserId = thread.userId;
+            history.pushState({ page: "chat_detail", userId: activeChatUserId }, "");
+            renderDmPanel();
+            firebaseDmUnsubscribe = window.VortexFirebaseRealtime.listenMessages(conversationId, (entries) => {
+              thread.messages = entries.map((message) => ({
+                ...message,
+                type: "text",
+                senderUsername: message.senderId === firebaseUserId ? firebaseChatUsername : thread.username,
+                recipientUsername: message.senderId === firebaseUserId ? thread.username : firebaseChatUsername,
+                createdAt: new Date(message.createdAt).toISOString(),
+                readStatus: "sent"
+              }));
+              thread.preview = dmMessagePreviewText(thread.messages.at(-1)) || "Start a conversation";
+              if (!panel.hidden && panel.dataset.panelType === "messages"
+                  && activeChatUserId === thread.userId) renderDmPanel();
+            }, (error) => {
+              console.error("Firebase conversation listener failed.", error);
+              showReelFeedback(`Real-time chat disconnected: ${error.message}`);
+            });
+          } catch (error) {
+            console.error("Could not open Firebase conversation.", error);
+            showReelFeedback(`Could not open conversation: ${error.message}`);
+          }
+        }
+
+        async function sendFirebaseDmMessage(thread, text) {
+          try {
+            await window.VortexFirebaseRealtime.sendMessage(firebaseUserId, thread.firebaseConversationId, text);
+          } catch (error) {
+            console.error("Could not send Firebase message.", error);
+            showReelFeedback(`Could not send message: ${error.message}`);
+          }
+        }
+
         function renderDmPanel(prefill = "") {
-          const activeThread = dmThreads.find((item) => item.username === activeMessageThread);
+          if (firebaseUserId && firebaseDmThreadsLoadedFor !== firebaseUserId) void loadFirebaseDmThreads();
+          const activeThread = dmThreads.find((item) => item.userId && item.userId === activeChatUserId)
+            || dmThreads.find((item) => item.username === activeMessageThread);
           const isChatDetail = Boolean(activeChatUserId && history.state?.page === "chat_detail"
             && activeThread && (activeThread.userId === activeChatUserId || activeThread.username === activeChatUserId));
           const closeButton = panel.querySelector(".notice-close");
@@ -13113,11 +13619,17 @@
           userSearch.setAttribute("aria-label", "Search direct messages");
           userSearch.value = dmUserSearchQuery;
           userSearch.hidden = isChatDetail;
+          const setupProfile = document.createElement("button");
+          setupProfile.type = "button";
+          setupProfile.className = "chat-detail-back";
+          setupProfile.textContent = "Set up real chat username";
+          setupProfile.dataset.firebaseProfileSetup = "true";
+          setupProfile.hidden = isChatDetail || firebaseProfileReady;
           const searchResults = document.createElement("div");
           searchResults.className = "dm-thread-list dm-search-results";
           searchResults.setAttribute("aria-label", "Matching users");
           searchResults.hidden = true;
-          panelBody.append(userSearch, searchResults);
+          panelBody.append(userSearch, setupProfile, searchResults);
           const botHeading = document.createElement("p");
           botHeading.className = "dm-seed-note";
           botHeading.textContent = "Creator conversations";
@@ -13168,6 +13680,7 @@
             button.type = "button";
             button.className = "dm-thread";
             button.dataset.dmThread = thread.username;
+            if (thread.firebaseConversationId) button.dataset.realUserUid = thread.userId;
             button.setAttribute("aria-current", String(thread.username === activeMessageThread));
             const avatar = document.createElement("span");
             avatar.className = "reel-avatar";
@@ -13233,6 +13746,36 @@
               searchResults.append(result);
             });
             searchResults.hidden = !query || !candidates.length;
+            if (query && firebaseUserId) {
+              void window.VortexFirebaseRealtime.searchUsers(query).then((users) => {
+                if (userSearch.value.trim().toLocaleLowerCase() !== query) return;
+                users.filter((user) => user.uid !== firebaseUserId
+                    && !dmThreads.some((thread) => thread.userId === user.uid))
+                  .forEach((user) => {
+                    firebaseDirectoryUsers.set(user.uid, user);
+                    const result = document.createElement("button");
+                    result.type = "button";
+                    result.className = "dm-thread";
+                    result.dataset.realUserUid = user.uid;
+                    const avatar = document.createElement("span");
+                    avatar.className = "reel-avatar";
+                    setConnectionAvatar(avatar, { displayName: user.displayName || user.username, username: user.username, avatar: user.avatar || "" });
+                    const copy = document.createElement("span");
+                    copy.className = "dm-thread-copy";
+                    const name = document.createElement("strong");
+                    name.textContent = user.displayName || user.username;
+                    const handle = document.createElement("small");
+                    handle.textContent = `@${user.username} · Firebase user`;
+                    copy.append(name, handle);
+                    result.append(avatar, copy);
+                    searchResults.append(result);
+                  });
+                searchResults.hidden = !query || !searchResults.childElementCount;
+              }).catch((error) => {
+                console.error("Firebase user search failed.", error);
+                showReelFeedback(`Could not search Firebase users: ${error.message}`);
+              });
+            }
           });
           if (dmUserSearchQuery) userSearch.dispatchEvent(new Event("input"));
           panel.hidden = false;
@@ -13271,6 +13814,20 @@
           recipientCopy.append(recipientName, recipientHandle);
           recipient.append(recipientAvatar, recipientCopy);
           content.append(recipient);
+          if (thread.firebaseConversationId) {
+            const callControls = document.createElement("div");
+            callControls.className = "dm-call-controls";
+            [["audio", "Voice call"], ["video", "Video call"]].forEach(([type, label]) => {
+              const callButton = document.createElement("button");
+              callButton.type = "button";
+              callButton.className = "chat-detail-back";
+              callButton.dataset.rtcCall = type;
+              callButton.dataset.rtcRecipient = thread.userId;
+              callButton.textContent = label;
+              callControls.append(callButton);
+            });
+            content.append(callControls);
+          }
           const messages = document.createElement("div");
           messages.className = "dm-messages chat-messages-container";
           messages.setAttribute("aria-live", "polite");
@@ -14599,6 +15156,8 @@
           document.querySelector("#active-user-id-button").textContent = activeId
             ? `Active User ID · Connected${allocatedDemoId ? ` · ${allocatedDemoId}` : ""}`
             : `Active User ID · Connect${allocatedDemoId ? ` · ${allocatedDemoId}` : ""}`;
+          document.querySelector("#profile-user-id-count").textContent =
+            `V-User IDs saved on this device: ${countSavedVortexUserIds()}`;
           document.querySelector("#profile-avatar-initial").textContent = profile.displayName.trim().charAt(0).toUpperCase() || "V";
           const avatarImage = document.querySelector("#profile-avatar-image");
           avatarImage.src = profile.avatar || "/media/user/1782994890985.jpg";
@@ -14622,13 +15181,21 @@
           applyDataSaverPolicy();
         }
 
-        async function allocateGuestDemoId() {
-          if (isLoggedIn) return;
+        async function allocateAuthenticatedDemoId(user) {
+          if (!firebaseAuthReady || !firebaseUserId || firebaseUserId !== user.id || !isLoggedIn || currentUser?.id !== user.id) return;
+          const installKeyStorageKey = `${demoInstallKeyStorageKey}:${user.id}`;
+          const allocationStorageKey = `${demoAllocationStorageKey}:${user.id}`;
+          const savedAllocation = localStorage.getItem(allocationStorageKey);
+          if (typeof savedAllocation === "string" && /^VU-[0-9]{6,7}$/.test(savedAllocation)) {
+            allocatedDemoId = savedAllocation;
+            renderProfile();
+            return;
+          }
           try {
-            let installKey = localStorage.getItem(demoInstallKeyStorageKey) || "";
+            let installKey = localStorage.getItem(installKeyStorageKey) || "";
             if (!/^[a-f0-9]{32}$/.test(installKey)) {
               installKey = crypto.randomUUID().replaceAll("-", "").toLowerCase();
-              localStorage.setItem(demoInstallKeyStorageKey, installKey);
+              localStorage.setItem(installKeyStorageKey, installKey);
             }
             const response = await fetch("/api/demo-id", {
               method: "POST",
@@ -14643,20 +15210,21 @@
               throw new Error("The Vortex server returned an invalid simulated ID allocation.");
             }
             allocatedDemoId = result.demoId;
-            localStorage.setItem(demoAllocationStorageKey, allocatedDemoId);
+            localStorage.setItem(allocationStorageKey, allocatedDemoId);
             profile.followers = result.followers;
             profile.following = result.following;
             if (!profile.username || profile.username === defaultProfile.username || profile.username.startsWith("guest_")) {
-              profile.username = `vuser_${String(result.slot).padStart(6, "0")}`;
+              const nameHandle = user.name.toLowerCase().replace(/[^a-z0-9._]/g, "").slice(0, 18);
+              profile.username = `${nameHandle || "vuser"}.${String(result.slot).padStart(6, "0")}`.slice(0, 30);
             }
             persistPhase1Domain(profileStorageKey, JSON.stringify(profile), "profile");
             renderProfile();
           } catch (error) {
-            console.error("Could not allocate a simulated V-User ID from this Vortex server.", error);
+            console.error("Could not allocate a simulated V-User ID for this signed-in account.", error);
             const status = document.querySelector("#profile-id-status");
-            status.textContent = "Deactivated demo ID · server unavailable";
-            document.querySelector("#active-user-id-button").textContent = "Active User ID · allocation pending";
-            showReelFeedback(`A simulated V-User ID could not be allocated: ${error.message}`);
+            status.textContent = "Signed in · demo ID allocation pending";
+            document.querySelector("#active-user-id-button").textContent = "Demo ID · allocation pending";
+            showReelFeedback(`Your account is signed in, but its simulated demo ID could not be allocated: ${error.message}`);
           }
         }
 
@@ -14809,7 +15377,6 @@
         renderFeed();
         if (isLoggedIn && currentUser) recordDailyStreakLogin();
         renderProfile();
-        void allocateGuestDemoId();
         updateNotificationBadge();
         window.setTimeout(() => {
           syncPendingProfileMedia().catch((error) => {
@@ -15658,6 +16225,7 @@
           if (!userIdOrUsername) return null;
           const normalized = userIdOrUsername.replace(/^@/, "").toLowerCase();
           const connectedUsers = [...profileConnections.followers, ...profileConnections.following,
+            ...simulatedConnectionLists.followers, ...simulatedConnectionLists.following,
             ...Object.values(userProfileConnections).flatMap((connections) => [...connections.followers, ...connections.following])];
           const creator = seedProfiles.find((item) => item.id === userIdOrUsername || item.username.toLowerCase() === normalized);
           const connectedUser = connectedUsers.find((item) =>
@@ -15742,7 +16310,7 @@
             targetType: "profile",
             targetId: profile.username
           });
-          activeUserProfileId = userId;
+          activeUserProfileId = user.id;
           activeUserProfileData = user;
           closeFollowersFollowingModal(false);
           const targetHash = `#user-profile?id=${encodeURIComponent(user.id)}`;
@@ -15991,6 +16559,59 @@
           }
         }
 
+        function handleNativeBackButton(canGoBack) {
+          if (document.body.classList.contains("auth-locked")) return;
+
+          const visible = (element) => element && element.getClientRects().length > 0;
+          const openDialogs = [...document.querySelectorAll('[role="dialog"][aria-modal="true"]:not([hidden])')]
+            .filter(visible)
+            .sort((left, right) => {
+              const leftLayer = Number.parseInt(getComputedStyle(left).zIndex, 10) || 0;
+              const rightLayer = Number.parseInt(getComputedStyle(right).zIndex, 10) || 0;
+              return leftLayer - rightLayer;
+            });
+          const closeSelectors = [
+            'button[aria-label^="Close"]',
+            'button[aria-label^="Back"]',
+            'button[aria-label^="Cancel"]',
+            'button[id$="-close"]',
+            'button[id$="-close-x"]',
+            "button[data-close-studio-modal]"
+          ].join(",");
+          for (const dialog of openDialogs.reverse()) {
+            const closeButton = [...dialog.querySelectorAll(closeSelectors)].find((button) =>
+              visible(button) && !button.disabled
+            );
+            if (closeButton) {
+              closeButton.click();
+              return;
+            }
+          }
+
+          const activeView = document.querySelector(".view.is-active");
+          const manualBack = activeView && [...activeView.querySelectorAll(
+            'button[aria-label^="Back"], button[data-reel-action="back"]'
+          )].find((button) => visible(button) && !button.disabled
+            && (!button.matches("[data-upload-back]") || uploadEntryPoint === "store"));
+          if (manualBack) {
+            manualBack.click();
+            return;
+          }
+
+          if (canGoBack && history.length > 1) {
+            history.back();
+            return;
+          }
+          if (currentView !== "home") {
+            showView("home");
+            return;
+          }
+          window.VortexFirebaseAuth.exitApp().catch((error) => {
+            console.error("Could not close Vortex from the Android back button.", error);
+            showReelFeedback(`Could not close Vortex: ${error.message}`);
+          });
+        }
+
         function showView(name, updateHistory = true) {
           let requestedMovieId = "";
           let requestedReelId = "";
@@ -16018,7 +16639,10 @@
           if (name === "camera") uploadEntryPoint = "camera";
           if (name === "camera") uploadMovieCategory = "movie";
           if (name === "upload") {
-            document.querySelector("[data-upload-back]").setAttribute("aria-label", "Back to media gallery");
+            document.querySelector("[data-upload-back]").setAttribute(
+              "aria-label",
+              uploadEntryPoint === "store" ? "Back to V-Movie" : "Back to media gallery"
+            );
           }
           if (typeof name === "string" && name.startsWith("user-profile?")) {
             const query = new URLSearchParams(name.slice("user-profile?".length));
@@ -16625,6 +17249,8 @@
           }
           if (session?.complete) {
             reportProgress(file.size);
+            sessionStorage.removeItem(uploadSessionKey(file));
+            if (useComposerSession && activeUploadSessionId === uploadSessionId) activeUploadSessionId = "";
             return session.mediaUrl;
           }
           const uploadStatus = session || await requestUploadJson(`/api/uploads/${uploadSessionId}`);
@@ -16655,6 +17281,10 @@
             uploadedBytes += end - start;
             reportProgress(uploadedBytes);
           }
+          if (showProgress) {
+            document.querySelector("#upload-transfer-label").textContent = "Upload complete · finalizing on server…";
+            document.querySelector("#upload-composer-status").textContent = "Upload complete · finalizing on server…";
+          }
           const completed = await requestUploadJson(`/api/uploads/${uploadSessionId}/complete`, {
             method: "POST"
           });
@@ -16663,6 +17293,7 @@
           if (showProgress) {
             reportProgress(file.size);
             document.querySelector("#upload-transfer-label").textContent = "Upload finished · 100%";
+            document.querySelector("#upload-composer-status").textContent = "Upload finished · 100%";
           } else {
             reportProgress(file.size);
           }
@@ -16805,7 +17436,6 @@
           };
           stories.unshift(publishedStory);
           try {
-            await shareStoryCapture(publishedStory);
             await persistStoryFeed();
           } catch (error) {
             stories = stories.filter((story) => story.id !== publishedStory.id);
@@ -16821,6 +17451,10 @@
           renderStories();
           showView("home");
           openStory(0);
+          void shareStoryCapture(publishedStory).catch((error) => {
+            console.error(`V-Moment ${publishedStory.id} was saved on this device but could not sync.`, error);
+            showReelFeedback(`Your V-Moment is saved on this device, but could not sync to other Vortex devices: ${error.message}`);
+          });
         }
 
         async function publishUploadDraft(event) {
@@ -16962,13 +17596,6 @@
               unlockedBy: []
             };
             if (!persistMovieCatalog([...movieCatalog, movie].slice(-100))) return;
-            let movieShareError = "";
-            try {
-              await shareMovieCapture(movie);
-            } catch (error) {
-              movieShareError = error.message;
-              console.error(`V-Movie ${movie.id} was saved locally but could not be shared.`, error);
-            }
             notifyTaggedProfile(metadata.taggedPeople, {
               senderUsername: profile.username,
               senderName: profile.displayName,
@@ -16989,10 +17616,10 @@
             showReelFeedback(movie.paid
               ? "Premium V-Movie published after the 720p HD quality check."
               : "Free V-Movie published to the long-form feed.");
-            if (movieShareError) {
-              status.textContent = `V-Movie saved on this device, but could not sync to other Vortex devices: ${movieShareError}`;
-              showReelFeedback(status.textContent);
-            }
+            void shareMovieCapture(movie).catch((error) => {
+              console.error(`V-Movie ${movie.id} was saved locally but could not be shared.`, error);
+              showReelFeedback(`V-Movie saved on this device, but could not sync to other Vortex devices: ${error.message}`);
+            });
             return;
           }
           if (destination === "highlight") {
@@ -17076,14 +17703,6 @@
             return;
           }
           collection.splice(0, collection.length, ...nextCollection);
-          let shareFailed = false;
-          try {
-            await shareMediaCapture(capture);
-            knownSharedVideoIds.add(capture.id);
-          } catch (error) {
-            shareFailed = true;
-            console.error(`Your media ${capture.id} could not be shared with other Vortex devices.`, error);
-          }
           const isVideo = capture.type === "video";
           const post = {
             id: capture.id,
@@ -17129,9 +17748,14 @@
             renderFeed();
             showView("home");
           }
-          showReelFeedback(shareFailed
-            ? `Your ${isReelOnly ? "Reel" : "post"} is saved on this device, but did not sync to the laptop server.`
-            : `Your ${isReelOnly ? "Reel" : "post"} was published and shared with Vortex devices on this Wi-Fi${metadata.shareFacebook || metadata.shareThreads ? " · cross-post simulation ready" : ""}.`);
+          showReelFeedback(`Your ${isReelOnly ? "Reel" : "post"} is published on this device. Syncing to Vortex devices…`);
+          void shareMediaCapture(capture).then(() => {
+            knownSharedVideoIds.add(capture.id);
+            showReelFeedback(`Your ${isReelOnly ? "Reel" : "post"} was shared with Vortex devices on this Wi-Fi${metadata.shareFacebook || metadata.shareThreads ? " · cross-post simulation ready" : ""}.`);
+          }).catch((error) => {
+            console.error(`Your media ${capture.id} is published locally but could not sync.`, error);
+            showReelFeedback(`Your ${isReelOnly ? "Reel" : "post"} is saved on this device, but could not sync to other Vortex devices: ${error.message}`);
+          });
         }
 
         function drawEditedPhoto(dataUrl, { text, sticker, drawings, aspectRatio, filter, edits }) {
@@ -17686,10 +18310,16 @@
         document.querySelectorAll("[data-auth-open]").forEach((button) => {
           button.addEventListener("click", () => openAuthModal("Log in or create an account to continue.", button.dataset.authOpen));
         });
+        document.querySelector("#auth-password-toggle").addEventListener("click", () => {
+          const password = document.querySelector("#auth-password");
+          setAuthPasswordVisibility(password.type === "password");
+        });
         document.querySelectorAll("[data-auth-tab]").forEach((button) => {
           button.addEventListener("click", () => {
             authTab = button.dataset.authTab;
+            authMethod = "email";
             phoneVerificationId = "";
+            document.querySelector("#auth-status").textContent = "";
             setAuthFormState();
           });
         });
@@ -17705,19 +18335,64 @@
             }
           });
         });
+        function explainFirebaseAuthError(error, action) {
+          if (error?.code === "auth/operation-not-allowed") {
+            return `Firebase has disabled ${action} for this project. In Firebase Console, open the same project configured for Vortex, go to Authentication → Sign-in method, enable the matching provider, and save.`;
+          }
+          if (error?.code === "auth/unauthorized-domain") {
+            return `This app address is not authorized for ${action}. Add this exact host under Firebase Console → Authentication → Settings → Authorized domains, then reload Vortex.`;
+          }
+          if (["auth/invalid-credential", "auth/user-not-found", "auth/wrong-password"].includes(error?.code)) {
+            return "Firebase did not accept these credentials. Use the sign-in method originally linked to this account, or choose Forgot password for an Email/Password account.";
+          }
+          if (["auth/invalid-phone-number", "auth/missing-phone-number"].includes(error?.code)) {
+            return "Enter a valid phone number in international format, including its +country code.";
+          }
+          if (["auth/invalid-verification-code", "auth/code-expired"].includes(error?.code)) {
+            return "That SMS code is invalid or expired. Request a new code and enter the latest one.";
+          }
+          if (["auth/too-many-requests", "auth/quota-exceeded"].includes(error?.code)) {
+            return "Firebase temporarily limited sign-in attempts or SMS delivery. Wait before retrying and check the Firebase Authentication SMS quota.";
+          }
+          if (error?.code === "auth/popup-blocked") {
+            return "The browser blocked Google's sign-in window. Allow pop-ups for this app and try again.";
+          }
+          if (error?.code === "auth/popup-closed-by-user") {
+            return "Google sign-in was closed before it finished. Reopen the Google sign-in window to continue.";
+          }
+          return error?.message || "An unexpected Firebase authentication error occurred.";
+        }
         document.querySelector("#auth-email-form").addEventListener("submit", async (event) => {
           event.preventDefault();
           if (authBusy) return;
           const form = event.currentTarget;
           const status = document.querySelector("#auth-status");
+          const identifier = form.elements.identifier.value.trim();
+          const normalizedPhone = identifier.replace(/[\s().-]/g, "");
+          if (/^\+[1-9]\d{7,14}$/.test(normalizedPhone)) {
+            authMethod = "phone";
+            document.querySelector("#auth-phone-form").elements.phone.value = normalizedPhone;
+            phoneVerificationId = "";
+            setAuthFormState();
+            document.querySelector("#auth-send-otp").click();
+            return;
+          }
+          if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier)) {
+            status.textContent = /^[A-Za-z0-9._]{3,30}$/.test(identifier)
+              ? "Username sign-in is not connected to Firebase yet. Use the email linked to your Vortex account, or enter your phone number with its +country code."
+              : "Enter your account email, or a phone number with its +country code (for example, +91…).";
+            form.elements.password.value = "";
+            setAuthPasswordVisibility(false);
+            return;
+          }
           authBusy = true;
           manualAuthInProgress = true;
           document.querySelector("#auth-email-submit").disabled = true;
           status.textContent = authTab === "signup" ? "Creating your secure account..." : "Signing in securely...";
           try {
             const user = authTab === "signup"
-              ? await window.VortexFirebaseAuth.createEmailAccount(form.elements.email.value.trim(), form.elements.password.value)
-              : await window.VortexFirebaseAuth.signInEmail(form.elements.email.value.trim(), form.elements.password.value);
+              ? await window.VortexFirebaseAuth.createEmailAccount(identifier, form.elements.password.value)
+              : await window.VortexFirebaseAuth.signInEmail(identifier, form.elements.password.value);
             if (authTab === "signup") {
               const displayName = form.elements.name.value.trim();
               await window.VortexFirebaseAuth.setDisplayName(displayName);
@@ -17726,8 +18401,12 @@
             status.textContent = "";
             completeFirebaseAuthentication(user);
             form.elements.password.value = "";
+            setAuthPasswordVisibility(false);
           } catch (error) {
-            status.textContent = `Sign-in failed: ${error.message}`;
+            const action = authTab === "signup" ? "Email/Password account creation" : "Email/Password sign-in";
+            status.textContent = `Sign-in failed: ${explainFirebaseAuthError(error, action)}`;
+            form.elements.password.value = "";
+            setAuthPasswordVisibility(false);
           } finally {
             authBusy = false;
             manualAuthInProgress = false;
@@ -17762,7 +18441,7 @@
             document.querySelector("#auth-phone-form").elements.otp.focus();
             status.textContent = "Verification code sent.";
           } catch (error) {
-            status.textContent = `Could not send a code: ${error.message}`;
+            status.textContent = `Could not send a code: ${explainFirebaseAuthError(error, "Phone OTP sign-in")}`;
           } finally {
             authBusy = false;
             sendButton.disabled = false;
@@ -17787,7 +18466,7 @@
             status.textContent = "";
             completeFirebaseAuthentication(user);
           } catch (error) {
-            status.textContent = `Code verification failed: ${error.message}`;
+            status.textContent = `Code verification failed: ${explainFirebaseAuthError(error, "Phone OTP sign-in")}`;
           } finally {
             authBusy = false;
             manualAuthInProgress = false;
@@ -17806,7 +18485,7 @@
             status.textContent = "";
             completeFirebaseAuthentication(user);
           } catch (error) {
-            status.textContent = `Google sign-in failed: ${error.message}`;
+            status.textContent = `Google sign-in failed: ${explainFirebaseAuthError(error, "Google sign-in")}`;
           } finally {
             authBusy = false;
             manualAuthInProgress = false;
@@ -17814,17 +18493,27 @@
           }
         });
         document.querySelector("#auth-reset-password").addEventListener("click", async () => {
-          const email = document.querySelector("#auth-email-form").elements.email.value.trim();
-          if (!email) {
-            document.querySelector("#auth-status").textContent = "Enter your email address first.";
+          const identifier = document.querySelector("#auth-email-form").elements.identifier.value.trim();
+          if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier)) {
+            document.querySelector("#auth-status").textContent = "Enter the email address linked to your Firebase account to reset its password.";
             return;
           }
           try {
-            await window.VortexFirebaseAuth.resetPassword(email);
+            await window.VortexFirebaseAuth.resetPassword(identifier);
             document.querySelector("#auth-status").textContent = "If this email has an account, Firebase has sent a password-reset link.";
           } catch (error) {
-            document.querySelector("#auth-status").textContent = `Could not request password reset: ${error.message}`;
+            document.querySelector("#auth-status").textContent =
+              `Could not request password reset: ${explainFirebaseAuthError(error, "Email/Password sign-in")}`;
           }
+        });
+        document.querySelector("#auth-phone-back").addEventListener("click", () => {
+          const phone = document.querySelector("#auth-phone-form").elements.phone.value;
+          authMethod = "email";
+          phoneVerificationId = "";
+          document.querySelector("#auth-email-form").elements.identifier.value = phone;
+          setAuthFormState();
+          document.querySelector("#auth-status").textContent = "You can use email/password or enter a phone number to receive a fresh sign-in code.";
+          document.querySelector("#auth-email-form").elements.identifier.focus();
         });
         document.querySelector("#auth-fingerprint").addEventListener("click", async () => {
           const button = document.querySelector("#auth-fingerprint");
@@ -17872,6 +18561,14 @@
           }
           document.querySelector("#auth-status").textContent = `Firebase could not be initialized: ${error.message}`;
         });
+        if (window.VortexFirebaseAuth?.addBackButtonListener) {
+          window.VortexFirebaseAuth.addBackButtonListener(({ canGoBack }) => {
+            handleNativeBackButton(Boolean(canGoBack));
+          }).catch((error) => {
+            console.error("Could not connect the Android back button to Vortex navigation.", error);
+            showReelFeedback(`Android back navigation is unavailable: ${error.message}`);
+          });
+        }
         document.querySelector("#auth-modal").addEventListener("click", (event) => {
           if (event.target === event.currentTarget) closeAuthModal();
         });
@@ -18003,6 +18700,12 @@
             return;
           }
           if (target?.closest("[data-upload-back]")) {
+            if (uploadEntryPoint === "store") {
+              if (!resetUploadComposerState()) return;
+              uploadEntryPoint = "camera";
+              history.back();
+              return;
+            }
             openUploadMediaPicker({ reset: true });
             return;
           }
@@ -19709,6 +20412,9 @@
           const botChatButton = target?.closest("[data-bot-chat-open]");
           const threadButton = target?.closest("[data-dm-thread]");
           const userSearchButton = target?.closest("[data-dm-user-id]");
+          const realUserButton = target?.closest("[data-real-user-uid]");
+          const profileSetupButton = target?.closest("[data-firebase-profile-setup]");
+          const callButton = target?.closest("[data-rtc-call]");
           const copilotPrompt = target?.closest("[data-copilot-prompt]");
           const copyButton = target?.closest("[data-share-copy]");
           const shareButton = target?.closest("[data-profile-share-to]");
@@ -19723,10 +20429,21 @@
           } else if (userSearchButton) {
             dmUserSearchQuery = "";
             openDmThread(userSearchButton.dataset.dmUserId);
+          } else if (realUserButton) {
+            void openFirebaseDm(realUserButton.dataset.realUserUid);
+          } else if (profileSetupButton) {
+            void ensureFirebaseProfile().catch((error) => {
+              console.error("Could not configure the Firebase chat profile.", error);
+              showReelFeedback(`Could not set up chat profile: ${error.message}`);
+            });
+          } else if (callButton) {
+            void startRealtimeCall(callButton.dataset.rtcRecipient, callButton.dataset.rtcCall);
           } else if (copilotPrompt) {
             submitCopilotPrompt(copilotPrompt.dataset.copilotPrompt);
           } else if (threadButton) {
-            openDmThread(threadButton.dataset.dmThread);
+            const thread = dmThreads.find((item) => item.username === threadButton.dataset.dmThread);
+            if (thread?.firebaseConversationId) void openFirebaseDm(thread.userId);
+            else openDmThread(threadButton.dataset.dmThread);
           } else if (viralShareButton) {
             recordViralShare();
             viralShareButton.disabled = part7State.viralBadgeUnlocked;
@@ -19755,6 +20472,11 @@
           const thread = dmThreads.find((item) => item.username === form.dataset.dmCompose);
           if (!thread) {
             showReelFeedback("That conversation is no longer available.");
+            return;
+          }
+          if (thread.firebaseConversationId) {
+            input.value = "";
+            void sendFirebaseDmMessage(thread, message);
             return;
           }
           const outgoingMessage = {
@@ -20495,6 +21217,11 @@
         exploreGrid.addEventListener("click", (event) => {
           const tile = event.target instanceof Element ? event.target.closest("[data-explore-src]") : null;
           if (!tile) return;
+          if (tile.dataset.exploreReelId) {
+            requestedReelId = tile.dataset.exploreReelId;
+            showView("reels");
+            return;
+          }
           openProfileMediaViewer({
             src: tile.dataset.exploreSrc,
             kind: tile.dataset.exploreKind,

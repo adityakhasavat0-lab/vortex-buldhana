@@ -9,3 +9,4 @@ __pycache__/
 /static/firebase-config.json
 /android/app/google-services.json
 /static/firebase-auth.bundle.js
+/static/firebase-realtime.bundle.js

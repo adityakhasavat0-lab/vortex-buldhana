@@ -11,14 +11,24 @@ if (!existsSync(resolve(source, "index.html"))) {
   throw new Error(`Vortex web entry point was not found in ${source}.`);
 }
 
-await build({
-  entryPoints: [resolve(source, "firebase-auth.js")],
-  bundle: true,
-  format: "iife",
-  globalName: "VortexFirebaseAuth",
-  target: ["es2020"],
-  outfile: resolve(source, "firebase-auth.bundle.js")
-});
+await Promise.all([
+  build({
+    entryPoints: [resolve(source, "firebase-auth.js")],
+    bundle: true,
+    format: "iife",
+    globalName: "VortexFirebaseAuth",
+    target: ["es2020"],
+    outfile: resolve(source, "firebase-auth.bundle.js")
+  }),
+  build({
+    entryPoints: [resolve(source, "firebase-realtime.js")],
+    bundle: true,
+    format: "iife",
+    globalName: "VortexFirebaseRealtime",
+    target: ["es2020"],
+    outfile: resolve(source, "firebase-realtime.bundle.js")
+  })
+]);
 rmSync(output, { recursive: true, force: true });
 mkdirSync(output, { recursive: true });
 cpSync(source, output, {

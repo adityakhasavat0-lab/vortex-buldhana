@@ -1,6 +1,6 @@
-const CACHE_NAME = "vortex-shell-v3";
+const CACHE_NAME = "vortex-shell-v4";
 const MEDIA_CACHE_NAME = "vortex-media-v1";
-const SHELL_PATHS = ["/", "/manifest.json", "/icon-192.svg", "/icon-512.svg", "/firebase-auth.bundle.js"];
+const SHELL_PATHS = ["/", "/manifest.json", "/icon-192.svg", "/icon-512.svg", "/firebase-auth.bundle.js", "/firebase-realtime.bundle.js"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
