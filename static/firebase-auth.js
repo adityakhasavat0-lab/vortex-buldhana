@@ -3,13 +3,20 @@ import {
   getAuth,
   GoogleAuthProvider,
   EmailAuthProvider,
+  browserLocalPersistence,
   RecaptchaVerifier,
   createUserWithEmailAndPassword,
   onAuthStateChanged,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signInWithPopup,
+  signInWithRedirect,
+  signInAnonymously,
+  setPersistence,
+  linkWithRedirect,
+  getRedirectResult,
   signInWithPhoneNumber,
+  linkWithPhoneNumber,
   signOut,
   updatePassword,
   updateProfile,
@@ -23,30 +30,53 @@ const configUrl = new URL("/firebase-config.json", window.location.origin);
 const VortexBiometric = registerPlugin("VortexBiometric");
 let auth = null;
 let firebaseConfig = null;
+let firebaseConfigPromise = null;
+let authPersistencePromise = null;
 let phoneConfirmation = null;
+let phoneRecaptchaSequence = 0;
 
 async function getConfig() {
+  const response = await fetch(configUrl, { cache: "no-store" });
+  if (response.status === 404 || response.status === 503) return null;
+  if (!response.ok) throw new Error(`Firebase client configuration request failed (HTTP ${response.status}).`);
+  let config;
   try {
-    const response = await fetch(configUrl, { cache: "no-store" });
-    if (!response.ok) return null;
-    const config = await response.json();
-    return config && config.apiKey && config.authDomain && config.projectId
-      && typeof config.databaseURL === "string" ? config : null;
-  } catch {
-    return null;
+    config = await response.json();
+  } catch (error) {
+    throw new Error(`Firebase client configuration is not valid JSON: ${error.message}`);
   }
+  return config && config.apiKey && config.authDomain && config.projectId
+    && typeof config.databaseURL === "string" ? config : null;
 }
 
-const configPromise = getConfig();
+function loadFirebaseConfig() {
+  if (!firebaseConfigPromise) {
+    firebaseConfigPromise = getConfig().catch((error) => {
+      firebaseConfigPromise = null;
+      throw error;
+    });
+  }
+  return firebaseConfigPromise;
+}
+
 const capacitor = () => globalThis.Capacitor;
 const isNative = () => Boolean(capacitor()?.isNativePlatform?.());
 
 async function ensureConfigured() {
-  const config = await configPromise;
-  if (!config) throw new Error("Firebase setup is incomplete. Add your Firebase Web config and enable Email/Password, Phone, and Google providers.");
+  const config = await loadFirebaseConfig();
+  if (!config) throw new Error("Firebase setup is incomplete. Add the Firebase client config and enable Google and Phone in Firebase Console → Authentication → Sign-in method.");
   firebaseConfig = config;
   const app = getApps()[0] || initializeApp(config);
-  if (!isNative()) auth = getAuth(app);
+  if (!isNative()) {
+    auth = getAuth(app);
+    if (!authPersistencePromise) {
+      authPersistencePromise = setPersistence(auth, browserLocalPersistence).catch((error) => {
+        authPersistencePromise = null;
+        throw error;
+      });
+    }
+    await authPersistencePromise;
+  }
 }
 
 export async function getIdToken() {
@@ -177,11 +207,12 @@ function nativeUser(result) {
     photoURL: user.photoUrl || "",
     phoneNumber: user.phoneNumber || "",
     providerId: user.providerId || "",
+    isAnonymous: user.isAnonymous === true,
   };
 }
 
 export async function configurationStatus() {
-  const config = await configPromise;
+  const config = await loadFirebaseConfig();
   return { configured: Boolean(config), native: isNative() };
 }
 
@@ -200,14 +231,32 @@ export async function observeAuth(callback) {
 
 export async function signInEmail(email, password) {
   await ensureConfigured();
-  if (isNative()) return nativeUser(await FirebaseAuthentication.signInWithEmailAndPassword({ email, password }));
-  return (await signInWithEmailAndPassword(auth, email, password)).user;
+  const normalizedEmail = String(email).trim().toLowerCase();
+  if (isNative()) {
+    return nativeUser(await FirebaseAuthentication.signInWithEmailAndPassword({
+      email: normalizedEmail,
+      password
+    }));
+  }
+  return (await signInWithEmailAndPassword(auth, normalizedEmail, password)).user;
+}
+
+export async function signOutCurrentUser() {
+  await ensureConfigured();
+  if (isNative()) return FirebaseAuthentication.signOut();
+  return signOut(auth);
 }
 
 export async function createEmailAccount(email, password) {
   await ensureConfigured();
-  if (isNative()) return nativeUser(await FirebaseAuthentication.createUserWithEmailAndPassword({ email, password }));
-  return (await createUserWithEmailAndPassword(auth, email, password)).user;
+  const normalizedEmail = String(email).trim().toLowerCase();
+  if (isNative()) {
+    return nativeUser(await FirebaseAuthentication.createUserWithEmailAndPassword({
+      email: normalizedEmail,
+      password
+    }));
+  }
+  return (await createUserWithEmailAndPassword(auth, normalizedEmail, password)).user;
 }
 
 export async function setDisplayName(name) {
@@ -221,46 +270,151 @@ export async function setDisplayName(name) {
 export async function signInGoogle() {
   await ensureConfigured();
   if (isNative()) return nativeUser(await FirebaseAuthentication.signInWithGoogle());
-  const { user } = await signInWithPopup(auth, new GoogleAuthProvider());
-  return user;
+  const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: "select_account" });
+  try {
+    const credential = await signInWithPopup(auth, provider);
+    return credential.user;
+  } catch (error) {
+    if (!["auth/popup-blocked", "auth/operation-not-supported-in-this-environment"].includes(error?.code)) {
+      throw error;
+    }
+    await signInWithRedirect(auth, provider);
+    return null;
+  }
 }
 
-export async function requestPhoneCode(phoneNumber) {
+async function ensureLinkableFirebaseUser() {
   await ensureConfigured();
   if (isNative()) {
-    let resolveVerification;
-    let rejectVerification;
-    const verification = new Promise((resolve, reject) => {
-      resolveVerification = resolve;
-      rejectVerification = reject;
-    });
-    const listeners = await Promise.all([
-      FirebaseAuthentication.addListener("phoneCodeSent", (event) => {
-        phoneConfirmation = { verificationId: event.verificationId, native: true };
-        resolveVerification({ verificationId: event.verificationId });
-      }),
-      FirebaseAuthentication.addListener("phoneVerificationCompleted", (event) => {
-        resolveVerification({ user: nativeUser(event) });
-      }),
-      FirebaseAuthentication.addListener("phoneVerificationFailed", (event) => {
-        rejectVerification(new Error(event.message));
-      }),
-    ]);
-    try {
-      await FirebaseAuthentication.signInWithPhoneNumber({ phoneNumber });
-      const timeout = new Promise((_, reject) => {
-        setTimeout(() => reject(new Error("Firebase did not start phone verification. Try again.")), 45_000);
-      });
-      return await Promise.race([verification, timeout]);
-    } finally {
-      await Promise.all(listeners.map((listener) => listener.remove()));
+    const { user } = await FirebaseAuthentication.getCurrentUser();
+    return user?.uid ? nativeUser({ user }) : nativeUser(await FirebaseAuthentication.signInAnonymously());
+  }
+  if (auth.currentUser) return auth.currentUser;
+  return (await signInAnonymously(auth)).user;
+}
+
+export async function linkGoogleAccount() {
+  const currentUser = await ensureLinkableFirebaseUser();
+  if (isNative()) {
+    const linkedUser = nativeUser(await FirebaseAuthentication.linkWithGoogle());
+    if (linkedUser.uid !== currentUser.uid) {
+      throw new Error("Google returned a different Firebase identity; this V-User ID was not changed.");
     }
+    return linkedUser;
   }
-  if (!window.vortexPhoneRecaptcha) {
-    window.vortexPhoneRecaptcha = new RecaptchaVerifier(auth, "phone-recaptcha", { size: "invisible" });
+  localStorage.setItem("vortex.google-link-pending-uid", currentUser.uid);
+  try {
+    await linkWithRedirect(auth.currentUser, new GoogleAuthProvider());
+  } catch (error) {
+    localStorage.removeItem("vortex.google-link-pending-uid");
+    throw error;
   }
-  phoneConfirmation = await signInWithPhoneNumber(auth, phoneNumber, window.vortexPhoneRecaptcha);
-  return { verificationId: "web-pending" };
+  return null;
+}
+
+export async function completeGoogleRedirect() {
+  await ensureConfigured();
+  if (isNative()) return null;
+  const expectedUid = localStorage.getItem("vortex.google-link-pending-uid") || "";
+  try {
+    const result = await getRedirectResult(auth);
+    if (result?.user && expectedUid && result.user.uid !== expectedUid) {
+      throw new Error("Google returned a different Firebase identity; this V-User ID was not changed.");
+    }
+    return result?.user || null;
+  } finally {
+    if (expectedUid) localStorage.removeItem("vortex.google-link-pending-uid");
+  }
+}
+
+async function createPhoneRecaptchaVerifier() {
+  const previousVerifier = window.vortexPhoneRecaptcha;
+  window.vortexPhoneRecaptcha = null;
+  if (previousVerifier) await previousVerifier.clear();
+  document.querySelectorAll('[id^="phone-recaptcha-"]').forEach((container) => container.remove());
+  let host = document.getElementById("phone-recaptcha");
+  if (!host) {
+    host = document.createElement("div");
+    host.id = "phone-recaptcha";
+    document.body.append(host);
+  }
+  host.replaceChildren();
+  const freshContainer = document.createElement("div");
+  freshContainer.id = `phone-recaptcha-${++phoneRecaptchaSequence}`;
+  host.append(freshContainer);
+  const verifier = new RecaptchaVerifier(auth, freshContainer, { size: "invisible" });
+  window.vortexPhoneRecaptcha = verifier;
+  return verifier;
+}
+
+async function observeNativePhoneVerification(start) {
+  let resolveVerification;
+  let rejectVerification;
+  const verification = new Promise((resolve, reject) => {
+    resolveVerification = resolve;
+    rejectVerification = reject;
+  });
+  const listeners = await Promise.all([
+    FirebaseAuthentication.addListener("phoneCodeSent", (event) => {
+      phoneConfirmation = { verificationId: event.verificationId, native: true };
+      resolveVerification({ verificationId: event.verificationId });
+    }),
+    FirebaseAuthentication.addListener("phoneVerificationCompleted", (event) => {
+      resolveVerification({ user: nativeUser(event) });
+    }),
+    FirebaseAuthentication.addListener("phoneVerificationFailed", (event) => {
+      rejectVerification(Object.assign(new Error(event.message || "Firebase phone verification failed."), {
+        code: event.code
+      }));
+    }),
+  ]);
+  let timeoutId;
+  try {
+    await start();
+    const timeout = new Promise((_, reject) => {
+      timeoutId = setTimeout(() => reject(new Error("Firebase did not start phone verification. Try again.")), 45_000);
+    });
+    return await Promise.race([verification, timeout]);
+  } finally {
+    if (timeoutId) clearTimeout(timeoutId);
+    await Promise.all(listeners.map((listener) => listener.remove()));
+  }
+}
+
+export async function requestPhoneCode(phoneNumber, { linkAccount = false } = {}) {
+  await ensureConfigured();
+  const linkableUser = linkAccount ? await ensureLinkableFirebaseUser() : null;
+  const linkedUid = linkableUser?.uid || "";
+  if (isNative()) {
+    const result = await observeNativePhoneVerification(async () => {
+      if (linkAccount) await FirebaseAuthentication.linkWithPhoneNumber({ phoneNumber });
+      else await FirebaseAuthentication.signInWithPhoneNumber({ phoneNumber });
+    });
+    return { ...result, linkedUid };
+  }
+  const verifier = await createPhoneRecaptchaVerifier();
+  try {
+    if (linkAccount) {
+      if (!auth.currentUser) throw new Error("Sign in to the Vortex ID before linking a phone number.");
+      phoneConfirmation = await linkWithPhoneNumber(auth.currentUser, phoneNumber, verifier);
+    } else {
+      phoneConfirmation = await signInWithPhoneNumber(auth, phoneNumber, verifier);
+    }
+  } catch (error) {
+    phoneConfirmation = null;
+    const verifier = window.vortexPhoneRecaptcha;
+    window.vortexPhoneRecaptcha = null;
+    if (verifier) {
+      try {
+        await verifier.clear();
+      } catch (cleanupError) {
+        console.warn("Could not reset the Firebase phone reCAPTCHA after a failed OTP request.", cleanupError);
+      }
+    }
+    throw error;
+  }
+  return { verificationId: "web-pending", linkedUid };
 }
 
 export async function confirmPhoneCode(verificationId, code) {
@@ -276,20 +430,24 @@ export async function confirmPhoneCode(verificationId, code) {
   return result.user;
 }
 
-export async function resendPhoneCode(verificationId, phoneNumber) {
+export async function resendPhoneCode(verificationId, phoneNumber, { linkAccount = false } = {}) {
   await ensureConfigured();
   if (!isNative()) {
     if (window.vortexPhoneRecaptcha) await window.vortexPhoneRecaptcha.clear();
     window.vortexPhoneRecaptcha = null;
-    return requestPhoneCode(phoneNumber);
+    return requestPhoneCode(phoneNumber, { linkAccount });
   }
-  return FirebaseAuthentication.signInWithPhoneNumber({ phoneNumber, resendCode: true });
+  return observeNativePhoneVerification(() => {
+    if (linkAccount) return FirebaseAuthentication.linkWithPhoneNumber({ phoneNumber, resendCode: true });
+    return FirebaseAuthentication.signInWithPhoneNumber({ phoneNumber, resendCode: true });
+  });
 }
 
 export async function resetPassword(email) {
   await ensureConfigured();
-  if (isNative()) return FirebaseAuthentication.sendPasswordResetEmail({ email });
-  return sendPasswordResetEmail(auth, email);
+  const normalizedEmail = String(email).trim().toLowerCase();
+  if (isNative()) return FirebaseAuthentication.sendPasswordResetEmail({ email: normalizedEmail });
+  return sendPasswordResetEmail(auth, normalizedEmail);
 }
 
 export async function changePassword(currentPassword, password) {
@@ -331,22 +489,33 @@ export async function biometricStatus(accountId = "") {
     const result = await VortexBiometric.isAvailable();
     const lock = accountId ? await VortexBiometric.isEnabled({ accountId }) : { enabled: false };
     return { available: Boolean(result.isAvailable), enabled: Boolean(lock.enabled) };
-  } catch {
-    return { available: false, reason: "No biometric sensor is available on this device." };
+  } catch (error) {
+    return { available: false, enabled: false, reason: error.message || "Could not check device biometric availability." };
   }
 }
 
 export async function enableBiometric(accountId, email, password) {
   if (!isNative()) throw new Error("Fingerprint unlock is available only in the Android app.");
+  const session = await FirebaseAuthentication.getCurrentUser();
+  if (session.user?.uid !== accountId || session.user?.email?.toLowerCase() !== email.toLowerCase()) {
+    throw new Error("Sign in to the Firebase account you want to protect before setting up fingerprint unlock.");
+  }
   const status = await biometricStatus(accountId);
   if (!status.available) throw new Error(status.reason || "No biometric sensor is available.");
-  await signInEmail(email, password);
+  const verifiedUser = await signInEmail(email, password);
+  if (verifiedUser.uid !== accountId) {
+    throw new Error("The password belongs to a different Firebase account.");
+  }
   await VortexBiometric.verifyIdentity();
   await VortexBiometric.setEnabled({ accountId, enabled: true });
 }
 
 export async function biometricLogin(accountId) {
   if (!isNative()) throw new Error("Fingerprint unlock is available only in the Android app.");
+  const session = await FirebaseAuthentication.getCurrentUser();
+  if (session.user?.uid !== accountId) {
+    throw new Error("This device does not have the matching signed-in Firebase session to unlock.");
+  }
   const status = await biometricStatus(accountId);
   if (!status.available || !status.enabled) {
     throw new Error(status.reason || "Fingerprint unlock is not enabled for this account.");
@@ -356,5 +525,9 @@ export async function biometricLogin(accountId) {
 
 export async function setBiometricEnabled(accountId, enabled) {
   if (!isNative()) throw new Error("Fingerprint unlock is available only in the Android app.");
+  const session = await FirebaseAuthentication.getCurrentUser();
+  if (session.user?.uid !== accountId) {
+    throw new Error("Only the currently signed-in Firebase account can change its biometric setting.");
+  }
   await VortexBiometric.setEnabled({ accountId, enabled });
 }

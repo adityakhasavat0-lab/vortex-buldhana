@@ -34,6 +34,8 @@ mkdirSync(output, { recursive: true });
 cpSync(source, output, {
   recursive: true,
   force: true,
-  filter: (path) => !path.endsWith(`${sep}media${sep}vinsta-test-reel.mp4`)
+  filter: (path) =>
+    !path.toLowerCase().endsWith(".apk") &&
+    !path.endsWith(`${sep}media${sep}vinsta-test-reel.mp4`)
 });
 console.log(`Copied Vortex web assets from ${source} to ${output}.`);

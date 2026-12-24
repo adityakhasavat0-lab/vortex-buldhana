@@ -1,6 +1,13 @@
 import { databaseRequest, listenDatabase } from "./firebase-auth.js";
 
 const usernamePattern = /^[A-Za-z0-9._]{3,30}$/;
+const firebaseUidPattern = /^[A-Za-z0-9_-]{1,128}$/;
+
+function assertFirebaseUid(uid) {
+  if (typeof uid !== "string" || !firebaseUidPattern.test(uid)) {
+    throw new Error("A valid Firebase account is required to sync Vortex account data.");
+  }
+}
 
 function newDatabaseKey() {
   const bytes = crypto.getRandomValues(new Uint8Array(16));
@@ -17,6 +24,24 @@ export function normalizeUsername(username) {
     throw new Error("Username must be 3-30 characters using letters, numbers, dots, or underscores.");
   }
   return normalized;
+}
+
+export async function getAccountSync(uid) {
+  assertFirebaseUid(uid);
+  return (await databaseRequest(`accountSync/${uid}`)) || null;
+}
+
+export async function saveAccountSync(uid, data) {
+  assertFirebaseUid(uid);
+  if (!data || typeof data !== "object" || Array.isArray(data)) {
+    throw new Error("Vortex account sync data must be an object.");
+  }
+  await databaseRequest(`accountSync/${uid}`, { method: "PATCH", body: data });
+}
+
+export function listenAccountSync(uid, onValue, onError) {
+  assertFirebaseUid(uid);
+  return listenDatabase(`accountSync/${uid}`, onValue, onError);
 }
 
 function cleanPublicProfile(profile) {
@@ -99,21 +124,26 @@ export function conversationIdFor(uid, otherUid) {
 
 export async function ensureConversation(uid, otherUid) {
   const conversationId = conversationIdFor(uid, otherUid);
-  let conversation = await databaseRequest(`conversations/${conversationId}`);
-  const members = { [uid]: true, [otherUid]: true };
-  if (!conversation) {
+  const existingId = await databaseRequest(`userChats/${uid}/${otherUid}`);
+  if (existingId && existingId !== conversationId) {
+    throw new Error("The saved chat reference does not match these Firebase users.");
+  }
+  let members = existingId
+    ? await databaseRequest(`conversations/${conversationId}/members`)
+    : null;
+  const expectedMembers = { [uid]: true, [otherUid]: true };
+  if (!members) {
     try {
       await databaseRequest(`conversations/${conversationId}`, {
         method: "PUT",
-        body: { members, createdAt: Date.now() }
+        body: { members: expectedMembers, createdAt: Date.now() }
       });
     } catch (error) {
-      conversation = await databaseRequest(`conversations/${conversationId}`);
-      if (!conversation) throw error;
+      members = await databaseRequest(`conversations/${conversationId}/members`);
+      if (!members) throw error;
     }
-    if (!conversation) conversation = { members };
   }
-  if (conversation.members?.[uid] !== true || conversation.members?.[otherUid] !== true) {
+  if (members?.[uid] !== true || members?.[otherUid] !== true) {
     throw new Error("Existing conversation membership does not match these Firebase users.");
   }
   await Promise.all([
@@ -130,6 +160,86 @@ export async function sendMessage(uid, conversationId, text) {
   const message = { senderId: uid, text: messageText, createdAt: Date.now() };
   await databaseRequest(`conversations/${conversationId}/messages/${messageId}`, { method: "PUT", body: message });
   return { id: messageId, ...message };
+}
+
+export async function setTypingStatus(uid, conversationId, isTyping) {
+  if (!uid || !conversationId) throw new Error("A signed-in user and conversation are required.");
+  const path = `conversations/${conversationId}/typing/${uid}`;
+  return databaseRequest(path, isTyping
+    ? { method: "PUT", body: Date.now() }
+    : { method: "DELETE" });
+}
+
+export function listenTyping(conversationId, onTyping, onError) {
+  return listenDatabase(`conversations/${conversationId}/typing`, (typing) => {
+    onTyping(typing || {});
+  }, onError);
+}
+
+export async function getConversationBlockState(conversationId) {
+  if (!conversationId) throw new Error("A conversation is required.");
+  return databaseRequest(`conversations/${conversationId}/blockState`);
+}
+
+export function listenConversationBlock(conversationId, onBlockState, onError) {
+  return listenDatabase(`conversations/${conversationId}/blockState`, (state) => {
+    onBlockState(state || null);
+  }, onError);
+}
+
+export async function setConversationBlocked(uid, conversationId, blocked) {
+  if (!uid || !conversationId) throw new Error("A signed-in user and conversation are required.");
+  return databaseRequest(`conversations/${conversationId}/blockState`, blocked
+    ? { method: "PUT", body: { blocked: true, blockedBy: uid, createdAt: Date.now() } }
+    : { method: "DELETE" });
+}
+
+export async function sendNotification(senderId, recipientId, entry) {
+  if (!senderId || !recipientId || senderId === recipientId) {
+    throw new Error("Notifications require a different registered recipient.");
+  }
+  if (!entry || typeof entry.id !== "string" || !entry.id || typeof entry.actionText !== "string") {
+    throw new Error("Notification data is incomplete.");
+  }
+  const notificationId = newDatabaseKey();
+  const notification = {
+    id: entry.id.slice(0, 100),
+    senderId,
+    recipientId,
+    actionType: String(entry.actionType || "").slice(0, 40),
+    actionText: entry.actionText.slice(0, 120),
+    senderUsername: String(entry.senderUsername || "").slice(0, 30),
+    senderName: String(entry.senderName || "").slice(0, 60),
+    senderAvatar: String(entry.senderAvatar || "").slice(0, 2048),
+    detail: String(entry.detail || "").slice(0, 180),
+    thumbnail: String(entry.thumbnail || "").slice(0, 2048),
+    targetType: String(entry.targetType || "").slice(0, 30),
+    targetId: String(entry.targetId || "").slice(0, 160),
+    createdAt: Date.parse(entry.createdAt) || Date.now(),
+    read: false
+  };
+  await databaseRequest(`notifications/${recipientId}/${notificationId}`, {
+    method: "PUT",
+    body: notification
+  });
+  return notificationId;
+}
+
+export function listenNotifications(uid, onNotifications, onError) {
+  return listenDatabase(`notifications/${uid}`, (notifications) => {
+    onNotifications(notifications || {});
+  }, onError, {
+    orderBy: JSON.stringify('"createdAt"'),
+    limitToLast: 300
+  });
+}
+
+export async function markNotificationRead(uid, notificationId) {
+  if (!uid || !notificationId) throw new Error("A recipient and notification are required.");
+  return databaseRequest(`notifications/${uid}/${notificationId}/read`, {
+    method: "PUT",
+    body: true
+  });
 }
 
 export function listenMessages(conversationId, onMessages, onError) {
