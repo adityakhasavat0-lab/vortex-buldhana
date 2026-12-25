@@ -736,6 +736,10 @@ def initialize_database():
                 """
             )
 
+    if os.environ.get("VORTEX_SEED_DEMO_PRODUCTS", "0") == "1":
+        from scripts.seed_shop_demo_products import seed_demo_products
+        seed_demo_products()
+
 
 
 

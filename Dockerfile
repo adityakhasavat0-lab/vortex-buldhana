@@ -16,6 +16,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     AADI_BIND=0.0.0.0 \
     AADI_PUBLIC_API=1 \
     AADI_DB_PATH=/app/data/aadi.sqlite3 \
+    VORTEX_SEED_DEMO_PRODUCTS=1 \
     VORTEX_UPLOAD_STORAGE=local \
     VORTEX_UPLOAD_STAGING_DIR=/tmp/vortex-upload-staging \
     VORTEX_TELEGRAM_CACHE_DIR=/tmp/vortex-telegram-cache \
@@ -35,6 +36,7 @@ COPY agent.py ./agent.py
 COPY system_content.py ./system_content.py
 COPY telegram_storage.py ./telegram_storage.py
 COPY scripts/run_server.py ./scripts/run_server.py
+COPY scripts/seed_shop_demo_products.py ./scripts/seed_shop_demo_products.py
 COPY owner_diagnostics.py ./owner_diagnostics.py
 COPY --from=web-build /build/static ./static
 
