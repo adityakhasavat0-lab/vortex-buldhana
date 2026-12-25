@@ -580,7 +580,6 @@
       .nav-button { flex: 1 1 0; gap: 2px; align-content: center; min-width: 0; padding: 3px; color: #bdbdbd; }
       .nav-button svg { color: var(--accent); }
       .nav-button span { font-size: 8px; }
-      .nav-button[data-destination="earning-store"] span { white-space: nowrap; }
       .nav-button[aria-current="page"] { color: #fff; }
       .nav-button[aria-current="page"] svg { stroke-width: 2.5; }
       .nav-button.camera-nav svg { width: 29px; height: 29px; }
@@ -3237,7 +3236,7 @@
           <p class="profile-user-id-count" id="profile-user-id-count" aria-live="polite">V-User IDs saved on this device: 0</p>
           <div class="profile-summary"><button class="profile-photo" type="button" id="profile-avatar" data-profile-action="avatar" aria-label="Change profile photo"><span id="profile-avatar-initial" aria-hidden="true">V</span><img id="profile-avatar-image" alt="" loading="lazy" hidden></button><input class="profile-avatar-input" id="profile-avatar-input" type="file" accept="image/jpeg,image/png,image/webp"><div class="profile-counts"><div><strong id="profile-post-count">0</strong><span>posts</span></div><div><button class="profile-count-trigger" type="button" id="profile-follower-count" aria-haspopup="dialog" aria-controls="followers-following-modal"><strong>0</strong><span>followers</span></button></div><div><button class="profile-count-trigger" type="button" id="profile-following-count" aria-haspopup="dialog" aria-controls="followers-following-modal"><strong>0</strong><span>following</span></button></div></div></div>
           <div class="profile-bio"><span id="profile-bio-text">Making moments feel a little more vivid. ✨</span><a id="profile-external-link" href="" target="_blank" rel="noopener noreferrer" hidden></a></div>
-          <div class="profile-tools"><button type="button" id="demo-user-inspector-open" aria-haspopup="dialog" aria-expanded="false" aria-controls="demo-user-inspector">Browse DEMO users</button><button type="button" data-profile-action="edit">Edit profile</button><button type="button" data-profile-action="share">Share profile</button><button type="button" id="seed-admin-open" hidden>Creator Control</button><button type="button" data-destination="earning-store" id="profile-shop-dashboard-open" aria-label="Open Earning and Store seller dashboard">Earning / Store</button></div>
+          <div class="profile-tools"><button type="button" id="demo-user-inspector-open" aria-haspopup="dialog" aria-expanded="false" aria-controls="demo-user-inspector">Browse DEMO users</button><button type="button" data-profile-action="edit">Edit profile</button><button type="button" data-profile-action="share">Share profile</button><button type="button" id="seed-admin-open" hidden>Creator Control</button></div>
           <section class="profile-panel" id="settings-dashboard" aria-labelledby="settings-heading" hidden>
             <h3 id="settings-heading">Settings Dashboard</h3>
             <button class="viral-badge-share" type="button" id="viral-share-trigger" data-profile-action="viral-share">Share Vortex Profile/Post · 0/3</button>
@@ -18754,9 +18753,6 @@
           document.querySelector("#shop-drop-pin-input").value = shopConfig.pinCode;
           document.querySelector("#shop-location-modal").hidden = true;
           document.querySelector("#shop-location-open").focus();
-        });
-        document.querySelector("#profile-shop-dashboard-open").addEventListener("click", () => {
-          window.setTimeout(() => void openShopSellModal(), 0);
         });
         document.querySelector("#shop-photo-continue").addEventListener("click", () => {
           if (!shopProductImageData) {
