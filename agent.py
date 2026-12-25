@@ -546,6 +546,10 @@ def initialize_database():
                 slot INTEGER NOT NULL UNIQUE CHECK (slot BETWEEN 1 AND 1000000),
                 install_key TEXT NOT NULL UNIQUE,
                 profile_json TEXT NOT NULL DEFAULT '{}',
+                role TEXT NOT NULL DEFAULT 'user'
+                    CHECK (role IN ('user', 'approved_seller', 'admin')),
+                is_approved_seller INTEGER NOT NULL DEFAULT 0
+                    CHECK (is_approved_seller IN (0, 1)),
                 created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
                 updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
             )
@@ -603,6 +607,21 @@ def initialize_database():
                 is_demo INTEGER NOT NULL DEFAULT 0,
                 market_tier TEXT NOT NULL DEFAULT 'local'
                     CHECK (market_tier IN ('local', 'premium'))
+            )
+            """
+        )
+        connection.execute(
+            """
+            CREATE TABLE IF NOT EXISTS shops (
+                id TEXT PRIMARY KEY,
+                name TEXT NOT NULL,
+                owner_name TEXT NOT NULL,
+                area TEXT NOT NULL,
+                category TEXT NOT NULL,
+                phone TEXT NOT NULL,
+                is_active INTEGER NOT NULL DEFAULT 1
+                    CHECK (is_active IN (0, 1)),
+                created_at INTEGER NOT NULL
             )
             """
         )
@@ -674,6 +693,25 @@ def initialize_database():
                 ALTER TABLE shop_products
                 ADD COLUMN market_tier TEXT NOT NULL DEFAULT 'local'
                     CHECK (market_tier IN ('local', 'premium'))
+                """
+            )
+        account_columns = {
+            row["name"] for row in connection.execute("PRAGMA table_info(vortex_accounts)")
+        }
+        if "role" not in account_columns:
+            connection.execute(
+                """
+                ALTER TABLE vortex_accounts
+                ADD COLUMN role TEXT NOT NULL DEFAULT 'user'
+                    CHECK (role IN ('user', 'approved_seller', 'admin'))
+                """
+            )
+        if "is_approved_seller" not in account_columns:
+            connection.execute(
+                """
+                ALTER TABLE vortex_accounts
+                ADD COLUMN is_approved_seller INTEGER NOT NULL DEFAULT 0
+                    CHECK (is_approved_seller IN (0, 1))
                 """
             )
 
@@ -767,7 +805,10 @@ def save_or_restore_vortex_account(firebase_uid, install_key, saved_demo_id, dev
     with connect_database() as connection:
         connection.execute("BEGIN IMMEDIATE")
         account = connection.execute(
-            "SELECT slot, install_key, profile_json FROM vortex_accounts WHERE firebase_uid = ?",
+            """
+            SELECT slot, install_key, profile_json, role, is_approved_seller
+            FROM vortex_accounts WHERE firebase_uid = ?
+            """,
             (firebase_uid,),
         ).fetchone()
         if account is None:
@@ -796,9 +837,13 @@ def save_or_restore_vortex_account(firebase_uid, install_key, saved_demo_id, dev
             )
             stored_profile = clean_profile
             account_install_key = install_key
+            account_role = "user"
+            account_approved = False
         else:
             slot = account["slot"]
             account_install_key = account["install_key"]
+            account_role = account["role"]
+            account_approved = account["is_approved_seller"] == 1
             try:
                 stored_profile = clean_vortex_account_profile(json.loads(account["profile_json"]))
             except (json.JSONDecodeError, ValueError) as error:
@@ -830,6 +875,8 @@ def save_or_restore_vortex_account(firebase_uid, install_key, saved_demo_id, dev
         "followers": DEMO_ID_FOLLOWERS,
         "following": DEMO_ID_FOLLOWING,
         "profile": stored_profile,
+        "role": account_role,
+        "isApprovedSeller": account_approved,
         "newDevice": new_device,
         "notificationPending": known_device is None or known_device["notification_sent"] != 1,
     }
@@ -2373,6 +2420,39 @@ class AadiHandler(BaseHTTPRequestHandler):
         claims = getattr(self, "_firebase_user", None)
         return str(claims.get("uid", claims.get("sub", ""))) if isinstance(claims, dict) else ""
 
+    def vortex_account_role(self):
+        uid = self.firebase_uid()
+        if not uid:
+            return "user", False
+        with connect_database() as connection:
+            account = connection.execute(
+                """
+                SELECT role, is_approved_seller
+                FROM vortex_accounts WHERE firebase_uid = ?
+                """,
+                (uid,),
+            ).fetchone()
+        if account is None:
+            return "user", False
+        role = account["role"] if account["role"] in {"user", "approved_seller", "admin"} else "user"
+        approved = account["is_approved_seller"] == 1
+        return role, approved
+
+    def require_shop_seller_access(self, unauthenticated_message="Sign in to Vortex before managing products."):
+        if not self.firebase_authenticated():
+            self.send_json(401, {"error": unauthenticated_message})
+            return False
+        try:
+            role, approved = self.vortex_account_role()
+        except sqlite3.Error as error:
+            print(f"[Aadi] Could not read Vortex seller role: {error}")
+            self.send_json(503, {"error": "Seller access could not be verified."})
+            return False
+        if role == "admin" or (role == "approved_seller" and approved):
+            return True
+        self.send_json(403, {"error": "Seller approval is required to manage products."})
+        return False
+
     def set_local_auto_upload_session(self):
         watcher = self.__class__.auto_upload_watcher
         if os.environ.get("AADI_PUBLIC_API") != "1":
@@ -3331,8 +3411,8 @@ class AadiHandler(BaseHTTPRequestHandler):
             return self.send_json(503, {"error": "Your V-Shop dashboard could not be loaded."})
 
     def create_shop_product(self):
-        if not self.firebase_authenticated():
-            return self.send_json(401, {"error": "Sign in to Vortex before listing a product."})
+        if not self.require_shop_seller_access("Sign in to Vortex before listing a product."):
+            return
         uid = str(getattr(self, "_firebase_user", {}).get("uid", ""))
         try:
             length = int(self.headers.get("Content-Length", "0"))
@@ -3421,6 +3501,113 @@ class AadiHandler(BaseHTTPRequestHandler):
         except (OSError, sqlite3.Error) as error:
             print(f"[Aadi] Could not save V-Shop product for {uid}: {error}")
             return self.send_json(503, {"error": "Your product could not be saved on this server."})
+
+    def update_shop_product(self, product_id):
+        if not self.require_shop_seller_access():
+            return
+        uid = str(getattr(self, "_firebase_user", {}).get("uid", ""))
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            if not 1 <= length <= SHOP_REQUEST_MAX_BYTES:
+                raise ValueError("The product details or image are too large.")
+            request = json.loads(self.rfile.read(length))
+            if not isinstance(request, dict):
+                raise ValueError("Product details must be an object.")
+            role, _ = self.vortex_account_role()
+            with connect_database() as connection:
+                current = connection.execute(
+                    "SELECT * FROM shop_products WHERE id = ?", (product_id,)
+                ).fetchone()
+                if current is None:
+                    return self.send_json(404, {"error": "This V-Shop listing was not found."})
+                if role != "admin" and current["seller_uid"] != uid:
+                    return self.send_json(403, {"error": "You can only edit your own product."})
+                title = request.get("title", current["title"])
+                description = request.get("description", current["description"])
+                category = request.get("category", current["category"])
+                market_tier = request.get("marketTier", current["market_tier"])
+                price_paise = request.get("pricePaise", current["price_paise"])
+                pickup_address = request.get("pickupAddress", current["pickup_address"])
+                pickup_pin = request.get("pickupPin", current["pickup_pin"])
+                phone = request.get("sellerPhone", current["seller_phone"])
+                image_data = request.get("imageData", current["image_data"])
+                if not isinstance(title, str) or not title.strip() or len(title.strip()) > 100:
+                    raise ValueError("Product title must be between 1 and 100 characters.")
+                if not isinstance(description, str) or len(description.strip()) > 1200:
+                    raise ValueError("Product description must be no longer than 1,200 characters.")
+                if category not in SHOP_CATEGORIES:
+                    raise ValueError("Choose a valid V-Shop category.")
+                if market_tier not in {"local", "premium"}:
+                    raise ValueError("Choose a valid V-Shop market.")
+                if isinstance(price_paise, bool) or not isinstance(price_paise, int) or not 100 <= price_paise <= 100_000_000:
+                    raise ValueError("Enter a product price between ₹1 and ₹10,00,000.")
+                if not isinstance(pickup_address, str) or not 10 <= len(pickup_address.strip()) <= 500:
+                    raise ValueError("Enter the seller pickup address (10 to 500 characters).")
+                config = self.shop_config()
+                if pickup_pin != config["pinCode"]:
+                    raise ValueError(f"V-Shop currently accepts seller pickup addresses in {config['city']} ({config['pinCode']}) only.")
+                if not isinstance(phone, str) or not re.fullmatch(r"[6-9]\d{9}", phone.strip()):
+                    raise ValueError("Enter a valid 10-digit Indian mobile number.")
+                if not isinstance(image_data, str) or len(image_data) > SHOP_REQUEST_MAX_BYTES:
+                    raise ValueError("Choose a product image smaller than 256 KB.")
+                image_match = re.fullmatch(
+                    r"data:image/(jpeg|png|webp);base64,([A-Za-z0-9+/]+={0,2})",
+                    image_data,
+                )
+                if not image_match:
+                    raise ValueError("Product image must be a JPEG, PNG, or WebP image.")
+                image_format, encoded_image = image_match.groups()
+                image_bytes = base64.b64decode(encoded_image, validate=True)
+                signatures = {
+                    "jpeg": image_bytes.startswith(b"\xff\xd8\xff"),
+                    "png": image_bytes.startswith(b"\x89PNG\r\n\x1a\n"),
+                    "webp": image_bytes.startswith(b"RIFF") and image_bytes[8:12] == b"WEBP",
+                }
+                if not 1 <= len(image_bytes) <= SHOP_IMAGE_MAX_BYTES or not signatures[image_format]:
+                    raise ValueError("Product image must be a valid image smaller than 256 KB.")
+                connection.execute(
+                    """
+                    UPDATE shop_products SET title = ?, price_paise = ?, category = ?,
+                        market_tier = ?, description = ?, image_data = ?, pickup_address = ?,
+                        pickup_pin = ?, seller_phone = ?
+                    WHERE id = ?
+                    """,
+                    (
+                        title.strip(), price_paise, category, market_tier, description.strip(),
+                        image_data, pickup_address.strip(), pickup_pin, phone.strip(), product_id,
+                    ),
+                )
+                updated = connection.execute(
+                    "SELECT * FROM shop_products WHERE id = ?", (product_id,)
+                ).fetchone()
+            return self.send_json(200, {"product": self.shop_public_product(updated)})
+        except (json.JSONDecodeError, UnicodeDecodeError) as error:
+            return self.send_json(400, {"error": f"Invalid product JSON: {error}"})
+        except (ValueError, TypeError) as error:
+            return self.send_json(400, {"error": str(error)})
+        except (OSError, sqlite3.Error) as error:
+            print(f"[Aadi] Could not update V-Shop product {product_id}: {error}")
+            return self.send_json(503, {"error": "Your product could not be updated."})
+
+    def delete_shop_product(self, product_id):
+        if not self.require_shop_seller_access():
+            return
+        uid = str(getattr(self, "_firebase_user", {}).get("uid", ""))
+        try:
+            role, _ = self.vortex_account_role()
+            with connect_database() as connection:
+                current = connection.execute(
+                    "SELECT seller_uid FROM shop_products WHERE id = ?", (product_id,)
+                ).fetchone()
+                if current is None:
+                    return self.send_json(404, {"error": "This V-Shop listing was not found."})
+                if role != "admin" and current["seller_uid"] != uid:
+                    return self.send_json(403, {"error": "You can only delete your own product."})
+                connection.execute("DELETE FROM shop_products WHERE id = ?", (product_id,))
+            return self.send_json(200, {"deleted": True})
+        except sqlite3.Error as error:
+            print(f"[Aadi] Could not delete V-Shop product {product_id}: {error}")
+            return self.send_json(503, {"error": "Your product could not be deleted."})
 
     def create_shop_order(self):
         if not self.firebase_authenticated():
@@ -4906,6 +5093,9 @@ class AadiHandler(BaseHTTPRequestHandler):
         request_path = urllib.parse.urlsplit(self.path).path
         if request_path.startswith("/api/") and not self.require_firebase_auth():
             return
+        product_update = re.fullmatch(r"/api/shop/products/(shop-[a-f0-9]{32})", request_path)
+        if product_update:
+            return self.update_shop_product(product_update.group(1))
         upload_chunk = re.fullmatch(r"/api/uploads/([a-f0-9]{32})/([0-9]{1,8})", request_path)
         if not upload_chunk:
             return self.send_json(404, {"error": "Not found."})
@@ -4917,6 +5107,9 @@ class AadiHandler(BaseHTTPRequestHandler):
         request_path = urllib.parse.urlsplit(self.path).path
         if request_path.startswith("/api/") and not self.require_firebase_auth():
             return
+        product_delete = re.fullmatch(r"/api/shop/products/(shop-[a-f0-9]{32})", request_path)
+        if product_delete:
+            return self.delete_shop_product(product_delete.group(1))
         if request_path == "/api/shared-media":
             if not self.media_authorized() or not self.local_uploads_enabled():
                 return self.send_json(403, {"error": "Media sharing is available only to devices on the enabled private Wi-Fi network."})

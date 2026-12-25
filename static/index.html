@@ -3023,7 +3023,7 @@
         <section class="view shop-view" id="view-shop" data-view="shop" aria-label="V-Shop">
           <header class="shop-heading-row">
             <div><h2>V-Shop</h2><p id="shop-area-label">Local finds · Buldhana</p></div>
-            <button type="button" class="shop-sell-button" id="shop-sell-open">＋ Sell Item</button>
+            <button type="button" class="shop-sell-button" id="shop-sell-open" hidden>＋ Sell Item</button>
           </header>
           <label class="shop-search" for="shop-search-input">
             <span aria-hidden="true">⌕</span>
@@ -3122,7 +3122,7 @@
             <div class="shop-dashboard-section">
               <div class="shop-dashboard-heading">
                 <h3 id="shop-dashboard-heading">Seller Dashboard</h3>
-                <button type="button" class="shop-primary-button" id="shop-dashboard-add">＋ Add Product</button>
+                <button type="button" class="shop-primary-button" id="shop-dashboard-add" hidden>＋ Add Product</button>
               </div>
               <p class="shop-dashboard-status" id="shop-dashboard-status" role="status" aria-live="polite">Sign in to manage products and local orders.</p>
               <div class="shop-dashboard-products" id="shop-dashboard-products" aria-label="Your V-Shop listings"></div>
@@ -3309,7 +3309,7 @@
           <section class="profile-shop-hub" id="profile-shop-hub" role="tabpanel" aria-label="V-Shop market hub" hidden>
             <header class="profile-shop-hub-heading">
               <div><h3>V-Shop Market Hub</h3><p>Find local sellers and shops in Buldhana.</p></div>
-              <button class="profile-shop-sell-button" type="button" id="profile-shop-sell-open">＋ Sell Now</button>
+              <button class="profile-shop-sell-button" type="button" id="profile-shop-sell-open" hidden>＋ Sell Now</button>
             </header>
             <div class="profile-shop-market-cards">
               <button class="profile-shop-market-card" type="button" data-profile-market-tier="local">
@@ -5261,10 +5261,15 @@
               name: storedCurrentUser.name.slice(0, 60),
               email: typeof storedCurrentUser.email === "string" ? storedCurrentUser.email.slice(0, 254) : "",
               phone: typeof storedCurrentUser.phone === "string" ? storedCurrentUser.phone.slice(0, 30) : "",
-              avatar: typeof storedCurrentUser.avatar === "string" && /^data:image\/(?:jpeg|png|webp);base64,/i.test(storedCurrentUser.avatar) ? storedCurrentUser.avatar : ""
+              avatar: typeof storedCurrentUser.avatar === "string" && /^data:image\/(?:jpeg|png|webp);base64,/i.test(storedCurrentUser.avatar) ? storedCurrentUser.avatar : "",
+              role: ["user", "approved_seller", "admin"].includes(storedCurrentUser.role)
+                ? storedCurrentUser.role : "user",
+              isApprovedSeller: storedCurrentUser.isApprovedSeller === true
             }
           : null;
         let isLoggedIn = localStorage.getItem(isLoggedInStorageKey) === "true" && currentUser !== null;
+        let vortexAccountRole = currentUser?.role || "user";
+        let vortexSellerApproved = currentUser?.isApprovedSeller === true;
         let isDemoSession = localStorage.getItem(demoSessionStorageKey) === "true"
           && ["localhost", "127.0.0.1"].includes(window.location.hostname)
           && currentUser?.id === "local-demo";
@@ -5393,6 +5398,10 @@
           persistAccountRegistry();
           currentUser = user;
           isLoggedIn = true;
+          vortexAccountRole = ["user", "approved_seller", "admin"].includes(user.role)
+            ? user.role : "user";
+          vortexSellerApproved = user.isApprovedSeller === true;
+          updateShopSellerControls();
           return needsReload;
         }
 
@@ -9385,6 +9394,9 @@
           allocatedDemoId = "";
           isLoggedIn = false;
           currentUser = null;
+          vortexAccountRole = "user";
+          vortexSellerApproved = false;
+          updateShopSellerControls();
           activeAccountId = "guest";
           accountRegistry.activeId = "guest";
           localStorage.setItem(isLoggedInStorageKey, "false");
@@ -17519,6 +17531,12 @@
             }
             if (firebaseUserId !== user.id || currentUser?.id !== user.id) return;
             if (response.status === 501) {
+              vortexAccountRole = "user";
+              vortexSellerApproved = false;
+              currentUser.role = "user";
+              currentUser.isApprovedSeller = false;
+              localStorage.setItem(currentUserStorageKey, JSON.stringify(currentUser));
+              updateShopSellerControls();
               await allocateLegacyDemoId(user, installKey, allocationStorageKey, savedAllocation);
               return;
             }
@@ -17526,12 +17544,20 @@
             if (!/^VU-[0-9]{6,7}$/.test(result.demoId) || !Number.isSafeInteger(result.slot)
                 || result.followers !== 0 || result.following !== 0
                 || !/^[a-f0-9]{32}$/.test(result.installKey)
-                || typeof result.newDevice !== "boolean" || typeof result.notificationPending !== "boolean") {
+                || typeof result.newDevice !== "boolean" || typeof result.notificationPending !== "boolean"
+                || !["user", "approved_seller", "admin"].includes(result.role)
+                || typeof result.isApprovedSeller !== "boolean") {
               throw new Error("The Vortex server returned an invalid multi-device account session.");
             }
             allocatedDemoId = result.demoId;
             localStorage.setItem(allocationStorageKey, allocatedDemoId);
             localStorage.setItem(installKeyStorageKey, result.installKey);
+            vortexAccountRole = result.role;
+            vortexSellerApproved = result.isApprovedSeller;
+            currentUser.role = result.role;
+            currentUser.isApprovedSeller = result.isApprovedSeller;
+            localStorage.setItem(currentUserStorageKey, JSON.stringify(currentUser));
+            updateShopSellerControls();
             profile.followers = result.followers;
             profile.following = result.following;
             applySyncedAccountProfile(result.profile);
@@ -17708,6 +17734,7 @@
           }
         }
 
+        updateShopSellerControls();
         setupStoreUI();
         setupReelUI();
         setupShareAndUploadUI();
@@ -18576,9 +18603,23 @@
         }
 
         function hasShopAccount(reason) {
-          if (firebaseUserId && isLoggedIn) return true;
+          if (firebaseUserId && isLoggedIn) {
+            if (vortexAccountRole === "admin"
+                || (vortexAccountRole === "approved_seller" && vortexSellerApproved)) return true;
+            showReelFeedback("Seller approval is required to list products.");
+            return false;
+          }
           openAuthModal(`${reason} Sign in with Gmail/Google to continue. Local demo mode cannot publish products, place orders, or start seller chats.`, "login");
           return false;
+        }
+
+        function updateShopSellerControls() {
+          const canSell = vortexAccountRole === "admin"
+            || (vortexAccountRole === "approved_seller" && vortexSellerApproved);
+          ["shop-sell-open", "shop-dashboard-add", "profile-shop-sell-open"].forEach((id) => {
+            const button = document.querySelector(`#${id}`);
+            if (button) button.hidden = !canSell;
+          });
         }
 
         function setShopSellStep(step) {

@@ -1,0 +1,538 @@
+import base64
+import hashlib
+import io
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+import agent
+from scripts import seed_shop_demo_products
+
+
+class VortexShopTests(unittest.TestCase):
+    def setUp(self):
+        self.temporary_directory = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temporary_directory.cleanup)
+        database_override = patch(
+            "agent.database_path",
+            return_value=Path(self.temporary_directory.name) / "shop.sqlite3",
+        )
+        database_override.start()
+        self.addCleanup(database_override.stop)
+        environment = patch.dict(
+            "os.environ",
+            {
+                "AADI_PUBLIC_API": "1",
+                "VORTEX_SHOP_CITY": "Buldhana",
+                "VORTEX_SHOP_PIN_CODE": "443001",
+                "VORTEX_SHOP_DELIVERY_FEE_PAISE": "5000",
+            },
+            clear=False,
+        )
+        environment.start()
+        self.addCleanup(environment.stop)
+        agent.initialize_database()
+
+    @staticmethod
+    def request_handler(
+        body=None,
+        uid="seller-uid",
+        username="local.seller",
+        path="",
+        role="approved_seller",
+        approved=True,
+    ):
+        handler = object.__new__(agent.AadiHandler)
+        payload = json.dumps(body or {}).encode("utf-8")
+        handler.headers = {"Content-Length": str(len(payload))}
+        handler.rfile = io.BytesIO(payload)
+        handler.path = path
+        handler._firebase_user = {
+            "uid": uid,
+            "name": username,
+            "email_verified": True,
+        }
+        handler.responses = []
+        handler.send_json = lambda status, value: handler.responses.append((status, value))
+        slot = int(hashlib.sha256(uid.encode("utf-8")).hexdigest()[:8], 16) % 999999 + 1
+        install_key = hashlib.sha256(f"{uid}:install".encode("utf-8")).hexdigest()
+        with agent.connect_database() as connection:
+            connection.execute(
+                """
+                INSERT INTO vortex_accounts (
+                    firebase_uid, slot, install_key, profile_json, role, is_approved_seller
+                ) VALUES (?, ?, ?, '{}', ?, ?)
+                ON CONFLICT(firebase_uid) DO UPDATE SET
+                    role = excluded.role,
+                    is_approved_seller = excluded.is_approved_seller
+                """,
+                (uid, slot, install_key, role, int(approved)),
+            )
+        return handler
+
+    def create_product(self, seller_uid="seller-uid", market_tier="local"):
+        image = b"\x89PNG\r\n\x1a\n" + b"small-test-image"
+        request = {
+            "sellerUsername": "local.seller",
+            "title": "Handmade basket",
+            "pricePaise": 12500,
+            "category": "Homemade",
+            "marketTier": market_tier,
+            "description": "Locally made",
+            "pickupAddress": "12 Market Road, Buldhana",
+            "pickupPin": "443001",
+            "sellerPhone": "9876543210",
+            "imageData": "data:image/png;base64," + base64.b64encode(image).decode("ascii"),
+        }
+        handler = self.request_handler(request, uid=seller_uid)
+        handler.create_shop_product()
+        status, response = handler.responses[-1]
+        self.assertEqual(status, 201)
+        return response["product"]
+
+    def test_public_shop_listing_never_exposes_seller_contact_or_pickup(self):
+        product = self.create_product()
+        handler = self.request_handler(path="/api/shop/products?limit=24&offset=0")
+        handler.get_shop_products()
+
+        status, response = handler.responses[-1]
+        self.assertEqual(status, 200)
+        self.assertEqual(response["city"], "Buldhana")
+        self.assertEqual(response["pinCode"], "443001")
+        self.assertEqual(response["deliveryFeePaise"], 5000)
+        self.assertEqual(response["products"][0]["id"], product["id"])
+        self.assertEqual(response["products"][0]["marketTier"], "local")
+        self.assertNotIn("sellerPhone", response["products"][0])
+        self.assertNotIn("pickupAddress", response["products"][0])
+
+    def test_normal_user_cannot_create_or_edit_products(self):
+        request = {
+            "sellerUsername": "local.seller",
+            "title": "Handmade basket",
+            "pricePaise": 12500,
+            "category": "Homemade",
+            "marketTier": "local",
+            "description": "Locally made",
+            "pickupAddress": "12 Market Road, Buldhana",
+            "pickupPin": "443001",
+            "sellerPhone": "9876543210",
+            "imageData": "data:image/png;base64,"
+            + base64.b64encode(b"\x89PNG\r\n\x1a\nsmall-test-image").decode("ascii"),
+        }
+        create = self.request_handler(request, role="user", approved=False)
+        create.create_shop_product()
+        self.assertEqual(create.responses[-1][0], 403)
+
+        update = self.request_handler(
+            {"title": "Updated"},
+            uid="seller-uid",
+            role="user",
+            approved=False,
+            path="/api/shop/products/shop-00000000000000000000000000000000",
+        )
+        update.update_shop_product("shop-00000000000000000000000000000000")
+        self.assertEqual(update.responses[-1][0], 403)
+
+        delete = self.request_handler(
+            uid="seller-uid",
+            role="user",
+            approved=False,
+            path="/api/shop/products/shop-00000000000000000000000000000000",
+        )
+        delete.delete_shop_product("shop-00000000000000000000000000000000")
+        self.assertEqual(delete.responses[-1][0], 403)
+
+    def test_new_account_defaults_to_user_role(self):
+        result = agent.save_or_restore_vortex_account(
+            "new-user-uid",
+            "a" * 32,
+            "",
+            "b" * 32,
+            "Test device",
+            {},
+        )
+        self.assertEqual(result["role"], "user")
+        self.assertFalse(result["isApprovedSeller"])
+
+    def test_shops_table_has_required_market_fields(self):
+        with agent.connect_database() as connection:
+            columns = {
+                row["name"] for row in connection.execute("PRAGMA table_info(shops)")
+            }
+        self.assertEqual(
+            columns,
+            {
+                "id", "name", "owner_name", "area", "category", "phone",
+                "is_active", "created_at",
+            },
+        )
+
+    def test_existing_accounts_gain_role_columns(self):
+        with agent.connect_database() as connection:
+            connection.execute("DROP TABLE vortex_account_devices")
+            connection.execute("DROP TABLE vortex_accounts")
+            connection.execute(
+                """
+                CREATE TABLE vortex_accounts (
+                    firebase_uid TEXT PRIMARY KEY,
+                    slot INTEGER NOT NULL,
+                    install_key TEXT NOT NULL,
+                    profile_json TEXT NOT NULL DEFAULT '{}',
+                    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+                )
+                """
+            )
+        agent.initialize_database()
+        with agent.connect_database() as connection:
+            columns = {
+                row["name"] for row in connection.execute("PRAGMA table_info(vortex_accounts)")
+            }
+        self.assertIn("role", columns)
+        self.assertIn("is_approved_seller", columns)
+
+    def test_shop_config_includes_buldhana_map_center_bounds_and_area_zones(self):
+        config = agent.AadiHandler.shop_config()
+        self.assertEqual(config["pinCode"], "443001")
+        self.assertEqual(config["mapCenter"], {"lat": 20.5292, "lng": 76.1845})
+        self.assertEqual(config["mapBounds"]["south"], 20.48)
+        self.assertEqual(config["mapBounds"]["north"], 20.58)
+        self.assertIn("Buldhana Central", {
+            zone["areaZone"] for zone in config["areaZones"]
+        })
+
+    def test_shop_pin_configuration_cannot_expand_checkout_beyond_buldhana_pin(self):
+        with patch.dict("os.environ", {"VORTEX_SHOP_PIN_CODE": "443002"}):
+            self.assertEqual(agent.AadiHandler.shop_config()["pinCode"], "443001")
+
+    def test_market_tier_filters_products_and_can_combine_with_category(self):
+        local_product = self.create_product()
+        premium_product = self.create_product(market_tier="premium")
+
+        for tier, expected_id in (
+            ("local", local_product["id"]),
+            ("premium", premium_product["id"]),
+        ):
+            handler = self.request_handler(
+                path=f"/api/shop/products?category=Homemade&marketTier={tier}&limit=24&offset=0"
+            )
+            handler.get_shop_products()
+
+            status, response = handler.responses[-1]
+            self.assertEqual(status, 200)
+            self.assertEqual([product["id"] for product in response["products"]], [expected_id])
+
+    def test_invalid_market_tier_is_rejected_for_filter_and_listing(self):
+        feed = self.request_handler(path="/api/shop/products?marketTier=unknown")
+        feed.get_shop_products()
+        self.assertEqual(feed.responses[-1][0], 400)
+
+        image = b"\x89PNG\r\n\x1a\nsmall-test-image"
+        request = {
+            "sellerUsername": "local.seller",
+            "title": "Handmade basket",
+            "pricePaise": 12500,
+            "category": "Homemade",
+            "marketTier": "unknown",
+            "description": "",
+            "pickupAddress": "12 Market Road, Buldhana",
+            "pickupPin": "443001",
+            "sellerPhone": "9876543210",
+            "imageData": "data:image/png;base64," + base64.b64encode(image).decode("ascii"),
+        }
+        listing = self.request_handler(request)
+        listing.create_shop_product()
+        self.assertEqual(listing.responses[-1][0], 400)
+
+    def test_seller_outside_local_pin_cannot_publish(self):
+        request = {
+            "sellerUsername": "local.seller",
+            "title": "Handmade basket",
+            "pricePaise": 12500,
+            "category": "Homemade",
+            "description": "",
+            "pickupAddress": "12 Market Road, Buldhana",
+            "pickupPin": "443002",
+            "sellerPhone": "9876543210",
+            "imageData": "data:image/png;base64," + base64.b64encode(
+                b"\x89PNG\r\n\x1a\nimage"
+            ).decode("ascii"),
+        }
+        handler = self.request_handler(request)
+        handler.create_shop_product()
+
+        status, response = handler.responses[-1]
+        self.assertEqual(status, 400)
+        self.assertIn("Buldhana", response["error"])
+
+    def test_cod_order_records_private_pickup_and_drop_for_participants(self):
+        product = self.create_product()
+        handler = self.request_handler(
+            {
+                "productId": product["id"],
+                "buyerUsername": "local.buyer",
+                "dropAddress": "8 Station Road, Buldhana",
+                "dropCity": "Buldhana",
+                "dropPin": "443001",
+            },
+            uid="buyer-uid",
+        )
+        handler.create_shop_order()
+
+        status, response = handler.responses[-1]
+        order = response["order"]
+        self.assertEqual(status, 201)
+        self.assertTrue(order["id"].startswith("VS-"))
+        self.assertEqual(order["paymentMethod"], "COD")
+        self.assertEqual(order["pickupAddress"], "12 Market Road, Buldhana")
+        self.assertEqual(order["dropAddress"], "8 Station Road, Buldhana")
+        self.assertIsNone(order["deliveryLat"])
+        self.assertIsNone(order["deliveryLng"])
+        self.assertEqual(order["areaZone"], "")
+        self.assertEqual(order["totalPaise"], 17500)
+        self.assertEqual(order["status"], "Awaiting local delivery assignment")
+
+    def test_cod_order_saves_map_coordinates_and_server_matched_area_zone(self):
+        product = self.create_product()
+        handler = self.request_handler(
+            {
+                "productId": product["id"],
+                "buyerUsername": "local.buyer",
+                "dropAddress": "Near Buldhana Central, Buldhana",
+                "dropCity": "Buldhana",
+                "dropPin": "443001",
+                "deliveryLat": 20.5292,
+                "deliveryLng": 76.1845,
+                "areaZone": "untrusted client value",
+            },
+            uid="buyer-uid",
+        )
+        handler.create_shop_order()
+
+        status, response = handler.responses[-1]
+        order = response["order"]
+        self.assertEqual(status, 201)
+        self.assertEqual(order["deliveryLat"], 20.5292)
+        self.assertEqual(order["deliveryLng"], 76.1845)
+        self.assertEqual(order["areaZone"], "Buldhana Central")
+        with agent.connect_database() as connection:
+            row = connection.execute(
+                "SELECT delivery_lat, delivery_lng, area_zone FROM shop_orders WHERE id = ?",
+                (order["id"],),
+            ).fetchone()
+        self.assertEqual(tuple(row), (20.5292, 76.1845, "Buldhana Central"))
+
+    def test_order_rejects_partial_or_out_of_area_map_coordinates(self):
+        product = self.create_product()
+        base = {
+            "productId": product["id"],
+            "buyerUsername": "local.buyer",
+            "dropAddress": "Near Buldhana Central, Buldhana",
+            "dropCity": "Buldhana",
+            "dropPin": "443001",
+        }
+        for location, error in (
+            ({"deliveryLat": 20.5292}, "valid Buldhana map location"),
+            (
+                {"deliveryLat": 21.0, "deliveryLng": 76.1845},
+                "within Buldhana",
+            ),
+        ):
+            with self.subTest(location=location):
+                handler = self.request_handler({**base, **location}, uid="buyer-uid")
+                handler.create_shop_order()
+                status, response = handler.responses[-1]
+                self.assertEqual(status, 400)
+                self.assertIn(error, response["error"])
+
+    def test_order_outside_local_pin_is_rejected(self):
+        product = self.create_product()
+        handler = self.request_handler(
+            {
+                "productId": product["id"],
+                "buyerUsername": "local.buyer",
+                "dropAddress": "8 Station Road, Buldhana",
+                "dropCity": "Buldhana",
+                "dropPin": "443002",
+            },
+            uid="buyer-uid",
+        )
+        handler.create_shop_order()
+
+        status, response = handler.responses[-1]
+        self.assertEqual(status, 400)
+        self.assertIn("443001", response["error"])
+
+    def test_selling_requires_firebase_authentication(self):
+        handler = self.request_handler()
+        handler._firebase_user = None
+        handler.create_shop_product()
+
+        status, response = handler.responses[-1]
+        self.assertEqual(status, 401)
+        self.assertEqual(response["error"], "Sign in to Vortex before listing a product.")
+
+    def test_listing_without_username_uses_authenticated_identity_and_persists(self):
+        image = b"\x89PNG\r\n\x1a\nsmall-test-image"
+        request = {
+            "title": "Handmade basket",
+            "pricePaise": 12500,
+            "category": "Homemade",
+            "description": "Locally made",
+            "pickupAddress": "12 Market Road, Buldhana",
+            "pickupPin": "443001",
+            "sellerPhone": "9876543210",
+            "imageData": "data:image/png;base64," + base64.b64encode(image).decode("ascii"),
+        }
+        handler = self.request_handler(request, uid="seller-uid", username="Sample Seller")
+        handler.create_shop_product()
+
+        status, response = handler.responses[-1]
+        self.assertEqual(status, 201)
+        seller_username = response["product"]["sellerUsername"]
+        self.assertRegex(seller_username, r"^[A-Za-z0-9._]{3,30}$")
+        self.assertTrue(seller_username.startswith("Sample.Seller."))
+        with agent.connect_database() as connection:
+            row = connection.execute(
+                "SELECT seller_username FROM shop_products WHERE id = ?",
+                (response["product"]["id"],),
+            ).fetchone()
+        self.assertEqual(row["seller_username"], seller_username)
+        feed = self.request_handler(path="/api/shop/products?limit=24&offset=0")
+        feed.get_shop_products()
+        self.assertEqual(feed.responses[-1][1]["products"][0]["id"], response["product"]["id"])
+
+    def test_listing_without_username_or_display_name_uses_local_seller_id(self):
+        image = b"\x89PNG\r\n\x1a\nsmall-test-image"
+        request = {
+            "title": "Handmade basket",
+            "pricePaise": 12500,
+            "category": "Homemade",
+            "description": "Locally made",
+            "pickupAddress": "12 Market Road, Buldhana",
+            "pickupPin": "443001",
+            "sellerPhone": "9876543210",
+            "imageData": "data:image/png;base64," + base64.b64encode(image).decode("ascii"),
+        }
+        handler = self.request_handler(request, uid="firebase-user-123456")
+        handler._firebase_user["name"] = ""
+        handler.create_shop_product()
+
+        status, response = handler.responses[-1]
+        self.assertEqual(status, 201)
+        self.assertRegex(response["product"]["sellerUsername"], r"^local_seller_[A-Za-z0-9]+$")
+
+    def test_existing_shop_orders_gain_the_cod_payment_column(self):
+        with agent.connect_database() as connection:
+            connection.execute("DROP TABLE shop_orders")
+            connection.execute("DROP TABLE shop_products")
+            connection.execute(
+                """
+                CREATE TABLE shop_products (
+                    id TEXT PRIMARY KEY,
+                    seller_uid TEXT NOT NULL,
+                    seller_username TEXT NOT NULL,
+                    seller_name TEXT NOT NULL,
+                    title TEXT NOT NULL,
+                    price_paise INTEGER NOT NULL,
+                    category TEXT NOT NULL,
+                    description TEXT NOT NULL,
+                    image_data TEXT NOT NULL,
+                    pickup_address TEXT NOT NULL,
+                    pickup_pin TEXT NOT NULL,
+                    seller_phone TEXT NOT NULL,
+                    city TEXT NOT NULL,
+                    created_at INTEGER NOT NULL,
+                    active INTEGER NOT NULL DEFAULT 1
+                )
+                """
+            )
+            connection.execute(
+                """
+                CREATE TABLE shop_orders (
+                    id TEXT PRIMARY KEY,
+                    product_id TEXT NOT NULL,
+                    title TEXT NOT NULL,
+                    seller_uid TEXT NOT NULL,
+                    seller_username TEXT NOT NULL,
+                    buyer_uid TEXT NOT NULL,
+                    buyer_username TEXT NOT NULL,
+                    price_paise INTEGER NOT NULL,
+                    delivery_fee_paise INTEGER NOT NULL,
+                    total_paise INTEGER NOT NULL,
+                    pickup_address TEXT NOT NULL,
+                    pickup_pin TEXT NOT NULL,
+                    seller_phone TEXT NOT NULL,
+                    drop_address TEXT NOT NULL,
+                    drop_city TEXT NOT NULL,
+                    drop_pin TEXT NOT NULL,
+                    status TEXT NOT NULL,
+                    created_at INTEGER NOT NULL
+                )
+                """
+            )
+
+        agent.initialize_database()
+
+        with agent.connect_database() as connection:
+            order_columns = {
+                row["name"] for row in connection.execute("PRAGMA table_info(shop_orders)")
+            }
+            product_info = connection.execute("PRAGMA table_info(shop_products)").fetchall()
+            product_columns = {row["name"] for row in product_info}
+        self.assertIn("payment_method", order_columns)
+        self.assertIn("delivery_lat", order_columns)
+        self.assertIn("delivery_lng", order_columns)
+        self.assertIn("area_zone", order_columns)
+        self.assertIn("is_demo", product_columns)
+        self.assertIn("market_tier", product_columns)
+        market_tier_column = next(row for row in product_info if row["name"] == "market_tier")
+        self.assertEqual(market_tier_column["dflt_value"], "'local'")
+
+    def test_demo_products_are_idempotent_orderable_and_clearable(self):
+        self.assertEqual(seed_shop_demo_products.seed_demo_products(), 5)
+        self.assertEqual(seed_shop_demo_products.seed_demo_products(), 0)
+
+        with agent.connect_database() as connection:
+            products = connection.execute(
+                "SELECT * FROM shop_products WHERE is_demo = 1 ORDER BY created_at"
+            ).fetchall()
+        self.assertEqual(len(products), 5)
+        self.assertTrue(all(product["market_tier"] == "local" for product in products))
+        self.assertEqual(
+            {product["category"] for product in products},
+            {"Kirana & Daily", "Electronics", "Fashion", "Homemade", "Second-Hand"},
+        )
+        self.assertTrue(all(product["pickup_pin"] == "443001" for product in products))
+        self.assertTrue(all(
+            product["image_data"].startswith("data:image/svg+xml;charset=utf-8,")
+            for product in products
+        ))
+
+        order_handler = self.request_handler(
+            {
+                "productId": products[0]["id"],
+                "buyerUsername": "local.buyer",
+                "dropAddress": "8 Station Road, Buldhana",
+                "dropCity": "Buldhana",
+                "dropPin": "443001",
+            },
+            uid="buyer-uid",
+        )
+        order_handler.create_shop_order()
+        self.assertEqual(order_handler.responses[-1][0], 201)
+        self.assertEqual(seed_shop_demo_products.clear_demo_products(), 5)
+
+        with agent.connect_database() as connection:
+            product_count = connection.execute(
+                "SELECT COUNT(*) FROM shop_products WHERE is_demo = 1"
+            ).fetchone()[0]
+            order_count = connection.execute("SELECT COUNT(*) FROM shop_orders").fetchone()[0]
+        self.assertEqual(product_count, 0)
+        self.assertEqual(order_count, 0)
+
+
+if __name__ == "__main__":
+    unittest.main()
