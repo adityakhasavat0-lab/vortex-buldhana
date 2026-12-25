@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#6d28d9">
+  <title>Vortex Marketplace · Buldhana</title>
+  <link rel="stylesheet" href="/marketplace.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/marketplace"><span>V</span><strong>Vortex Marketplace</strong></a>
+    <form class="search" id="search-form">
+      <input id="search-input" type="search" placeholder="Search products, sellers, categories" aria-label="Search products">
+      <button type="submit">Search</button>
+    </form>
+    <nav class="header-actions">
+      <button type="button" id="account-button">Sign in</button>
+      <button type="button" id="wishlist-button">Wishlist <b id="wishlist-count">0</b></button>
+      <button type="button" id="cart-button">Cart <b id="cart-count">0</b></button>
+    </nav>
+  </header>
+
+  <nav class="category-nav" id="category-nav" aria-label="Product categories"></nav>
+
+  <main>
+    <section class="hero">
+      <div>
+        <p class="eyebrow">Buldhana hyperlocal marketplace</p>
+        <h1>Everything local, delivered around 443001.</h1>
+        <p>Shop trusted local sellers, premium stores, and Buldhana-made products.</p>
+      </div>
+      <div class="hero-promo">
+        <strong>Local Market</strong>
+        <span>Budget-friendly finds</span>
+        <strong>Premium Market</strong>
+        <span>Established and branded shops</span>
+      </div>
+    </section>
+
+    <section class="toolbar">
+      <div>
+        <strong id="result-count">Loading products…</strong>
+        <span id="active-filter"></span>
+      </div>
+      <div class="toolbar-controls">
+        <select id="market-filter" aria-label="Market tier">
+          <option value="">All markets</option>
+          <option value="local">Local Market</option>
+          <option value="premium">Premium Market</option>
+        </select>
+        <select id="sort-filter" aria-label="Sort products">
+          <option value="newest">Newest</option>
+          <option value="price-low">Price: low to high</option>
+          <option value="price-high">Price: high to low</option>
+        </select>
+      </div>
+    </section>
+
+    <section class="catalog" id="catalog" aria-live="polite"></section>
+  </main>
+
+  <aside class="drawer" id="cart-drawer" hidden>
+    <div class="drawer-card">
+      <header><h2>Your cart</h2><button type="button" data-close="cart-drawer">×</button></header>
+      <div id="cart-items"></div>
+      <footer>
+        <div><span>Subtotal</span><strong id="cart-subtotal">₹0</strong></div>
+        <button class="primary" type="button" id="checkout-button">Proceed to checkout</button>
+      </footer>
+    </div>
+  </aside>
+
+  <aside class="drawer" id="wishlist-drawer" hidden>
+    <div class="drawer-card">
+      <header><h2>Wishlist</h2><button type="button" data-close="wishlist-drawer">×</button></header>
+      <div id="wishlist-items"></div>
+    </div>
+  </aside>
+
+  <section class="modal" id="product-modal" hidden>
+    <div class="modal-card">
+      <button class="modal-close" type="button" data-close="product-modal">×</button>
+      <div id="product-detail"></div>
+    </div>
+  </section>
+
+  <section class="modal" id="auth-modal" hidden>
+    <div class="modal-card auth-card">
+      <button class="modal-close" type="button" data-close="auth-modal">×</button>
+      <h2>Sign in to Vortex</h2>
+      <p>Use Google or phone OTP to shop, sell, and track orders.</p>
+      <button class="google-button" type="button" id="google-sign-in">Continue with Google</button>
+      <div class="phone-auth">
+        <label>Phone number<input id="phone-number" type="tel" placeholder="+91 9876543210"></label>
+        <button type="button" id="phone-code-button">Send OTP</button>
+        <label id="phone-code-label" hidden>OTP<input id="phone-code" type="text" inputmode="numeric" maxlength="6"></label>
+        <button type="button" id="phone-confirm-button" hidden>Verify OTP</button>
+      </div>
+      <p id="auth-status" role="status"></p>
+    </div>
+  </section>
+
+  <section class="modal" id="checkout-modal" hidden>
+    <div class="modal-card checkout-card">
+      <button class="modal-close" type="button" data-close="checkout-modal">×</button>
+      <h2>Checkout</h2>
+      <form id="checkout-form">
+        <label>Delivery address<textarea id="checkout-address" required minlength="10" maxlength="500"></textarea></label>
+        <div class="two-col">
+          <label>City<input id="checkout-city" value="Buldhana" readonly></label>
+          <label>PIN<input id="checkout-pin" value="443001" readonly></label>
+        </div>
+        <label>Payment method
+          <select id="payment-method">
+            <option value="COD">Cash on delivery</option>
+            <option value="RAZORPAY">Pay online with Razorpay</option>
+          </select>
+        </label>
+        <div class="checkout-total"><span>Total</span><strong id="checkout-total">₹0</strong></div>
+        <button class="primary" type="submit">Place order</button>
+      </form>
+      <p id="checkout-status" role="status"></p>
+    </div>
+  </section>
+
+  <section class="modal" id="seller-modal" hidden>
+    <div class="modal-card seller-card">
+      <button class="modal-close" type="button" data-close="seller-modal">×</button>
+      <h2>Seller dashboard</h2>
+      <div id="seller-role-status"></div>
+      <form id="seller-form" hidden>
+        <label>Product title<input name="title" required maxlength="100"></label>
+        <label>Price (₹)<input name="price" type="number" min="1" max="1000000" required></label>
+        <label>Category<select name="category" required></select></label>
+        <label>Market<select name="marketTier"><option value="local">Local Market</option><option value="premium">Premium Market</option></select></label>
+        <label>Description<textarea name="description" maxlength="1200"></textarea></label>
+        <label>Pickup address<input name="pickupAddress" required minlength="10" maxlength="500"></label>
+        <label>Pickup PIN<input name="pickupPin" value="443001" readonly></label>
+        <label>Seller phone<input name="sellerPhone" required pattern="[6-9][0-9]{9}" maxlength="10"></label>
+        <label>Product image<input name="image" type="file" accept="image/jpeg,image/png,image/webp" required></label>
+        <button class="primary" type="submit">Publish product</button>
+      </form>
+      <div id="seller-products"></div>
+      <p id="seller-status" role="status"></p>
+    </div>
+  </section>
+
+  <section class="modal" id="orders-modal" hidden>
+    <div class="modal-card">
+      <button class="modal-close" type="button" data-close="orders-modal">×</button>
+      <h2>My orders</h2>
+      <div id="order-list"></div>
+    </div>
+  </section>
+
+  <section class="modal" id="admin-modal" hidden>
+    <div class="modal-card admin-card">
+      <button class="modal-close" type="button" data-close="admin-modal">×</button>
+      <h2>Admin panel</h2>
+      <div id="admin-users"></div>
+      <p id="admin-status" role="status"></p>
+    </div>
+  </section>
+
+  <nav class="account-menu" id="account-menu" hidden>
+    <button type="button" id="orders-button">My orders</button>
+    <button type="button" id="seller-button">Seller dashboard</button>
+    <button type="button" id="admin-button" hidden>Admin panel</button>
+    <button type="button" id="sign-out-button">Sign out</button>
+  </nav>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="/firebase-auth.bundle.js"></script>
+  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+  <script src="/marketplace.js"></script>
+</body>
+</html>

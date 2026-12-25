@@ -256,6 +256,12 @@ PWA_ASSETS = {
     "/icon-192.svg": ("icon-192.svg", "image/svg+xml", "public, max-age=31536000, immutable"),
     "/icon-512.svg": ("icon-512.svg", "image/svg+xml", "public, max-age=31536000, immutable"),
 }
+MARKETPLACE_ASSETS = {
+    "/marketplace": ("marketplace.html", "text/html; charset=utf-8"),
+    "/marketplace/": ("marketplace.html", "text/html; charset=utf-8"),
+    "/marketplace.css": ("marketplace.css", "text/css; charset=utf-8"),
+    "/marketplace.js": ("marketplace.js", "application/javascript; charset=utf-8"),
+}
 
 
 
@@ -654,6 +660,9 @@ def initialize_database():
                 delivery_lng REAL,
                 area_zone TEXT NOT NULL DEFAULT '',
                 payment_method TEXT NOT NULL DEFAULT 'COD',
+                payment_id TEXT NOT NULL DEFAULT '',
+                payment_order_id TEXT NOT NULL DEFAULT '',
+                payment_status TEXT NOT NULL DEFAULT 'pending',
                 status TEXT NOT NULL DEFAULT 'Awaiting local delivery assignment',
                 created_at INTEGER NOT NULL
             )
@@ -679,6 +688,18 @@ def initialize_database():
         if "area_zone" not in order_columns:
             connection.execute(
                 "ALTER TABLE shop_orders ADD COLUMN area_zone TEXT NOT NULL DEFAULT ''"
+            )
+        if "payment_id" not in order_columns:
+            connection.execute(
+                "ALTER TABLE shop_orders ADD COLUMN payment_id TEXT NOT NULL DEFAULT ''"
+            )
+        if "payment_order_id" not in order_columns:
+            connection.execute(
+                "ALTER TABLE shop_orders ADD COLUMN payment_order_id TEXT NOT NULL DEFAULT ''"
+            )
+        if "payment_status" not in order_columns:
+            connection.execute(
+                "ALTER TABLE shop_orders ADD COLUMN payment_status TEXT NOT NULL DEFAULT 'pending'"
             )
         product_columns = {
             row["name"] for row in connection.execute("PRAGMA table_info(shop_products)")
@@ -789,7 +810,15 @@ def clean_vortex_account_profile(value):
     }
 
 
-def save_or_restore_vortex_account(firebase_uid, install_key, saved_demo_id, device_key, device_name, profile):
+def save_or_restore_vortex_account(
+    firebase_uid,
+    install_key,
+    saved_demo_id,
+    device_key,
+    device_name,
+    profile,
+    initial_role="user",
+):
     if not isinstance(firebase_uid, str) or not firebase_uid or len(firebase_uid) > 128:
         raise ValueError("A verified Firebase account is required.")
     install_key = clean_demo_install_key(install_key)
@@ -801,6 +830,8 @@ def save_or_restore_vortex_account(firebase_uid, install_key, saved_demo_id, dev
     if not re.fullmatch(r"[A-Za-z0-9 .()_+-]{1,80}", device_name):
         raise ValueError("The device name contains unsupported characters.")
     clean_profile = clean_vortex_account_profile(profile)
+    if initial_role not in {"user", "approved_seller", "admin"}:
+        raise ValueError("The initial Vortex account role is invalid.")
 
     with connect_database() as connection:
         connection.execute("BEGIN IMMEDIATE")
@@ -832,18 +863,35 @@ def save_or_restore_vortex_account(firebase_uid, install_key, saved_demo_id, dev
             if saved_demo_id and saved_demo_id != f"VU-{slot:06d}":
                 raise ValueError("The saved Vortex ID does not match this device's verified allocation.")
             connection.execute(
-                "INSERT INTO vortex_accounts (firebase_uid, slot, install_key, profile_json) VALUES (?, ?, ?, ?)",
-                (firebase_uid, slot, install_key, json.dumps(clean_profile, ensure_ascii=False)),
+                """
+                INSERT INTO vortex_accounts (
+                    firebase_uid, slot, install_key, profile_json, role, is_approved_seller
+                ) VALUES (?, ?, ?, ?, ?, 0)
+                """,
+                (
+                    firebase_uid,
+                    slot,
+                    install_key,
+                    json.dumps(clean_profile, ensure_ascii=False),
+                    initial_role,
+                ),
             )
             stored_profile = clean_profile
             account_install_key = install_key
-            account_role = "user"
+            account_role = initial_role
             account_approved = False
         else:
             slot = account["slot"]
             account_install_key = account["install_key"]
             account_role = account["role"]
             account_approved = account["is_approved_seller"] == 1
+            if initial_role == "admin" and account_role != "admin":
+                connection.execute(
+                    "UPDATE vortex_accounts SET role = 'admin', is_approved_seller = 0 WHERE firebase_uid = ?",
+                    (firebase_uid,),
+                )
+                account_role = "admin"
+                account_approved = False
             try:
                 stored_profile = clean_vortex_account_profile(json.loads(account["profile_json"]))
             except (json.JSONDecodeError, ValueError) as error:
@@ -2453,6 +2501,21 @@ class AadiHandler(BaseHTTPRequestHandler):
         self.send_json(403, {"error": "Seller approval is required to manage products."})
         return False
 
+    def require_admin_access(self):
+        if not self.firebase_authenticated():
+            self.send_json(401, {"error": "Sign in to Vortex before using admin APIs."})
+            return False
+        try:
+            role, _ = self.vortex_account_role()
+        except sqlite3.Error as error:
+            print(f"[Aadi] Could not read Vortex admin role: {error}")
+            self.send_json(503, {"error": "Admin access could not be verified."})
+            return False
+        if role == "admin":
+            return True
+        self.send_json(403, {"error": "Admin access is required."})
+        return False
+
     def set_local_auto_upload_session(self):
         watcher = self.__class__.auto_upload_watcher
         if os.environ.get("AADI_PUBLIC_API") != "1":
@@ -2624,6 +2687,10 @@ class AadiHandler(BaseHTTPRequestHandler):
                 payload.get("deviceKey"),
                 payload.get("deviceName"),
                 payload.get("profile", {}),
+                initial_role="admin" if is_verified_owner(
+                    firebase_user,
+                    os.environ.get("VORTEX_OWNER_EMAIL", DEFAULT_VORTEX_OWNER_EMAIL),
+                ) else "user",
             )
             notification = {"sent": None, "message": ""}
             if result["notificationPending"]:
@@ -3329,6 +3396,9 @@ class AadiHandler(BaseHTTPRequestHandler):
             "deliveryLng": row["delivery_lng"],
             "areaZone": row["area_zone"],
             "paymentMethod": row["payment_method"],
+            "paymentId": row["payment_id"],
+            "paymentOrderId": row["payment_order_id"],
+            "paymentStatus": row["payment_status"],
             "status": row["status"],
             "createdAt": row["created_at"],
         }
@@ -3409,6 +3479,82 @@ class AadiHandler(BaseHTTPRequestHandler):
         except sqlite3.Error as error:
             print(f"[Aadi] Could not load V-Shop dashboard for {uid}: {error}")
             return self.send_json(503, {"error": "Your V-Shop dashboard could not be loaded."})
+
+    def get_admin_users(self):
+        if not self.require_admin_access():
+            return
+        try:
+            with connect_database() as connection:
+                rows = connection.execute(
+                    """
+                    SELECT firebase_uid, slot, profile_json, role, is_approved_seller,
+                           created_at, updated_at
+                    FROM vortex_accounts ORDER BY created_at DESC LIMIT 500
+                    """
+                ).fetchall()
+            users = []
+            for row in rows:
+                try:
+                    profile = json.loads(row["profile_json"])
+                except (json.JSONDecodeError, TypeError):
+                    profile = {}
+                users.append({
+                    "uid": row["firebase_uid"],
+                    "slot": row["slot"],
+                    "role": row["role"],
+                    "isApprovedSeller": row["is_approved_seller"] == 1,
+                    "name": profile.get("name", "") if isinstance(profile, dict) else "",
+                    "username": profile.get("username", "") if isinstance(profile, dict) else "",
+                    "createdAt": row["created_at"],
+                    "updatedAt": row["updated_at"],
+                })
+            return self.send_json(200, {"users": users})
+        except sqlite3.Error as error:
+            print(f"[Aadi] Could not load Vortex admin users: {error}")
+            return self.send_json(503, {"error": "Admin users could not be loaded."})
+
+    def set_admin_user_role(self, target_uid):
+        if not self.require_admin_access():
+            return
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            if not 1 <= length <= 2048:
+                raise ValueError("The role update request is invalid.")
+            request = json.loads(self.rfile.read(length))
+            if not isinstance(request, dict):
+                raise ValueError("The role update request must be an object.")
+            role = request.get("role")
+            approved = request.get("isApprovedSeller")
+            if role not in {"user", "approved_seller", "admin"}:
+                raise ValueError("Choose a valid Vortex role.")
+            if not isinstance(approved, bool):
+                raise ValueError("Seller approval must be true or false.")
+            if role == "approved_seller" and not approved:
+                raise ValueError("Approved sellers must be marked as approved.")
+            if role != "approved_seller" and approved:
+                raise ValueError("Only approved sellers can have seller approval.")
+            uid = self.firebase_uid()
+            if target_uid == uid and role != "admin":
+                raise ValueError("You cannot remove your own admin role.")
+            with connect_database() as connection:
+                result = connection.execute(
+                    """
+                    UPDATE vortex_accounts
+                    SET role = ?, is_approved_seller = ?, updated_at = CURRENT_TIMESTAMP
+                    WHERE firebase_uid = ?
+                    """,
+                    (role, int(approved), target_uid),
+                )
+                if result.rowcount != 1:
+                    return self.send_json(404, {"error": "This Vortex account was not found."})
+            return self.send_json(200, {"role": role, "isApprovedSeller": approved})
+        except (json.JSONDecodeError, UnicodeDecodeError) as error:
+            return self.send_json(400, {"error": f"Invalid role JSON: {error}"})
+        except ValueError as error:
+            return self.send_json(400, {"error": str(error)})
+        except sqlite3.Error as error:
+            print(f"[Aadi] Could not update Vortex user role: {error}")
+            return self.send_json(503, {"error": "The Vortex role could not be updated."})
 
     def create_shop_product(self):
         if not self.require_shop_seller_access("Sign in to Vortex before listing a product."):
@@ -3699,6 +3845,230 @@ class AadiHandler(BaseHTTPRequestHandler):
         except (OSError, sqlite3.Error) as error:
             print(f"[Aadi] Could not save V-Shop order for {uid}: {error}")
             return self.send_json(503, {"error": "Your order could not be saved on this server."})
+
+    @staticmethod
+    def razorpay_configuration():
+        key_id = os.environ.get("RAZORPAY_KEY_ID", "").strip()
+        key_secret = os.environ.get("RAZORPAY_KEY_SECRET", "").strip()
+        if not key_id or not key_secret:
+            raise RuntimeError("Razorpay payment gateway is not configured.")
+        return key_id, key_secret
+
+    @staticmethod
+    def razorpay_api_request(method, path, payload=None):
+        key_id, key_secret = AadiHandler.razorpay_configuration()
+        request_data = None
+        headers = {
+            "Authorization": "Basic " + base64.b64encode(
+                f"{key_id}:{key_secret}".encode("utf-8")
+            ).decode("ascii"),
+            "Accept": "application/json",
+        }
+        if payload is not None:
+            request_data = urllib.parse.urlencode(payload).encode("utf-8")
+            headers["Content-Type"] = "application/x-www-form-urlencoded"
+        request = urllib.request.Request(
+            f"https://api.razorpay.com/v1/{path}",
+            data=request_data,
+            headers=headers,
+            method=method,
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=12) as response:
+                result = json.loads(response.read(64 * 1024))
+        except urllib.error.HTTPError as error:
+            detail = error.read(64 * 1024).decode("utf-8", errors="replace")
+            raise RuntimeError(f"Razorpay request failed ({error.code}): {detail[:300]}") from error
+        except (OSError, json.JSONDecodeError, UnicodeDecodeError) as error:
+            raise RuntimeError(f"Razorpay request failed: {error}") from error
+        if not isinstance(result, dict):
+            raise RuntimeError("Razorpay returned an invalid response.")
+        return result
+
+    def create_razorpay_payment_order(self):
+        if not self.firebase_authenticated():
+            return self.send_json(401, {"error": "Sign in to Vortex before paying."})
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            if not 1 <= length <= 2048:
+                raise ValueError("The payment request is invalid.")
+            request = json.loads(self.rfile.read(length))
+            if not isinstance(request, dict):
+                raise ValueError("The payment request must be an object.")
+            amount = request.get("amountPaise")
+            if isinstance(amount, bool) or not isinstance(amount, int) or not 100 <= amount <= 10_000_000:
+                raise ValueError("The payment amount is invalid.")
+            key_id, _ = self.razorpay_configuration()
+            result = self.razorpay_api_request(
+                "POST",
+                "orders",
+                {
+                    "amount": amount,
+                    "currency": "INR",
+                    "receipt": f"vortex-{secrets.token_hex(8)}",
+                    "notes[vortex]": "marketplace-checkout",
+                },
+            )
+            order_id = result.get("id")
+            if not isinstance(order_id, str) or not re.fullmatch(r"[A-Za-z0-9_]{8,40}", order_id):
+                raise RuntimeError("Razorpay returned an invalid order ID.")
+            return self.send_json(200, {
+                "keyId": key_id,
+                "orderId": order_id,
+                "amountPaise": amount,
+                "currency": "INR",
+            })
+        except (json.JSONDecodeError, UnicodeDecodeError) as error:
+            return self.send_json(400, {"error": f"Invalid payment JSON: {error}"})
+        except ValueError as error:
+            return self.send_json(400, {"error": str(error)})
+        except RuntimeError as error:
+            print(f"[Aadi] Razorpay order creation failed: {error}")
+            return self.send_json(503, {"error": "The payment gateway is unavailable."})
+
+    @staticmethod
+    def verify_razorpay_payment(order_id, payment_id, signature):
+        if not re.fullmatch(r"[A-Za-z0-9_]{8,40}", order_id):
+            raise ValueError("The Razorpay order ID is invalid.")
+        if not re.fullmatch(r"[A-Za-z0-9_]{8,40}", payment_id):
+            raise ValueError("The Razorpay payment ID is invalid.")
+        if not re.fullmatch(r"[a-f0-9]{64}", signature):
+            raise ValueError("The Razorpay payment signature is invalid.")
+        _, key_secret = AadiHandler.razorpay_configuration()
+        expected = hmac.new(
+            key_secret.encode("utf-8"),
+            f"{order_id}|{payment_id}".encode("utf-8"),
+            hashlib.sha256,
+        ).hexdigest()
+        if not hmac.compare_digest(expected, signature):
+            raise ValueError("The Razorpay payment signature could not be verified.")
+        result = AadiHandler.razorpay_api_request("GET", f"orders/{order_id}")
+        if result.get("status") != "paid" or result.get("amount_paid") != result.get("amount"):
+            raise ValueError("The Razorpay order has not been paid.")
+
+    def create_marketplace_checkout(self):
+        if not self.firebase_authenticated():
+            return self.send_json(401, {"error": "Sign in to Vortex before checkout."})
+        uid = str(getattr(self, "_firebase_user", {}).get("uid", ""))
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            if not 1 <= length <= 8192:
+                raise ValueError("The checkout request is invalid.")
+            request = json.loads(self.rfile.read(length))
+            if not isinstance(request, dict):
+                raise ValueError("Checkout details must be an object.")
+            product_ids = request.get("productIds")
+            if (
+                not isinstance(product_ids, list)
+                or not 1 <= len(product_ids) <= 20
+                or len(set(product_ids)) != len(product_ids)
+                or any(not isinstance(item, str) or not re.fullmatch(r"shop-[a-f0-9]{32}", item)
+                       for item in product_ids)
+            ):
+                raise ValueError("Choose one or more valid V-Shop products.")
+            buyer_username = request.get("buyerUsername")
+            drop_address = request.get("dropAddress")
+            drop_city = request.get("dropCity")
+            drop_pin = request.get("dropPin")
+            payment_method = request.get("paymentMethod", "COD")
+            if not isinstance(buyer_username, str) or not re.fullmatch(r"[A-Za-z0-9._]{3,30}", buyer_username):
+                raise ValueError("Set up your public Vortex username before ordering.")
+            if not isinstance(drop_address, str) or not 10 <= len(drop_address.strip()) <= 500:
+                raise ValueError("Enter the delivery address (10 to 500 characters).")
+            config = self.shop_config()
+            if drop_city != config["city"] or drop_pin != config["pinCode"]:
+                raise ValueError(f"Delivery is currently available only in {config['city']} ({config['pinCode']}).")
+            delivery_lat = request.get("deliveryLat")
+            delivery_lng = request.get("deliveryLng")
+            area_zone = ""
+            if delivery_lat is not None or delivery_lng is not None:
+                if (
+                    isinstance(delivery_lat, bool)
+                    or not isinstance(delivery_lat, (int, float))
+                    or isinstance(delivery_lng, bool)
+                    or not isinstance(delivery_lng, (int, float))
+                ):
+                    raise ValueError("Choose a valid Buldhana map location.")
+                delivery_lat = float(delivery_lat)
+                delivery_lng = float(delivery_lng)
+                if (
+                    not math.isfinite(delivery_lat)
+                    or not math.isfinite(delivery_lng)
+                    or not shop_location_is_in_bounds(delivery_lat, delivery_lng)
+                ):
+                    raise ValueError("Choose a delivery location within Buldhana (PIN 443001).")
+                area_zone = nearest_shop_area_zone(delivery_lat, delivery_lng)
+            payment_id = ""
+            payment_order_id = ""
+            payment_status = "pending"
+            if payment_method == "RAZORPAY":
+                payment_order_id = request.get("razorpayOrderId", "")
+                payment_id = request.get("razorpayPaymentId", "")
+                signature = request.get("razorpaySignature", "")
+                if not isinstance(payment_order_id, str) or not isinstance(payment_id, str) or not isinstance(signature, str):
+                    raise ValueError("The Razorpay payment details are incomplete.")
+                self.verify_razorpay_payment(payment_order_id, payment_id, signature)
+                payment_status = "paid"
+            elif payment_method != "COD":
+                raise ValueError("Choose COD or Razorpay.")
+            with connect_database() as connection:
+                products = []
+                for product_id in product_ids:
+                    product = connection.execute(
+                        "SELECT * FROM shop_products WHERE id = ? AND active = 1",
+                        (product_id,),
+                    ).fetchone()
+                    if not product:
+                        raise ValueError("One or more V-Shop listings are no longer available.")
+                    if product["seller_uid"] == uid:
+                        raise ValueError("You cannot order your own listing.")
+                    if product["pickup_pin"] != config["pinCode"]:
+                        raise ValueError("One or more sellers are outside the local delivery area.")
+                    products.append(product)
+                total = sum(product["price_paise"] + config["deliveryFeePaise"] for product in products)
+                if payment_method == "RAZORPAY":
+                    remote_order = self.razorpay_api_request("GET", f"orders/{payment_order_id}")
+                    if remote_order.get("amount") != total or remote_order.get("currency") != "INR":
+                        raise ValueError("The Razorpay amount does not match the checkout total.")
+                created_at = int(time.time() * 1000)
+                orders = []
+                for product in products:
+                    order_id = f"VS-{time.strftime('%y%m%d')}-{secrets.token_hex(4).upper()}"
+                    connection.execute(
+                        """
+                        INSERT INTO shop_orders (
+                            id, product_id, title, seller_uid, seller_username, buyer_uid,
+                            buyer_username, price_paise, delivery_fee_paise, total_paise,
+                            pickup_address, pickup_pin, seller_phone, drop_address, drop_city,
+                            drop_pin, delivery_lat, delivery_lng, area_zone, payment_method,
+                            payment_id, payment_order_id, payment_status, created_at
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        """,
+                        (
+                            order_id, product["id"], product["title"], product["seller_uid"],
+                            product["seller_username"], uid, buyer_username,
+                            product["price_paise"], config["deliveryFeePaise"],
+                            product["price_paise"] + config["deliveryFeePaise"],
+                            product["pickup_address"], product["pickup_pin"], product["seller_phone"],
+                            drop_address.strip(), config["city"], config["pinCode"],
+                            delivery_lat, delivery_lng, area_zone, payment_method,
+                            payment_id, payment_order_id, payment_status, created_at,
+                        ),
+                    )
+                    orders.append(self.shop_order_record(connection.execute(
+                        "SELECT * FROM shop_orders WHERE id = ?", (order_id,)
+                    ).fetchone()))
+            return self.send_json(201, {"orders": orders, "totalPaise": total})
+        except (json.JSONDecodeError, UnicodeDecodeError) as error:
+            return self.send_json(400, {"error": f"Invalid checkout JSON: {error}"})
+        except (ValueError, TypeError) as error:
+            return self.send_json(400, {"error": str(error)})
+        except RuntimeError as error:
+            print(f"[Aadi] Razorpay checkout failed: {error}")
+            return self.send_json(503, {"error": "The payment gateway is unavailable."})
+        except (OSError, sqlite3.Error) as error:
+            print(f"[Aadi] Could not save marketplace checkout for {uid}: {error}")
+            return self.send_json(503, {"error": "The checkout could not be saved."})
 
     def get_shared_profile_avatar(self):
         if not self.local_uploads_enabled():
@@ -4531,6 +4901,8 @@ class AadiHandler(BaseHTTPRequestHandler):
             return self.get_shop_products()
         if request_path == "/api/shop/dashboard":
             return self.get_shop_dashboard()
+        if request_path == "/api/admin/users":
+            return self.get_admin_users()
         if request_path == "/api/aadi/status":
             return self.send_json(200, {
                 "available": bool(
@@ -4803,6 +5175,13 @@ class AadiHandler(BaseHTTPRequestHandler):
             return self.serve_local_ca()
         if request_path in PWA_ASSETS:
             return self.serve_pwa_asset(request_path)
+        if request_path in MARKETPLACE_ASSETS:
+            filename, content_type = MARKETPLACE_ASSETS[request_path]
+            return self.serve_fixed_asset(
+                ROOT / "static" / filename,
+                content_type,
+                cache_control="no-store",
+            )
         media_path = urllib.parse.unquote(urllib.parse.urlsplit(self.path).path)
         download_media = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).get("download") == ["1"]
         if media_path.startswith("/media/uploads/"):
@@ -4881,6 +5260,13 @@ class AadiHandler(BaseHTTPRequestHandler):
             return self.serve_local_ca(head_only=True)
         if media_path in PWA_ASSETS:
             return self.serve_pwa_asset(media_path, head_only=True)
+        if media_path in MARKETPLACE_ASSETS:
+            filename, content_type = MARKETPLACE_ASSETS[media_path]
+            return self.serve_fixed_asset(
+                ROOT / "static" / filename,
+                content_type,
+                cache_control="no-store",
+            )
         if media_path.startswith("/media/uploads/"):
             if not self.media_authorized() and not self.same_origin_media_request():
                 self.send_response(404)
@@ -5002,6 +5388,15 @@ class AadiHandler(BaseHTTPRequestHandler):
             return self.create_shop_product()
         if request_path == "/api/shop/orders":
             return self.create_shop_order()
+        if request_path == "/api/marketplace/payment/order":
+            return self.create_razorpay_payment_order()
+        if request_path == "/api/marketplace/checkout":
+            return self.create_marketplace_checkout()
+        admin_role = re.fullmatch(r"/api/admin/users/([A-Za-z0-9_-]{1,128})/role", request_path)
+        if admin_role:
+            return self.set_admin_user_role(admin_role.group(1))
+        if request_path == "/api/admin/users":
+            return self.get_admin_users()
         if request_path == "/api/local-auto-upload/session":
             return self.set_local_auto_upload_session()
         if request_path == "/api/local-auto-upload/session":

@@ -1,5 +1,6 @@
 import base64
 import hashlib
+import hmac
 import io
 import json
 import tempfile
@@ -144,6 +145,70 @@ class VortexShopTests(unittest.TestCase):
         delete.delete_shop_product("shop-00000000000000000000000000000000")
         self.assertEqual(delete.responses[-1][0], 403)
 
+    def test_marketplace_cod_checkout_creates_one_order_per_product(self):
+        product = self.create_product()
+        checkout = self.request_handler(
+            {
+                "productIds": [product["id"]],
+                "buyerUsername": "buyer.user",
+                "dropAddress": "12 Ganesh Nagar, Buldhana",
+                "dropCity": "Buldhana",
+                "dropPin": "443001",
+                "paymentMethod": "COD",
+            },
+            uid="buyer-uid",
+        )
+        checkout.create_marketplace_checkout()
+        status, response = checkout.responses[-1]
+        self.assertEqual(status, 201)
+        self.assertEqual(len(response["orders"]), 1)
+        self.assertEqual(response["orders"][0]["paymentMethod"], "COD")
+        self.assertEqual(response["orders"][0]["paymentStatus"], "pending")
+
+    def test_marketplace_razorpay_signature_is_verified(self):
+        product = self.create_product()
+        order_id = "order_12345678"
+        payment_id = "pay_12345678"
+        secret = "test-secret"
+        signature = hmac.new(
+            secret.encode("utf-8"),
+            f"{order_id}|{payment_id}".encode("utf-8"),
+            hashlib.sha256,
+        ).hexdigest()
+        checkout = self.request_handler(
+            {
+                "productIds": [product["id"]],
+                "buyerUsername": "buyer.user",
+                "dropAddress": "12 Ganesh Nagar, Buldhana",
+                "dropCity": "Buldhana",
+                "dropPin": "443001",
+                "paymentMethod": "RAZORPAY",
+                "razorpayOrderId": order_id,
+                "razorpayPaymentId": payment_id,
+                "razorpaySignature": signature,
+            },
+            uid="buyer-uid",
+        )
+        with patch.object(
+            agent.AadiHandler,
+            "razorpay_configuration",
+            return_value=("key-id", secret),
+        ), patch.object(
+            agent.AadiHandler,
+            "razorpay_api_request",
+            return_value={
+                "status": "paid",
+                "amount": product["pricePaise"] + 5000,
+                "amount_paid": product["pricePaise"] + 5000,
+                "currency": "INR",
+            },
+        ):
+            checkout.create_marketplace_checkout()
+        status, response = checkout.responses[-1]
+        self.assertEqual(status, 201)
+        self.assertEqual(response["orders"][0]["paymentMethod"], "RAZORPAY")
+        self.assertEqual(response["orders"][0]["paymentStatus"], "paid")
+
     def test_new_account_defaults_to_user_role(self):
         result = agent.save_or_restore_vortex_account(
             "new-user-uid",
@@ -155,6 +220,17 @@ class VortexShopTests(unittest.TestCase):
         )
         self.assertEqual(result["role"], "user")
         self.assertFalse(result["isApprovedSeller"])
+
+    def test_admin_can_load_user_roles(self):
+        admin = self.request_handler(uid="admin-uid", role="admin", approved=False)
+        admin.get_admin_users()
+        status, response = admin.responses[-1]
+        self.assertEqual(status, 200)
+        self.assertTrue(any(user["uid"] == "admin-uid" for user in response["users"]))
+
+        normal = self.request_handler(uid="normal-uid", role="user", approved=False)
+        normal.get_admin_users()
+        self.assertEqual(normal.responses[-1][0], 403)
 
     def test_shops_table_has_required_market_fields(self):
         with agent.connect_database() as connection:
@@ -488,6 +564,9 @@ class VortexShopTests(unittest.TestCase):
         self.assertIn("area_zone", order_columns)
         self.assertIn("is_demo", product_columns)
         self.assertIn("market_tier", product_columns)
+        self.assertIn("payment_id", order_columns)
+        self.assertIn("payment_order_id", order_columns)
+        self.assertIn("payment_status", order_columns)
         market_tier_column = next(row for row in product_info if row["name"] == "market_tier")
         self.assertEqual(market_tier_column["dflt_value"], "'local'")
 
