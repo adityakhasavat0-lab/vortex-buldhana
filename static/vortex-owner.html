@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0d0d12">
+  <title>VORTEX Owner — Aditya Ramdas Khasavat</title>
+  <link rel="stylesheet" href="/vortex-owner.css">
+</head>
+<body>
+  <header class="owner-header">
+    <div>
+      <p>VORTEX Owner</p>
+      <h1>Aditya Ramdas Khasavat</h1>
+    </div>
+    <div class="owner-actions">
+      <button type="button" id="followers-button">Followers <span id="followers-count">0</span></button>
+      <button type="button" id="request-button">Request</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="owner-box">
+      <header>
+        <div><h2>Approved Sellers / Access Control</h2><p>Confirm partner seller requests and block spam accounts.</p></div>
+        <span id="access-status" role="status"></span>
+      </header>
+      <div class="subsection">
+        <h3>Pending seller requests</h3>
+        <div id="pending-requests" class="request-list"></div>
+      </div>
+      <div class="subsection">
+        <h3>Approved Sellers</h3>
+        <div id="approved-sellers" class="seller-list"></div>
+      </div>
+      <div class="subsection">
+        <h3>Blocked accounts</h3>
+        <div id="blocked-sellers" class="seller-list"></div>
+      </div>
+    </section>
+
+    <section class="owner-box">
+      <header>
+        <div><h2>Live Orders Queue</h2><p>Incoming orders appear here immediately.</p></div>
+        <button type="button" id="refresh-orders">Refresh</button>
+      </header>
+      <div id="order-queue" class="order-list"></div>
+      <p id="order-status" role="status"></p>
+    </section>
+  </main>
+
+  <section class="modal" id="confirm-modal" hidden>
+    <div class="modal-card">
+      <h2>Confirm seller access?</h2>
+      <p id="confirm-copy"></p>
+      <div class="modal-actions">
+        <button type="button" id="confirm-access">Confirm</button>
+        <button type="button" id="block-access">Block</button>
+        <button type="button" data-close="confirm-modal">Cancel</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="modal" id="sign-in-modal" hidden>
+    <div class="modal-card">
+      <h2>Sign in to Vortex</h2>
+      <p>Google sign-in is required for seller requests and owner controls.</p>
+      <button type="button" id="google-sign-in">Continue with Google</button>
+      <p id="sign-in-status" role="status"></p>
+    </div>
+  </section>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="/firebase-auth.bundle.js"></script>
+  <script src="/firebase-realtime.bundle.js"></script>
+  <script src="/vortex-owner.js"></script>
+</body>
+</html>

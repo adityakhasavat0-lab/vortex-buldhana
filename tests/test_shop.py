@@ -145,6 +145,18 @@ class VortexShopTests(unittest.TestCase):
         delete.delete_shop_product("shop-00000000000000000000000000000000")
         self.assertEqual(delete.responses[-1][0], 403)
 
+    def test_blocked_seller_cannot_create_products(self):
+        uid = "blocked-seller"
+        self.request_handler(uid=uid, role="approved_seller", approved=True)
+        with agent.connect_database() as connection:
+            connection.execute(
+                "INSERT INTO blocked_sellers (user_id, blocked_by, blocked_at) VALUES (?, ?, ?)",
+                (uid, "owner", 1),
+            )
+        handler = self.request_handler(uid=uid, role="approved_seller", approved=True)
+        handler.create_shop_product()
+        self.assertEqual(handler.responses[-1][0], 403)
+
     def test_marketplace_cod_checkout_creates_one_order_per_product(self):
         product = self.create_product()
         checkout = self.request_handler(
@@ -220,6 +232,7 @@ class VortexShopTests(unittest.TestCase):
         )
         self.assertEqual(result["role"], "user")
         self.assertFalse(result["isApprovedSeller"])
+        self.assertFalse(result["isBlocked"])
 
     def test_admin_can_load_user_roles(self):
         admin = self.request_handler(uid="admin-uid", role="admin", approved=False)
@@ -231,6 +244,130 @@ class VortexShopTests(unittest.TestCase):
         normal = self.request_handler(uid="normal-uid", role="user", approved=False)
         normal.get_admin_users()
         self.assertEqual(normal.responses[-1][0], 403)
+
+    def test_owner_can_confirm_seller_access_request(self):
+        self.request_handler(uid="owner-uid", role="admin", approved=False)
+        normal = self.request_handler(uid="partner-uid", role="user", approved=False)
+        normal.request_seller_access()
+        self.assertEqual(normal.responses[-1][0], 201)
+        request_id = normal.responses[-1][1]["requestId"]
+
+        admin = self.request_handler(uid="owner-uid", role="admin", approved=False)
+        admin.resolve_seller_access_request(request_id, "confirm")
+        self.assertEqual(admin.responses[-1][0], 200)
+        with agent.connect_database() as connection:
+            account = connection.execute(
+                "SELECT role, is_approved_seller FROM vortex_accounts WHERE firebase_uid = ?",
+                ("partner-uid",),
+            ).fetchone()
+            approved = connection.execute(
+                "SELECT 1 FROM approved_sellers WHERE user_id = ?",
+                ("partner-uid",),
+            ).fetchone()
+        self.assertEqual(account["role"], "approved_seller")
+        self.assertEqual(account["is_approved_seller"], 1)
+        self.assertIsNotNone(approved)
+
+    def test_owner_can_block_and_unblock_seller(self):
+        admin = self.request_handler(uid="owner-uid", role="admin", approved=False)
+        partner = self.request_handler(uid="partner-uid", role="approved_seller", approved=True)
+        admin.set_seller_block("partner-uid", True)
+        self.assertEqual(admin.responses[-1][0], 200)
+        with agent.connect_database() as connection:
+            blocked = connection.execute(
+                "SELECT 1 FROM blocked_sellers WHERE user_id = ?",
+                ("partner-uid",),
+            ).fetchone()
+        self.assertIsNotNone(blocked)
+
+        admin.set_seller_block("partner-uid", False)
+        self.assertEqual(admin.responses[-1][0], 200)
+        with agent.connect_database() as connection:
+            blocked = connection.execute(
+                "SELECT 1 FROM blocked_sellers WHERE user_id = ?",
+                ("partner-uid",),
+            ).fetchone()
+        self.assertIsNone(blocked)
+
+    def test_trending_orders_products_by_accepted_order_count(self):
+        first = self.create_product(seller_uid="seller-one")
+        second = self.create_product(seller_uid="seller-two")
+        with agent.connect_database() as connection:
+            connection.execute(
+                """
+                INSERT INTO shop_orders (
+                    id, product_id, title, seller_uid, seller_username, buyer_uid,
+                    buyer_username, price_paise, delivery_fee_paise, total_paise,
+                    pickup_address, pickup_pin, seller_phone, drop_address, drop_city,
+                    drop_pin, payment_method, status, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    "VS-TEST-1", first["id"], first["title"], "seller-one", "seller.one",
+                    "buyer", "buyer", first["pricePaise"], 5000,
+                    first["pricePaise"] + 5000, "Pickup", "443001", "9876543210",
+                    "Drop", "Buldhana", "443001", "COD", "Accepted", 1,
+                ),
+            )
+            connection.execute(
+                """
+                INSERT INTO shop_orders (
+                    id, product_id, title, seller_uid, seller_username, buyer_uid,
+                    buyer_username, price_paise, delivery_fee_paise, total_paise,
+                    pickup_address, pickup_pin, seller_phone, drop_address, drop_city,
+                    drop_pin, payment_method, status, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    "VS-TEST-2", first["id"], first["title"], "seller-one", "seller.one",
+                    "buyer", "buyer", first["pricePaise"], 5000,
+                    first["pricePaise"] + 5000, "Pickup", "443001", "9876543210",
+                    "Drop", "Buldhana", "443001", "COD", "Accepted", 2,
+                ),
+            )
+            connection.execute(
+                """
+                INSERT INTO shop_orders (
+                    id, product_id, title, seller_uid, seller_username, buyer_uid,
+                    buyer_username, price_paise, delivery_fee_paise, total_paise,
+                    pickup_address, pickup_pin, seller_phone, drop_address, drop_city,
+                    drop_pin, payment_method, status, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    "VS-TEST-3", second["id"], second["title"], "seller-two", "seller.two",
+                    "buyer", "buyer", second["pricePaise"], 5000,
+                    second["pricePaise"] + 5000, "Pickup", "443001", "9876543210",
+                    "Drop", "Buldhana", "443001", "COD", "Accepted", 3,
+                ),
+            )
+        feed = self.request_handler(path="/api/shop/products?trending=1&limit=24&offset=0")
+        feed.get_shop_products()
+        products = feed.responses[-1][1]["products"]
+        self.assertEqual([item["id"] for item in products[:2]], [first["id"], second["id"]])
+        self.assertEqual(products[0]["salesCount"], 2)
+
+    def test_owner_order_resolution_sends_exact_buyer_message(self):
+        product = self.create_product()
+        buyer = self.request_handler(
+            {
+                "productId": product["id"],
+                "buyerUsername": "buyer.user",
+                "dropAddress": "12 Ganesh Nagar, Buldhana",
+                "dropCity": "Buldhana",
+                "dropPin": "443001",
+            },
+            uid="buyer-uid",
+        )
+        buyer.create_shop_order()
+        order_id = buyer.responses[-1][1]["order"]["id"]
+        owner = self.request_handler(uid="owner-uid", role="admin", approved=False)
+        owner.resolve_owner_order(order_id, "accept")
+        self.assertEqual(owner.responses[-1][0], 200)
+        self.assertEqual(owner.responses[-1][1]["message"], "your order comming soon")
+        owner.resolve_owner_order(order_id, "reject")
+        self.assertEqual(owner.responses[-1][0], 200)
+        self.assertEqual(owner.responses[-1][1]["message"], "this product is not available 😢")
 
     def test_shops_table_has_required_market_fields(self):
         with agent.connect_database() as connection:
@@ -611,6 +748,13 @@ class VortexShopTests(unittest.TestCase):
             order_count = connection.execute("SELECT COUNT(*) FROM shop_orders").fetchone()[0]
         self.assertEqual(product_count, 0)
         self.assertEqual(order_count, 0)
+
+    def test_production_shop_feed_hides_demo_products(self):
+        seed_shop_demo_products.seed_demo_products()
+        feed = self.request_handler(path="/api/shop/products?limit=24&offset=0")
+        feed.get_shop_products()
+        self.assertEqual(feed.responses[-1][0], 200)
+        self.assertEqual(feed.responses[-1][1]["products"], [])
 
 
 if __name__ == "__main__":

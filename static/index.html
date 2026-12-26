@@ -1002,7 +1002,7 @@
       .profile-grid-tile img, .profile-video-tile video, .profile-grid-tile video { display: block; width: 100%; height: 100%; aspect-ratio: 1 / 1; object-fit: cover; }
       .profile-grid-tile span, .profile-video-label { position: absolute; right: 6px; bottom: 6px; left: 6px; overflow: hidden; padding: 4px 6px; border-radius: 5px; background: #0009; color: white; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
       .profile-video-label { pointer-events: none; }
-      .profile-grid-tabs { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--border); }
+      .profile-grid-tabs { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--border); }
       .profile-grid-tab { min-height: 44px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--muted); cursor: pointer; font-size: 12px; font-weight: 700; }
       .profile-grid-tab[aria-selected="true"] { border-bottom-color: var(--text); color: var(--text); }
       .profile-shop-hub { padding: 18px 14px 24px; }
@@ -3029,15 +3029,15 @@
             <span aria-hidden="true">⌕</span>
             <input id="shop-search-input" type="search" autocomplete="off" placeholder="Search local products, sellers..." aria-label="Search local products and sellers">
           </label>
-          <div class="shop-categories" id="shop-category-filters" role="group" aria-label="Filter products by category">
-            <button class="shop-category" type="button" data-shop-category="" aria-pressed="true">All</button>
-            <button class="shop-category" type="button" data-shop-category="Kirana &amp; Daily" aria-pressed="false">Kirana &amp; Daily</button>
+          <div class="shop-categories" id="shop-market-tabs" role="tablist" aria-label="V-Shop markets">
+            <button class="shop-category" type="button" data-shop-tier="local" role="tab" aria-selected="true" aria-pressed="true">Local Market</button>
+            <button class="shop-category" type="button" data-shop-tier="premium" role="tab" aria-selected="false" aria-pressed="false">Premium Market</button>
+          </div>
+          <div class="shop-categories" id="shop-category-filters" role="group" aria-label="Filter products">
+            <button class="shop-category" type="button" data-shop-trending="1" aria-pressed="false">Trending</button>
             <button class="shop-category" type="button" data-shop-category="Electronics" aria-pressed="false">Electronics</button>
             <button class="shop-category" type="button" data-shop-category="Fashion" aria-pressed="false">Fashion</button>
-            <button class="shop-category" type="button" data-shop-category="Homemade" aria-pressed="false">Homemade</button>
             <button class="shop-category" type="button" data-shop-category="Second-Hand" aria-pressed="false">Second-Hand</button>
-            <button class="shop-category" type="button" data-shop-tier="local" aria-pressed="false">Buldhana Local Market</button>
-            <button class="shop-category" type="button" data-shop-tier="premium" aria-pressed="false">Buldhana Premium Market</button>
           </div>
           <p class="shop-feed-status" id="shop-feed-status" role="status" aria-live="polite">Loading local products…</p>
           <div class="shop-product-grid" id="shop-product-grid" aria-live="polite"></div>
@@ -3236,7 +3236,7 @@
           <p class="profile-user-id-count" id="profile-user-id-count" aria-live="polite">V-User IDs saved on this device: 0</p>
           <div class="profile-summary"><button class="profile-photo" type="button" id="profile-avatar" data-profile-action="avatar" aria-label="Change profile photo"><span id="profile-avatar-initial" aria-hidden="true">V</span><img id="profile-avatar-image" alt="" loading="lazy" hidden></button><input class="profile-avatar-input" id="profile-avatar-input" type="file" accept="image/jpeg,image/png,image/webp"><div class="profile-counts"><div><strong id="profile-post-count">0</strong><span>posts</span></div><div><button class="profile-count-trigger" type="button" id="profile-follower-count" aria-haspopup="dialog" aria-controls="followers-following-modal"><strong>0</strong><span>followers</span></button></div><div><button class="profile-count-trigger" type="button" id="profile-following-count" aria-haspopup="dialog" aria-controls="followers-following-modal"><strong>0</strong><span>following</span></button></div></div></div>
           <div class="profile-bio"><span id="profile-bio-text">Making moments feel a little more vivid. ✨</span><a id="profile-external-link" href="" target="_blank" rel="noopener noreferrer" hidden></a></div>
-          <div class="profile-tools"><button type="button" id="demo-user-inspector-open" aria-haspopup="dialog" aria-expanded="false" aria-controls="demo-user-inspector">Browse DEMO users</button><button type="button" data-profile-action="edit">Edit profile</button><button type="button" data-profile-action="share">Share profile</button><button type="button" id="seed-admin-open" hidden>Creator Control</button></div>
+          <div class="profile-tools"><button type="button" id="vortex-owner-open">VORTEX Owner</button><button type="button" data-profile-action="edit">Edit profile</button><button type="button" data-profile-action="share">Share profile</button><button type="button" id="seed-admin-open" hidden>Creator Control</button></div>
           <section class="profile-panel" id="settings-dashboard" aria-labelledby="settings-heading" hidden>
             <h3 id="settings-heading">Settings Dashboard</h3>
             <button class="viral-badge-share" type="button" id="viral-share-trigger" data-profile-action="viral-share">Share Vortex Profile/Post · 0/3</button>
@@ -3303,27 +3303,8 @@
           <div class="profile-grid-tabs" role="tablist" aria-label="V-User media">
             <button class="profile-grid-tab" type="button" id="profile-tab-posts" role="tab" aria-selected="true" data-profile-grid-tab="posts">Posts</button>
             <button class="profile-grid-tab" type="button" id="profile-tab-reels" role="tab" aria-selected="false" data-profile-grid-tab="reels">V-Streams</button>
-            <button class="profile-grid-tab" type="button" id="profile-tab-shop" role="tab" aria-selected="false" data-profile-grid-tab="shop">V-Shop</button>
             <button class="profile-grid-tab" type="button" id="profile-tab-saved" role="tab" aria-selected="false" data-profile-grid-tab="saved">V-Gallery</button>
           </div>
-          <section class="profile-shop-hub" id="profile-shop-hub" role="tabpanel" aria-label="V-Shop market hub" hidden>
-            <header class="profile-shop-hub-heading">
-              <div><h3>V-Shop Market Hub</h3><p>Find local sellers and shops in Buldhana.</p></div>
-              <button class="profile-shop-sell-button" type="button" id="profile-shop-sell-open" hidden>＋ Sell Now</button>
-            </header>
-            <div class="profile-shop-market-cards">
-              <button class="profile-shop-market-card" type="button" data-profile-market-tier="local">
-                <strong>Buldhana Local Market</strong>
-                <span>Roadside and bazaar vendors, everyday essentials, local fashion, electricals, and second-hand finds.</span>
-                <small>Explore local market →</small>
-              </button>
-              <button class="profile-shop-market-card" type="button" data-profile-market-tier="premium">
-                <strong>Buldhana Premium Market</strong>
-                <span>Established shops, branded products, and curated higher-quality goods.</span>
-                <small>Explore premium market →</small>
-              </button>
-            </div>
-          </section>
           <div class="creator-grid" id="creator-grid" aria-label="Creator posts"></div>
         </section>
       </main>
@@ -5264,12 +5245,14 @@
               avatar: typeof storedCurrentUser.avatar === "string" && /^data:image\/(?:jpeg|png|webp);base64,/i.test(storedCurrentUser.avatar) ? storedCurrentUser.avatar : "",
               role: ["user", "approved_seller", "admin"].includes(storedCurrentUser.role)
                 ? storedCurrentUser.role : "user",
-              isApprovedSeller: storedCurrentUser.isApprovedSeller === true
+              isApprovedSeller: storedCurrentUser.isApprovedSeller === true,
+              isBlocked: storedCurrentUser.isBlocked === true
             }
           : null;
         let isLoggedIn = localStorage.getItem(isLoggedInStorageKey) === "true" && currentUser !== null;
         let vortexAccountRole = currentUser?.role || "user";
         let vortexSellerApproved = currentUser?.isApprovedSeller === true;
+        let vortexSellerBlocked = currentUser?.isBlocked === true;
         let isDemoSession = localStorage.getItem(demoSessionStorageKey) === "true"
           && ["localhost", "127.0.0.1"].includes(window.location.hostname)
           && currentUser?.id === "local-demo";
@@ -5401,6 +5384,7 @@
           vortexAccountRole = ["user", "approved_seller", "admin"].includes(user.role)
             ? user.role : "user";
           vortexSellerApproved = user.isApprovedSeller === true;
+          vortexSellerBlocked = user.isBlocked === true;
           updateShopSellerControls();
           return needsReload;
         }
@@ -9396,6 +9380,7 @@
           currentUser = null;
           vortexAccountRole = "user";
           vortexSellerApproved = false;
+          vortexSellerBlocked = false;
           updateShopSellerControls();
           activeAccountId = "guest";
           accountRegistry.activeId = "guest";
@@ -16813,7 +16798,6 @@
         function renderCreatorGrid() {
           const grid = document.querySelector("#creator-grid");
           const highlightsSection = document.querySelector(".profile-highlights");
-          const shopHub = document.querySelector("#profile-shop-hub");
           grid.replaceChildren();
           document.querySelectorAll("[data-profile-grid-tab]").forEach((tab) => {
             const selected = tab.dataset.profileGridTab === activeProfileGrid;
@@ -16822,18 +16806,11 @@
           });
           if (activeProfileGrid === "highlights") {
             grid.hidden = true;
-            shopHub.hidden = true;
             highlightsSection.hidden = false;
             renderProfileHighlights();
             return;
           }
           highlightsSection.hidden = true;
-          if (activeProfileGrid === "shop") {
-            grid.hidden = true;
-            shopHub.hidden = false;
-            return;
-          }
-          shopHub.hidden = true;
           grid.hidden = false;
           if (activeProfileGrid === "saved") appendSavedVGalleryItems(grid);
 
@@ -17533,8 +17510,10 @@
             if (response.status === 501) {
               vortexAccountRole = "user";
               vortexSellerApproved = false;
+              vortexSellerBlocked = false;
               currentUser.role = "user";
               currentUser.isApprovedSeller = false;
+              currentUser.isBlocked = false;
               localStorage.setItem(currentUserStorageKey, JSON.stringify(currentUser));
               updateShopSellerControls();
               await allocateLegacyDemoId(user, installKey, allocationStorageKey, savedAllocation);
@@ -17546,7 +17525,8 @@
                 || !/^[a-f0-9]{32}$/.test(result.installKey)
                 || typeof result.newDevice !== "boolean" || typeof result.notificationPending !== "boolean"
                 || !["user", "approved_seller", "admin"].includes(result.role)
-                || typeof result.isApprovedSeller !== "boolean") {
+                || typeof result.isApprovedSeller !== "boolean"
+                || typeof result.isBlocked !== "boolean") {
               throw new Error("The Vortex server returned an invalid multi-device account session.");
             }
             allocatedDemoId = result.demoId;
@@ -17554,8 +17534,10 @@
             localStorage.setItem(installKeyStorageKey, result.installKey);
             vortexAccountRole = result.role;
             vortexSellerApproved = result.isApprovedSeller;
+            vortexSellerBlocked = result.isBlocked;
             currentUser.role = result.role;
             currentUser.isApprovedSeller = result.isApprovedSeller;
+            currentUser.isBlocked = result.isBlocked;
             localStorage.setItem(currentUserStorageKey, JSON.stringify(currentUser));
             updateShopSellerControls();
             profile.followers = result.followers;
@@ -17989,7 +17971,8 @@
           areaZones: DEFAULT_SHOP_AREA_ZONES
         };
         let shopCategory = "";
-        let shopMarketTier = "";
+        let shopMarketTier = "local";
+        let shopTrending = false;
         let shopOffset = 0;
         let shopHasMore = false;
         let shopLoading = false;
@@ -18419,6 +18402,9 @@
           const marketBadge = document.createElement("span");
           marketBadge.className = `shop-market-badge${product.marketTier === "premium" ? " is-premium" : ""}`;
           marketBadge.textContent = product.marketTier === "premium" ? "Premium Market" : "Local Market";
+          const sales = document.createElement("span");
+          sales.className = "shop-city-badge";
+          sales.textContent = `${Number.isSafeInteger(product.salesCount) ? product.salesCount : 0} actual order${product.salesCount === 1 ? "" : "s"}`;
           const demoBadge = product.isDemo ? document.createElement("span") : null;
           if (demoBadge) {
             demoBadge.className = "shop-demo-badge";
@@ -18444,7 +18430,7 @@
           buy.dataset.shopBuy = product.id;
           buy.textContent = "Buy Now";
           actions.append(chat, buy);
-          copy.append(title, price, seller, marketBadge);
+          copy.append(title, price, seller, marketBadge, sales);
           if (demoBadge) copy.append(demoBadge);
           copy.append(city, actions);
           card.append(image, copy);
@@ -18468,6 +18454,7 @@
             q: document.querySelector("#shop-search-input").value.trim(),
             category: shopCategory,
             marketTier: shopMarketTier,
+            trending: shopTrending ? "1" : "0",
             offset: String(shopOffset),
             limit: "24"
           });
@@ -18604,6 +18591,10 @@
 
         function hasShopAccount(reason) {
           if (firebaseUserId && isLoggedIn) {
+            if (vortexSellerBlocked) {
+              showReelFeedback("This Vortex account is blocked from selling.");
+              return false;
+            }
             if (vortexAccountRole === "admin"
                 || (vortexAccountRole === "approved_seller" && vortexSellerApproved)) return true;
             showReelFeedback("Seller approval is required to list products.");
@@ -18614,8 +18605,9 @@
         }
 
         function updateShopSellerControls() {
-          const canSell = vortexAccountRole === "admin"
-            || (vortexAccountRole === "approved_seller" && vortexSellerApproved);
+          const canSell = !vortexSellerBlocked
+            && (vortexAccountRole === "admin"
+              || (vortexAccountRole === "approved_seller" && vortexSellerApproved));
           ["shop-sell-open", "shop-dashboard-add", "profile-shop-sell-open"].forEach((id) => {
             const button = document.querySelector(`#${id}`);
             if (button) button.hidden = !canSell;
@@ -18742,33 +18734,32 @@
           }
         }
 
+        document.querySelector("#shop-market-tabs").addEventListener("click", (event) => {
+          const button = event.target instanceof Element
+            ? event.target.closest("[data-shop-tier]") : null;
+          if (!button) return;
+          shopMarketTier = button.dataset.shopTier;
+          document.querySelectorAll(
+            "#shop-market-tabs [data-shop-tier]"
+          ).forEach((item) =>
+            item.setAttribute("aria-pressed", String(item === button)));
+          document.querySelectorAll(
+            "#shop-market-tabs [data-shop-tier]"
+          ).forEach((item) =>
+            item.setAttribute("aria-selected", String(item === button)));
+          void loadShopProducts(true);
+        });
         document.querySelector("#shop-category-filters").addEventListener("click", (event) => {
           const button = event.target instanceof Element
-            ? event.target.closest("[data-shop-category], [data-shop-tier]") : null;
+            ? event.target.closest("[data-shop-category], [data-shop-trending]") : null;
           if (!button) return;
           shopCategory = button.dataset.shopCategory || "";
-          shopMarketTier = button.dataset.shopTier || "";
+          shopTrending = button.dataset.shopTrending === "1";
           document.querySelectorAll(
-            "#shop-category-filters [data-shop-category], #shop-category-filters [data-shop-tier]"
+            "#shop-category-filters [data-shop-category], #shop-category-filters [data-shop-trending]"
           ).forEach((item) =>
             item.setAttribute("aria-pressed", String(item === button)));
           void loadShopProducts(true);
-        });
-        document.querySelector("#profile-shop-sell-open").addEventListener("click", () =>
-          void openShopSellModal());
-        document.querySelector("#profile-shop-hub").addEventListener("click", (event) => {
-          const card = event.target instanceof Element
-            ? event.target.closest("[data-profile-market-tier]") : null;
-          if (!card) return;
-          shopCategory = "";
-          shopMarketTier = card.dataset.profileMarketTier;
-          document.querySelectorAll(
-            "#shop-category-filters [data-shop-category], #shop-category-filters [data-shop-tier]"
-          ).forEach((item) => item.setAttribute(
-            "aria-pressed",
-            String(item.dataset.shopTier === shopMarketTier)
-          ));
-          showView("shop");
         });
         document.querySelector("#shop-search-input").addEventListener("input", () => {
           window.clearTimeout(shopSearchTimer);
@@ -23775,6 +23766,7 @@
 
         const demoUserInspector = document.querySelector("#demo-user-inspector");
         const demoUserInspectorButton = document.querySelector("#demo-user-inspector-open");
+        const vortexOwnerButton = document.querySelector("#vortex-owner-open");
         const demoUserList = document.querySelector("#demo-user-list");
         const demoUserSearch = document.querySelector("#demo-user-search");
         const demoUserProfileModal = document.querySelector("#demo-user-profile");
@@ -24003,6 +23995,9 @@
           demoUserInspectorButton?.focus();
         }
 
+        vortexOwnerButton?.addEventListener("click", () => {
+          window.location.assign("/vortex-owner");
+        });
         demoUserInspectorButton?.addEventListener("click", () => {
           demoUserInspector.hidden = false;
           document.body.classList.add("demo-user-inspector-open");

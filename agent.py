@@ -262,6 +262,12 @@ MARKETPLACE_ASSETS = {
     "/marketplace.css": ("marketplace.css", "text/css; charset=utf-8"),
     "/marketplace.js": ("marketplace.js", "application/javascript; charset=utf-8"),
 }
+VORTEX_OWNER_ASSETS = {
+    "/vortex-owner": ("vortex-owner.html", "text/html; charset=utf-8"),
+    "/vortex-owner/": ("vortex-owner.html", "text/html; charset=utf-8"),
+    "/vortex-owner.css": ("vortex-owner.css", "text/css; charset=utf-8"),
+    "/vortex-owner.js": ("vortex-owner.js", "application/javascript; charset=utf-8"),
+}
 
 
 
@@ -572,6 +578,63 @@ def initialize_database():
                 last_seen_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
                 PRIMARY KEY (firebase_uid, device_key),
                 FOREIGN KEY (firebase_uid) REFERENCES vortex_accounts(firebase_uid)
+            )
+            """
+        )
+        connection.execute(
+            """
+            CREATE TABLE IF NOT EXISTS seller_access_requests (
+                id TEXT PRIMARY KEY,
+                requester_uid TEXT NOT NULL,
+                requester_name TEXT NOT NULL,
+                requester_username TEXT NOT NULL,
+                status TEXT NOT NULL DEFAULT 'pending'
+                    CHECK (status IN ('pending', 'approved', 'blocked')),
+                created_at INTEGER NOT NULL,
+                updated_at INTEGER NOT NULL
+            )
+            """
+        )
+        connection.execute(
+            """
+            CREATE TABLE IF NOT EXISTS approved_sellers (
+                user_id TEXT PRIMARY KEY,
+                approved_by TEXT NOT NULL,
+                approved_at INTEGER NOT NULL
+            )
+            """
+        )
+        connection.execute(
+            """
+            CREATE TABLE IF NOT EXISTS blocked_sellers (
+                user_id TEXT PRIMARY KEY,
+                blocked_by TEXT NOT NULL,
+                reason TEXT NOT NULL DEFAULT '',
+                blocked_at INTEGER NOT NULL
+            )
+            """
+        )
+        connection.execute(
+            """
+            CREATE TABLE IF NOT EXISTS owner_notifications (
+                id TEXT PRIMARY KEY,
+                recipient_uid TEXT NOT NULL,
+                kind TEXT NOT NULL,
+                payload_json TEXT NOT NULL,
+                read_at INTEGER,
+                created_at INTEGER NOT NULL
+            )
+            """
+        )
+        connection.execute(
+            """
+            CREATE TABLE IF NOT EXISTS owner_messages (
+                id TEXT PRIMARY KEY,
+                recipient_uid TEXT NOT NULL,
+                sender_uid TEXT NOT NULL,
+                order_id TEXT NOT NULL DEFAULT '',
+                message TEXT NOT NULL,
+                created_at INTEGER NOT NULL
             )
             """
         )
@@ -901,6 +964,12 @@ def save_or_restore_vortex_account(
             except (json.JSONDecodeError, ValueError) as error:
                 raise sqlite3.DatabaseError("The saved Vortex account profile is invalid.") from error
 
+        blocked = connection.execute(
+            "SELECT 1 FROM blocked_sellers WHERE user_id = ?",
+            (firebase_uid,),
+        ).fetchone()
+        account_blocked = blocked is not None
+
         known_device = connection.execute(
             """
             SELECT notification_sent FROM vortex_account_devices
@@ -929,6 +998,7 @@ def save_or_restore_vortex_account(
         "profile": stored_profile,
         "role": account_role,
         "isApprovedSeller": account_approved,
+        "isBlocked": account_blocked,
         "newDevice": new_device,
         "notificationPending": known_device is None or known_device["notification_sent"] != 1,
     }
@@ -2496,9 +2566,18 @@ class AadiHandler(BaseHTTPRequestHandler):
             return False
         try:
             role, approved = self.vortex_account_role()
+            uid = self.firebase_uid()
+            with connect_database() as connection:
+                blocked = connection.execute(
+                    "SELECT 1 FROM blocked_sellers WHERE user_id = ?",
+                    (uid,),
+                ).fetchone()
         except sqlite3.Error as error:
             print(f"[Aadi] Could not read Vortex seller role: {error}")
             self.send_json(503, {"error": "Seller access could not be verified."})
+            return False
+        if blocked:
+            self.send_json(403, {"error": "This Vortex account is blocked from selling."})
             return False
         if role == "admin" or (role == "approved_seller" and approved):
             return True
@@ -3375,6 +3454,7 @@ class AadiHandler(BaseHTTPRequestHandler):
             "city": row["city"],
             "createdAt": row["created_at"],
             "isDemo": bool(row["is_demo"]),
+            "salesCount": int(row["sales_count"]) if "sales_count" in row.keys() else 0,
         }
 
     @staticmethod
@@ -3415,30 +3495,51 @@ class AadiHandler(BaseHTTPRequestHandler):
             search = query.get("q", [""])[0].strip()[:80]
             category = query.get("category", [""])[0]
             market_tier = query.get("marketTier", [""])[0]
+            trending = query.get("trending", ["0"])[0]
             limit = int(query.get("limit", ["24"])[0])
             offset = int(query.get("offset", ["0"])[0])
             if category and category not in SHOP_CATEGORIES:
                 raise ValueError("Choose a valid V-Shop category.")
             if market_tier and market_tier not in {"local", "premium"}:
                 raise ValueError("Choose a valid V-Shop market.")
+            if trending not in {"0", "1"}:
+                raise ValueError("Choose a valid trending filter.")
             if not 1 <= limit <= 48 or not 0 <= offset <= 10000:
                 raise ValueError("The V-Shop page request is outside the supported range.")
-            clauses = ["active = 1"]
+            clauses = ["sp.active = 1"]
             values = []
             if category:
-                clauses.append("category = ?")
+                clauses.append("sp.category = ?")
                 values.append(category)
             if market_tier:
-                clauses.append("market_tier = ?")
+                clauses.append("sp.market_tier = ?")
                 values.append(market_tier)
             if search:
-                clauses.append("(title LIKE ? OR seller_username LIKE ? OR description LIKE ?)")
+                clauses.append("(sp.title LIKE ? OR sp.seller_username LIKE ? OR sp.description LIKE ?)")
                 pattern = f"%{search}%"
                 values.extend((pattern, pattern, pattern))
+            if os.environ.get("AADI_PUBLIC_API") == "1":
+                clauses.append("sp.is_demo = 0")
             where = " AND ".join(clauses)
+            order = (
+                "COALESCE(sales.sales_count, 0) DESC, sp.created_at DESC"
+                if trending == "1"
+                else "sp.created_at DESC"
+            )
             with connect_database() as connection:
                 rows = connection.execute(
-                    f"SELECT * FROM shop_products WHERE {where} ORDER BY created_at DESC LIMIT ? OFFSET ?",
+                    """
+                    SELECT sp.*, COALESCE(sales.sales_count, 0) AS sales_count
+                    FROM shop_products AS sp
+                    LEFT JOIN (
+                        SELECT product_id, COUNT(*) AS sales_count
+                        FROM shop_orders
+                        WHERE status = 'Accepted'
+                        GROUP BY product_id
+                    ) AS sales ON sales.product_id = sp.id
+                    WHERE """
+                    + where
+                    + f" ORDER BY {order} LIMIT ? OFFSET ?",
                     (*values, limit + 1, offset),
                 ).fetchall()
             has_more = len(rows) > limit
@@ -3559,6 +3660,271 @@ class AadiHandler(BaseHTTPRequestHandler):
         except sqlite3.Error as error:
             print(f"[Aadi] Could not update Vortex user role: {error}")
             return self.send_json(503, {"error": "The Vortex role could not be updated."})
+
+    def request_seller_access(self):
+        if not self.firebase_authenticated():
+            return self.send_json(401, {"error": "Sign in to Vortex before requesting seller access."})
+        uid = self.firebase_uid()
+        try:
+            with connect_database() as connection:
+                blocked = connection.execute(
+                    "SELECT 1 FROM blocked_sellers WHERE user_id = ?",
+                    (uid,),
+                ).fetchone()
+                if blocked:
+                    return self.send_json(403, {"error": "This account is blocked from seller access."})
+                pending = connection.execute(
+                    """
+                    SELECT id FROM seller_access_requests
+                    WHERE requester_uid = ? AND status = 'pending'
+                    """,
+                    (uid,),
+                ).fetchone()
+                if pending:
+                    return self.send_json(409, {"error": "A seller-access request is already pending."})
+                owner = connection.execute(
+                    "SELECT firebase_uid FROM vortex_accounts WHERE role = 'admin' ORDER BY created_at LIMIT 1"
+                ).fetchone()
+                if owner is None:
+                    return self.send_json(404, {"error": "The Vortex owner account is not available."})
+                account = connection.execute(
+                    "SELECT profile_json FROM vortex_accounts WHERE firebase_uid = ?",
+                    (uid,),
+                ).fetchone()
+                profile = {}
+                if account:
+                    try:
+                        profile = json.loads(account["profile_json"])
+                    except (json.JSONDecodeError, TypeError):
+                        profile = {}
+                claims = getattr(self, "_firebase_user", {})
+                name = str(claims.get("name", "") or profile.get("displayName", "") or "Vortex user")[:60]
+                username = str(profile.get("username", "") or "vortex_user")[:30]
+                now = int(time.time() * 1000)
+                request_id = f"seller-{uuid.uuid4().hex}"
+                connection.execute(
+                    """
+                    INSERT INTO seller_access_requests (
+                        id, requester_uid, requester_name, requester_username, status,
+                        created_at, updated_at
+                    ) VALUES (?, ?, ?, ?, 'pending', ?, ?)
+                    """,
+                    (request_id, uid, name, username, now, now),
+                )
+                notification_id = f"owner-{uuid.uuid4().hex}"
+                connection.execute(
+                    """
+                    INSERT INTO owner_notifications (
+                        id, recipient_uid, kind, payload_json, created_at
+                    ) VALUES (?, ?, 'seller_access_request', ?, ?)
+                    """,
+                    (
+                        notification_id,
+                        owner["firebase_uid"],
+                        json.dumps({
+                            "requestId": request_id,
+                            "userId": uid,
+                            "name": name,
+                            "username": username,
+                        }),
+                        now,
+                    ),
+                )
+            return self.send_json(201, {"requestId": request_id, "status": "pending"})
+        except sqlite3.Error as error:
+            print(f"[Aadi] Could not create seller-access request: {error}")
+            return self.send_json(503, {"error": "The seller-access request could not be saved."})
+
+    def get_owner_seller_access(self):
+        if not self.require_admin_access():
+            return
+        try:
+            with connect_database() as connection:
+                requests = connection.execute(
+                    """
+                    SELECT id, requester_uid, requester_name, requester_username,
+                           status, created_at
+                    FROM seller_access_requests
+                    WHERE status = 'pending'
+                    ORDER BY created_at DESC LIMIT 100
+                    """
+                ).fetchall()
+                approved = connection.execute(
+                    """
+                    SELECT a.user_id, a.approved_at, v.profile_json
+                    FROM approved_sellers AS a
+                    LEFT JOIN vortex_accounts AS v ON v.firebase_uid = a.user_id
+                    ORDER BY a.approved_at DESC LIMIT 100
+                    """
+                ).fetchall()
+                blocked = connection.execute(
+                    """
+                    SELECT b.user_id, b.reason, b.blocked_at, v.profile_json
+                    FROM blocked_sellers AS b
+                    LEFT JOIN vortex_accounts AS v ON v.firebase_uid = b.user_id
+                    ORDER BY b.blocked_at DESC LIMIT 100
+                    """
+                ).fetchall()
+                notifications = connection.execute(
+                    """
+                    SELECT id, kind, payload_json, read_at, created_at
+                    FROM owner_notifications
+                    WHERE recipient_uid = ? AND read_at IS NULL
+                    ORDER BY created_at DESC LIMIT 100
+                    """,
+                    (self.firebase_uid(),),
+                ).fetchall()
+            def profile_for(row):
+                try:
+                    profile = json.loads(row["profile_json"])
+                except (json.JSONDecodeError, TypeError):
+                    profile = {}
+                return profile if isinstance(profile, dict) else {}
+
+            return self.send_json(200, {
+                "requests": [{
+                    "id": row["id"],
+                    "userId": row["requester_uid"],
+                    "name": row["requester_name"],
+                    "username": row["requester_username"],
+                    "createdAt": row["created_at"],
+                } for row in requests],
+                "approved": [{
+                    "userId": row["user_id"],
+                    "name": profile_for(row).get("displayName", ""),
+                    "username": profile_for(row).get("username", ""),
+                    "approvedAt": row["approved_at"],
+                } for row in approved],
+                "blocked": [{
+                    "userId": row["user_id"],
+                    "name": profile_for(row).get("displayName", ""),
+                    "username": profile_for(row).get("username", ""),
+                    "reason": row["reason"],
+                    "blockedAt": row["blocked_at"],
+                } for row in blocked],
+                "notifications": [{
+                    "id": row["id"],
+                    "kind": row["kind"],
+                    "payload": json.loads(row["payload_json"]),
+                    "createdAt": row["created_at"],
+                } for row in notifications],
+            })
+        except sqlite3.Error as error:
+            print(f"[Aadi] Could not load Vortex owner seller access: {error}")
+            return self.send_json(503, {"error": "Seller access could not be loaded."})
+
+    def resolve_seller_access_request(self, request_id, action):
+        if not self.require_admin_access():
+            return
+        if action not in {"confirm", "block"}:
+            return self.send_json(400, {"error": "Choose Confirm or Block."})
+        owner_uid = self.firebase_uid()
+        now = int(time.time() * 1000)
+        try:
+            with connect_database() as connection:
+                request = connection.execute(
+                    "SELECT requester_uid FROM seller_access_requests WHERE id = ? AND status = 'pending'",
+                    (request_id,),
+                ).fetchone()
+                if request is None:
+                    return self.send_json(404, {"error": "This seller request is no longer pending."})
+                requester_uid = request["requester_uid"]
+                if action == "confirm":
+                    connection.execute(
+                        """
+                        INSERT INTO approved_sellers (user_id, approved_by, approved_at)
+                        VALUES (?, ?, ?)
+                        ON CONFLICT(user_id) DO UPDATE SET approved_by = excluded.approved_by,
+                            approved_at = excluded.approved_at
+                        """,
+                        (requester_uid, owner_uid, now),
+                    )
+                    connection.execute(
+                        "DELETE FROM blocked_sellers WHERE user_id = ?",
+                        (requester_uid,),
+                    )
+                    connection.execute(
+                        """
+                        UPDATE vortex_accounts
+                        SET role = 'approved_seller', is_approved_seller = 1,
+                            updated_at = CURRENT_TIMESTAMP
+                        WHERE firebase_uid = ?
+                        """,
+                        (requester_uid,),
+                    )
+                    status = "approved"
+                else:
+                    connection.execute(
+                        """
+                        INSERT INTO blocked_sellers (user_id, blocked_by, reason, blocked_at)
+                        VALUES (?, ?, 'Seller access request blocked', ?)
+                        ON CONFLICT(user_id) DO UPDATE SET blocked_by = excluded.blocked_by,
+                            reason = excluded.reason, blocked_at = excluded.blocked_at
+                        """,
+                        (requester_uid, owner_uid, now),
+                    )
+                    connection.execute(
+                        "DELETE FROM approved_sellers WHERE user_id = ?",
+                        (requester_uid,),
+                    )
+                    connection.execute(
+                        """
+                        UPDATE vortex_accounts
+                        SET role = 'user', is_approved_seller = 0,
+                            updated_at = CURRENT_TIMESTAMP
+                        WHERE firebase_uid = ?
+                        """,
+                        (requester_uid,),
+                    )
+                    status = "blocked"
+                connection.execute(
+                    "UPDATE seller_access_requests SET status = ?, updated_at = ? WHERE id = ?",
+                    (status, now, request_id),
+                )
+            return self.send_json(200, {"status": status, "userId": requester_uid})
+        except sqlite3.Error as error:
+            print(f"[Aadi] Could not resolve seller-access request: {error}")
+            return self.send_json(503, {"error": "The seller request could not be updated."})
+
+    def set_seller_block(self, target_uid, blocked):
+        if not self.require_admin_access():
+            return
+        owner_uid = self.firebase_uid()
+        now = int(time.time() * 1000)
+        try:
+            with connect_database() as connection:
+                if blocked:
+                    connection.execute(
+                        """
+                        INSERT INTO blocked_sellers (user_id, blocked_by, reason, blocked_at)
+                        VALUES (?, ?, 'Blocked by Vortex owner', ?)
+                        ON CONFLICT(user_id) DO UPDATE SET blocked_by = excluded.blocked_by,
+                            reason = excluded.reason, blocked_at = excluded.blocked_at
+                        """,
+                        (target_uid, owner_uid, now),
+                    )
+                    connection.execute(
+                        "DELETE FROM approved_sellers WHERE user_id = ?",
+                        (target_uid,),
+                    )
+                    connection.execute(
+                        """
+                        UPDATE vortex_accounts
+                        SET role = 'user', is_approved_seller = 0,
+                            updated_at = CURRENT_TIMESTAMP
+                        WHERE firebase_uid = ?
+                        """,
+                        (target_uid,),
+                    )
+                else:
+                    connection.execute(
+                        "DELETE FROM blocked_sellers WHERE user_id = ?",
+                        (target_uid,),
+                    )
+            return self.send_json(200, {"blocked": blocked, "userId": target_uid})
+        except sqlite3.Error as error:
+            print(f"[Aadi] Could not update seller block: {error}")
+            return self.send_json(503, {"error": "The seller block could not be updated."})
 
     def create_shop_product(self):
         if not self.require_shop_seller_access("Sign in to Vortex before listing a product."):
@@ -3849,6 +4215,74 @@ class AadiHandler(BaseHTTPRequestHandler):
         except (OSError, sqlite3.Error) as error:
             print(f"[Aadi] Could not save V-Shop order for {uid}: {error}")
             return self.send_json(503, {"error": "Your order could not be saved on this server."})
+
+    def get_owner_order_queue(self):
+        if not self.require_admin_access():
+            return
+        try:
+            with connect_database() as connection:
+                rows = connection.execute(
+                    """
+                    SELECT * FROM shop_orders
+                    WHERE status NOT IN ('Accepted', 'Rejected')
+                    ORDER BY created_at DESC LIMIT 100
+                    """
+                ).fetchall()
+            return self.send_json(200, {
+                "orders": [self.shop_order_record(row) for row in rows],
+            })
+        except sqlite3.Error as error:
+            print(f"[Aadi] Could not load owner order queue: {error}")
+            return self.send_json(503, {"error": "The live order queue could not be loaded."})
+
+    def resolve_owner_order(self, order_id, action):
+        if not self.require_admin_access():
+            return
+        if action not in {"accept", "reject"}:
+            return self.send_json(400, {"error": "Choose Accept or Reject."})
+        now = int(time.time() * 1000)
+        message = (
+            "your order comming soon"
+            if action == "accept"
+            else "this product is not available 😢"
+        )
+        status = "Accepted" if action == "accept" else "Rejected"
+        try:
+            with connect_database() as connection:
+                order = connection.execute(
+                    "SELECT buyer_uid, buyer_username FROM shop_orders WHERE id = ?",
+                    (order_id,),
+                ).fetchone()
+                if order is None:
+                    return self.send_json(404, {"error": "This order was not found."})
+                connection.execute(
+                    "UPDATE shop_orders SET status = ? WHERE id = ?",
+                    (status, order_id),
+                )
+                connection.execute(
+                    """
+                    INSERT INTO owner_messages (
+                        id, recipient_uid, sender_uid, order_id, message, created_at
+                    ) VALUES (?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        f"owner-message-{uuid.uuid4().hex}",
+                        order["buyer_uid"],
+                        self.firebase_uid(),
+                        order_id,
+                        message,
+                        now,
+                    ),
+                )
+            return self.send_json(200, {
+                "status": status,
+                "buyerUid": order["buyer_uid"],
+                "buyerUsername": order["buyer_username"],
+                "message": message,
+            })
+        except sqlite3.Error as error:
+            print(f"[Aadi] Could not resolve owner order: {error}")
+            return self.send_json(503, {"error": "The order could not be updated."})
 
     @staticmethod
     def razorpay_configuration():
@@ -4905,6 +5339,10 @@ class AadiHandler(BaseHTTPRequestHandler):
             return self.get_shop_products()
         if request_path == "/api/shop/dashboard":
             return self.get_shop_dashboard()
+        if request_path == "/api/vortex-owner/seller-access":
+            return self.get_owner_seller_access()
+        if request_path == "/api/vortex-owner/orders":
+            return self.get_owner_order_queue()
         if request_path == "/api/admin/users":
             return self.get_admin_users()
         if request_path == "/api/aadi/status":
@@ -5186,6 +5624,13 @@ class AadiHandler(BaseHTTPRequestHandler):
                 content_type,
                 cache_control="no-store",
             )
+        if request_path in VORTEX_OWNER_ASSETS:
+            filename, content_type = VORTEX_OWNER_ASSETS[request_path]
+            return self.serve_fixed_asset(
+                ROOT / "static" / filename,
+                content_type,
+                cache_control="no-store",
+            )
         media_path = urllib.parse.unquote(urllib.parse.urlsplit(self.path).path)
         download_media = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).get("download") == ["1"]
         if media_path.startswith("/media/uploads/"):
@@ -5266,6 +5711,13 @@ class AadiHandler(BaseHTTPRequestHandler):
             return self.serve_pwa_asset(media_path, head_only=True)
         if media_path in MARKETPLACE_ASSETS:
             filename, content_type = MARKETPLACE_ASSETS[media_path]
+            return self.serve_fixed_asset(
+                ROOT / "static" / filename,
+                content_type,
+                cache_control="no-store",
+            )
+        if media_path in VORTEX_OWNER_ASSETS:
+            filename, content_type = VORTEX_OWNER_ASSETS[media_path]
             return self.serve_fixed_asset(
                 ROOT / "static" / filename,
                 content_type,
@@ -5392,6 +5844,32 @@ class AadiHandler(BaseHTTPRequestHandler):
             return self.create_shop_product()
         if request_path == "/api/shop/orders":
             return self.create_shop_order()
+        if request_path == "/api/vortex-owner/seller-access/request":
+            return self.request_seller_access()
+        seller_request = re.fullmatch(
+            r"/api/vortex-owner/seller-access/requests/(seller-[a-f0-9]{32})/(confirm|block)",
+            request_path,
+        )
+        if seller_request:
+            return self.resolve_seller_access_request(
+                seller_request.group(1),
+                seller_request.group(2),
+            )
+        seller_block = re.fullmatch(
+            r"/api/vortex-owner/sellers/([A-Za-z0-9_-]{1,128})/(block|unblock)",
+            request_path,
+        )
+        if seller_block:
+            return self.set_seller_block(
+                seller_block.group(1),
+                seller_block.group(2) == "block",
+            )
+        owner_order = re.fullmatch(
+            r"/api/vortex-owner/orders/(VS-[0-9]{6}-[A-F0-9]{8})/(accept|reject)",
+            request_path,
+        )
+        if owner_order:
+            return self.resolve_owner_order(owner_order.group(1), owner_order.group(2))
         if request_path == "/api/marketplace/payment/order":
             return self.create_razorpay_payment_order()
         if request_path == "/api/marketplace/checkout":
