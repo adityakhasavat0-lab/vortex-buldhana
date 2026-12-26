@@ -67,6 +67,8 @@ DEMO_PROFILE_CACHE_LOADED_AT = 0.0
 DEMO_PROFILE_CACHE_TTL_SECONDS = 30
 MAX_DEMO_ID_ALLOCATIONS = 1_000_000
 DEFAULT_VORTEX_OWNER_EMAIL = "adityakhasavat@gmail.com"
+VORTEX_OWNER_UID = "5haazfEbFFNkwclF00uGvR39GV03"
+VORTEX_OWNER_USERNAME = "adityaking.000001"
 SHOP_CATEGORIES = {
     "Kirana & Daily",
     "Electronics",
@@ -945,7 +947,7 @@ def save_or_restore_vortex_account(
             )
             stored_profile = clean_profile
             account_install_key = install_key
-            account_role = initial_role
+            account_role = "admin" if firebase_uid == VORTEX_OWNER_UID else initial_role
             account_approved = False
         else:
             slot = account["slot"]
@@ -953,6 +955,13 @@ def save_or_restore_vortex_account(
             account_role = account["role"]
             account_approved = account["is_approved_seller"] == 1
             if initial_role == "admin" and account_role != "admin":
+                connection.execute(
+                    "UPDATE vortex_accounts SET role = 'admin', is_approved_seller = 0 WHERE firebase_uid = ?",
+                    (firebase_uid,),
+                )
+                account_role = "admin"
+                account_approved = False
+            if firebase_uid == VORTEX_OWNER_UID:
                 connection.execute(
                     "UPDATE vortex_accounts SET role = 'admin', is_approved_seller = 0 WHERE firebase_uid = ?",
                     (firebase_uid,),
@@ -2546,6 +2555,8 @@ class AadiHandler(BaseHTTPRequestHandler):
         uid = self.firebase_uid()
         if not uid:
             return "user", False
+        if uid == VORTEX_OWNER_UID:
+            return "admin", False
         with connect_database() as connection:
             account = connection.execute(
                 """
@@ -2557,6 +2568,8 @@ class AadiHandler(BaseHTTPRequestHandler):
         if account is None:
             return "user", False
         role = account["role"] if account["role"] in {"user", "approved_seller", "admin"} else "user"
+        if uid == VORTEX_OWNER_UID:
+            role = "admin"
         approved = account["is_approved_seller"] == 1
         return role, approved
 
@@ -2567,6 +2580,8 @@ class AadiHandler(BaseHTTPRequestHandler):
         try:
             role, approved = self.vortex_account_role()
             uid = self.firebase_uid()
+            if uid == VORTEX_OWNER_UID:
+                role = "admin"
             with connect_database() as connection:
                 blocked = connection.execute(
                     "SELECT 1 FROM blocked_sellers WHERE user_id = ?",
@@ -2590,6 +2605,8 @@ class AadiHandler(BaseHTTPRequestHandler):
             return False
         try:
             role, _ = self.vortex_account_role()
+            if self.firebase_uid() == VORTEX_OWNER_UID:
+                role = "admin"
         except sqlite3.Error as error:
             print(f"[Aadi] Could not read Vortex admin role: {error}")
             self.send_json(503, {"error": "Admin access could not be verified."})
@@ -2770,9 +2787,12 @@ class AadiHandler(BaseHTTPRequestHandler):
                 payload.get("deviceKey"),
                 payload.get("deviceName"),
                 payload.get("profile", {}),
-                initial_role="admin" if is_verified_owner(
-                    firebase_user,
-                    os.environ.get("VORTEX_OWNER_EMAIL", DEFAULT_VORTEX_OWNER_EMAIL),
+                initial_role="admin" if (
+                    uid == VORTEX_OWNER_UID
+                    or is_verified_owner(
+                        firebase_user,
+                        os.environ.get("VORTEX_OWNER_EMAIL", DEFAULT_VORTEX_OWNER_EMAIL),
+                    )
                 ) else "user",
             )
             notification = {"sent": None, "message": ""}
@@ -3682,11 +3702,7 @@ class AadiHandler(BaseHTTPRequestHandler):
                 ).fetchone()
                 if pending:
                     return self.send_json(409, {"error": "A seller-access request is already pending."})
-                owner = connection.execute(
-                    "SELECT firebase_uid FROM vortex_accounts WHERE role = 'admin' ORDER BY created_at LIMIT 1"
-                ).fetchone()
-                if owner is None:
-                    return self.send_json(404, {"error": "The Vortex owner account is not available."})
+                owner_uid = VORTEX_OWNER_UID
                 account = connection.execute(
                     "SELECT profile_json FROM vortex_accounts WHERE firebase_uid = ?",
                     (uid,),
@@ -3720,7 +3736,7 @@ class AadiHandler(BaseHTTPRequestHandler):
                     """,
                     (
                         notification_id,
-                        owner["firebase_uid"],
+                        owner_uid,
                         json.dumps({
                             "requestId": request_id,
                             "userId": uid,

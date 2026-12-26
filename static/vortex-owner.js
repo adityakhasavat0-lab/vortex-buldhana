@@ -9,6 +9,7 @@
     pendingRequestId: "",
     sellerState: { requests: [], approved: [], blocked: [], notifications: [] },
     orders: [],
+    isOwner: false,
   };
   const $ = (selector) => document.querySelector(selector);
 
@@ -64,6 +65,13 @@
     await auth.observeAuth((user) => {
       state.firebaseUser = user;
       state.ownerUid = user?.uid || "";
+      state.isOwner = user?.uid === "5haazfEbFFNkwclF00uGvR39GV03";
+      const requestButton = $("#request-button");
+      requestButton.disabled = state.isOwner;
+      requestButton.textContent = state.isOwner ? "Manage" : "Request";
+      requestButton.title = state.isOwner
+        ? "Owner account — manage seller access and orders"
+        : "Request seller access";
       if (!user) openModal("sign-in-modal");
       else {
         closeModal("sign-in-modal");
@@ -84,13 +92,18 @@
     approved.replaceChildren();
     blocked.replaceChildren();
 
+    const pendingHeading = document.querySelector("#pending-seller-heading");
+    if (pendingHeading) {
+      pendingHeading.textContent =
+        `Pending seller requests (${state.sellerState.requests.length})`;
+    }
     if (!state.sellerState.requests.length) empty(pending, "No pending seller requests.");
     state.sellerState.requests.forEach((request) => {
       const row = document.createElement("div");
       row.className = "request-row";
       row.innerHTML = `
         <div><strong>${escapeHtml(request.name || request.username)}</strong><small>user_id: ${escapeHtml(request.userId)}</small></div>
-        <div class="row-actions"><button type="button" class="accept" data-confirm-request="${request.id}">Accept</button></div>`;
+        <div class="row-actions"><button type="button" class="accept" data-confirm-request="${request.id}">Approve</button></div>`;
       pending.append(row);
     });
 
@@ -153,13 +166,21 @@
   }
 
   async function refreshOrders() {
+    const button = $("#refresh-orders");
+    const status = $("#order-status");
+    button.disabled = true;
+    button.textContent = "Loading…";
+    status.textContent = "Loading live orders…";
     try {
       const result = await apiFetch("/api/vortex-owner/orders");
       state.orders = result.orders;
       renderOrders();
-      $("#order-status").textContent = `${state.orders.length} incoming order${state.orders.length === 1 ? "" : "s"}`;
+      status.textContent = `${state.orders.length} incoming order${state.orders.length === 1 ? "" : "s"}`;
     } catch (error) {
-      $("#order-status").textContent = error.message;
+      status.textContent = `Could not refresh live orders: ${error.message}`;
+    } finally {
+      button.disabled = false;
+      button.textContent = "Refresh";
     }
   }
 
@@ -168,6 +189,10 @@
   }
 
   async function requestSellerAccess() {
+    if (state.isOwner) {
+      toast("Owner account: use the Approved Sellers / Access Control boxes below.");
+      return;
+    }
     if (!state.firebaseUser) {
       openModal("sign-in-modal");
       return;
@@ -175,6 +200,7 @@
     try {
       await apiFetch("/api/vortex-owner/seller-access/request", { method: "POST", body: "{}" });
       toast("Seller-access request sent to the VORTEX owner.");
+      await refreshOwnerData();
     } catch (error) {
       toast(error.message);
     }

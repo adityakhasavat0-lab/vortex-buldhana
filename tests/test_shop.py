@@ -234,6 +234,25 @@ class VortexShopTests(unittest.TestCase):
         self.assertFalse(result["isApprovedSeller"])
         self.assertFalse(result["isBlocked"])
 
+    def test_owner_uid_is_always_admin(self):
+        result = agent.save_or_restore_vortex_account(
+            "5haazfEbFFNkwclF00uGvR39GV03",
+            "c" * 32,
+            "",
+            "d" * 32,
+            "Owner device",
+            {},
+        )
+        self.assertEqual(result["role"], "admin")
+        self.assertFalse(result["isApprovedSeller"])
+
+    def test_owner_uid_is_admin_before_account_row_exists(self):
+        handler = object.__new__(agent.AadiHandler)
+        handler._firebase_user = {"uid": "5haazfEbFFNkwclF00uGvR39GV03"}
+        role, approved = handler.vortex_account_role()
+        self.assertEqual(role, "admin")
+        self.assertFalse(approved)
+
     def test_admin_can_load_user_roles(self):
         admin = self.request_handler(uid="admin-uid", role="admin", approved=False)
         admin.get_admin_users()
@@ -251,6 +270,17 @@ class VortexShopTests(unittest.TestCase):
         normal.request_seller_access()
         self.assertEqual(normal.responses[-1][0], 201)
         request_id = normal.responses[-1][1]["requestId"]
+        with agent.connect_database() as connection:
+            notification = connection.execute(
+                """
+                SELECT recipient_uid, kind
+                FROM owner_notifications
+                WHERE payload_json LIKE ?
+                """,
+                (f'%{request_id}%',),
+            ).fetchone()
+        self.assertEqual(notification["recipient_uid"], "5haazfEbFFNkwclF00uGvR39GV03")
+        self.assertEqual(notification["kind"], "seller_access_request")
 
         admin = self.request_handler(uid="owner-uid", role="admin", approved=False)
         admin.resolve_seller_access_request(request_id, "confirm")

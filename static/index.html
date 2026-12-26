@@ -5253,6 +5253,8 @@
         let vortexAccountRole = currentUser?.role || "user";
         let vortexSellerApproved = currentUser?.isApprovedSeller === true;
         let vortexSellerBlocked = currentUser?.isBlocked === true;
+        const vortexOwnerUid = "5haazfEbFFNkwclF00uGvR39GV03";
+        const vortexOwnerUsername = "adityaking.000001";
         let isDemoSession = localStorage.getItem(demoSessionStorageKey) === "true"
           && ["localhost", "127.0.0.1"].includes(window.location.hostname)
           && currentUser?.id === "local-demo";
@@ -5383,6 +5385,9 @@
           isLoggedIn = true;
           vortexAccountRole = ["user", "approved_seller", "admin"].includes(user.role)
             ? user.role : "user";
+          if (user.id === vortexOwnerUid || user.username === vortexOwnerUsername) {
+            vortexAccountRole = "admin";
+          }
           vortexSellerApproved = user.isApprovedSeller === true;
           vortexSellerBlocked = user.isBlocked === true;
           updateShopSellerControls();
@@ -17533,6 +17538,9 @@
             localStorage.setItem(allocationStorageKey, allocatedDemoId);
             localStorage.setItem(installKeyStorageKey, result.installKey);
             vortexAccountRole = result.role;
+            if (user.id === vortexOwnerUid || profile.username === vortexOwnerUsername) {
+              vortexAccountRole = "admin";
+            }
             vortexSellerApproved = result.isApprovedSeller;
             vortexSellerBlocked = result.isBlocked;
             currentUser.role = result.role;
@@ -18595,7 +18603,13 @@
               showReelFeedback("This Vortex account is blocked from selling.");
               return false;
             }
-            if (vortexAccountRole === "admin"
+            const ownerIdentity = Boolean(
+              currentUser?.id === vortexOwnerUid
+              || currentUser?.username === vortexOwnerUsername
+              || profile.username === vortexOwnerUsername
+            );
+            if (ownerIdentity
+                || vortexAccountRole === "admin"
                 || (vortexAccountRole === "approved_seller" && vortexSellerApproved)) return true;
             showReelFeedback("Seller approval is required to list products.");
             return false;
@@ -18605,8 +18619,14 @@
         }
 
         function updateShopSellerControls() {
+          const ownerIdentity = Boolean(
+            currentUser?.id === vortexOwnerUid
+            || currentUser?.username === vortexOwnerUsername
+            || profile.username === vortexOwnerUsername
+          );
           const canSell = !vortexSellerBlocked
-            && (vortexAccountRole === "admin"
+            && (ownerIdentity
+              || vortexAccountRole === "admin"
               || (vortexAccountRole === "approved_seller" && vortexSellerApproved));
           ["shop-sell-open", "shop-dashboard-add", "profile-shop-sell-open"].forEach((id) => {
             const button = document.querySelector(`#${id}`);
