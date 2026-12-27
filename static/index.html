@@ -2673,6 +2673,44 @@
     .guest-balance { margin: 18px 0 4px; color: #ffd48c; font-size: 32px; font-weight: 850; }
     .guest-support-options { display: grid; gap: 8px; margin-top: 14px; }
     .guest-support-options button, .guest-support-options a { display: grid; min-height: 40px; place-items: center; padding: 8px 11px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface-raised); color: var(--text); text-decoration: none; font-size: 11px; }
+    .menu-view { padding: 18px 14px 34px; }
+    .menu-heading { margin: 0 0 13px; }
+    .menu-heading h2 { margin: 0; font-size: 22px; }
+    .menu-heading p { margin: 4px 0 0; color: var(--muted); font-size: 10px; }
+    .menu-explorer { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 12px; align-items: start; }
+    .menu-sidebar { display: grid; gap: 5px; padding: 8px; border: 1px solid var(--border); border-radius: 15px; background: var(--surface); }
+    .menu-sidebar button { position: relative; display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 7px; align-items: center; min-height: 42px; padding: 7px 8px; border: 1px solid transparent; border-radius: 9px; background: transparent; color: var(--muted); cursor: pointer; font: inherit; font-size: 10px; text-align: left; transition: background 160ms ease, color 160ms ease, border-color 160ms ease; }
+    .menu-sidebar button[aria-selected="true"] { border-color: #8b5cf666; background: linear-gradient(90deg, #6d5df222, #8b5cf20c); color: var(--text); box-shadow: 0 0 16px #7c3aed1c; }
+    .menu-sidebar button[aria-selected="true"]::before { position: absolute; top: 8px; bottom: 8px; left: -8px; width: 3px; border-radius: 0 4px 4px 0; background: linear-gradient(#4d9cff, #a855f7); box-shadow: 0 0 10px #7c3aedaa; content: ""; }
+    .menu-tab-icon { display: grid; width: 22px; height: 22px; place-items: center; border-radius: 7px; background: var(--surface-raised); font-size: 13px; }
+    .menu-sidebar button[aria-selected="true"] .menu-tab-icon { background: #7c3aed2a; color: #c4b5fd; }
+    .menu-content { min-width: 0; padding: 12px; border: 1px solid var(--border); border-radius: 15px; background: var(--surface); }
+    .menu-content-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 0 0 10px; }
+    .menu-content-heading h3 { margin: 0; font-size: 14px; }
+    .menu-content-heading span { color: var(--muted); font-size: 9px; }
+    .menu-category-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
+    .menu-category-card { display: grid; min-width: 0; min-height: 106px; align-content: space-between; gap: 9px; padding: 10px; border: 1px solid var(--border); border-radius: 13px; background: linear-gradient(145deg, #7c3aed1c, var(--surface-raised)); color: var(--text); cursor: pointer; text-align: left; transition: transform 150ms ease, border-color 150ms ease, background 150ms ease; animation: menu-card-in 180ms ease both; }
+    .menu-category-card:hover, .menu-category-card:focus-visible { transform: translateY(-2px); border-color: #8b5cf288; background: linear-gradient(145deg, #7c3aed33, var(--surface-raised)); outline: none; }
+    .menu-category-icon { display: grid; width: 35px; height: 35px; place-items: center; border: 1px solid #a78bfa55; border-radius: 11px; background: #7c3aed22; font-size: 19px; }
+    .menu-category-card strong { display: block; overflow-wrap: anywhere; font-size: 10px; line-height: 1.3; }
+    .menu-category-card small { display: block; margin-top: 3px; color: var(--muted); font-size: 8px; line-height: 1.3; }
+    @keyframes menu-card-in { from { transform: translateY(5px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+    .menu-more { margin-top: 14px; padding: 13px; border: 1px solid var(--border); border-radius: 15px; background: linear-gradient(110deg, #2563eb18, #7c3aed14, var(--surface)); }
+    .menu-more-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 9px; }
+    .menu-more-heading h3 { margin: 0; font-size: 13px; }
+    .menu-more-heading span { color: var(--muted); font-size: 9px; }
+    .menu-quick-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+    .menu-quick-card { display: grid; min-width: 0; min-height: 64px; align-content: center; gap: 4px; padding: 9px; border: 1px solid var(--border); border-radius: 11px; background: var(--surface-raised); color: var(--text); cursor: pointer; text-align: left; transition: border-color 150ms ease, transform 150ms ease; }
+    .menu-quick-card:hover, .menu-quick-card:focus-visible { transform: translateY(-1px); border-color: var(--accent); outline: none; }
+    .menu-quick-card strong { display: flex; align-items: center; justify-content: space-between; gap: 5px; font-size: 10px; }
+    .menu-quick-card small { color: var(--muted); font-size: 8px; }
+    .menu-cart-count { display: grid; min-width: 17px; height: 17px; place-items: center; padding: 0 4px; border-radius: 99px; background: #ed344f; color: #fff; font-size: 8px; }
+    .menu-cart-count[hidden] { display: none; }
+    .menu-quick-card[hidden] { display: none; }
+    body.menu-mode #app-content { width: min(100%, 1000px); }
+    @media (prefers-reduced-motion: reduce) {
+      .menu-sidebar button, .menu-category-card, .menu-quick-card { animation: none; transition: none; }
+    }
     .cart-view { padding: 18px 14px 34px; }
     .cart-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
     .cart-heading h2 { margin: 0; font-size: 22px; }
@@ -2731,6 +2769,18 @@
       .cart-checkout-button { width: 100%; }
       .cart-item { grid-template-columns: auto 70px minmax(0, 1fr); gap: 8px; padding: 9px; }
       .cart-item-image { width: 70px; height: 70px; }
+      .menu-view { padding-right: 10px; padding-left: 10px; }
+      .menu-explorer { grid-template-columns: 86px minmax(0, 1fr); gap: 7px; }
+      .menu-sidebar { gap: 3px; padding: 5px; }
+      .menu-sidebar button { grid-template-columns: 1fr; justify-items: center; gap: 3px; min-height: 53px; padding: 5px 2px; font-size: 8px; text-align: center; }
+      .menu-sidebar button[aria-selected="true"]::before { left: -5px; }
+      .menu-tab-icon { width: 21px; height: 21px; }
+      .menu-content { padding: 9px; }
+      .menu-category-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+      .menu-category-card { min-height: 92px; padding: 8px; }
+      .menu-category-icon { width: 30px; height: 30px; font-size: 16px; }
+      .menu-category-card strong { font-size: 9px; }
+      .menu-quick-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
     </style>
   </head>
@@ -3139,6 +3189,40 @@
             </section>
           </div>
           <p class="stream-search-empty" id="v-stream-search-empty" role="status" hidden>No V-Streams match your search. Try a creator, caption, or audio name.</p>
+        </section>
+
+        <section class="view menu-view" id="view-menu" data-view="menu" aria-label="Menu">
+          <header class="menu-heading">
+            <h2>Explore VORTEX</h2>
+            <p>Markets, categories, and everything close to home.</p>
+          </header>
+          <div class="menu-explorer">
+            <nav class="menu-sidebar" id="menu-sidebar" role="tablist" aria-label="Explore categories" aria-orientation="vertical">
+              <button type="button" role="tab" data-menu-tab="top-picks" aria-selected="true"><span class="menu-tab-icon" aria-hidden="true">✦</span><span>Top Picks</span></button>
+              <button type="button" role="tab" data-menu-tab="local-market" aria-selected="false"><span class="menu-tab-icon" aria-hidden="true">⌂</span><span>Local Market</span></button>
+              <button type="button" role="tab" data-menu-tab="premium-market" aria-selected="false"><span class="menu-tab-icon" aria-hidden="true">♛</span><span>Premium Market</span></button>
+              <button type="button" role="tab" data-menu-tab="deals-trending" aria-selected="false"><span class="menu-tab-icon" aria-hidden="true">↗</span><span>Deals &amp; Trending</span></button>
+              <button type="button" role="tab" data-menu-tab="electronics" aria-selected="false"><span class="menu-tab-icon" aria-hidden="true">⌘</span><span>Electronics</span></button>
+              <button type="button" role="tab" data-menu-tab="fashion" aria-selected="false"><span class="menu-tab-icon" aria-hidden="true">◇</span><span>Fashion</span></button>
+              <button type="button" role="tab" data-menu-tab="second-hand" aria-selected="false"><span class="menu-tab-icon" aria-hidden="true">◉</span><span>Second-Hand</span></button>
+            </nav>
+            <section class="menu-content" role="tabpanel" aria-live="polite" aria-labelledby="menu-content-title">
+              <header class="menu-content-heading">
+                <h3 id="menu-content-title">Top Picks</h3>
+                <span id="menu-content-description">Popular markets and categories</span>
+              </header>
+              <div class="menu-category-grid" id="menu-category-grid"></div>
+            </section>
+          </div>
+          <section class="menu-more" aria-labelledby="menu-more-title">
+            <header class="menu-more-heading"><h3 id="menu-more-title">More on VORTEX</h3><span>Quick access</span></header>
+            <div class="menu-quick-grid">
+              <button type="button" class="menu-quick-card" data-menu-action="cart"><strong>V-Cart <span class="menu-cart-count" id="menu-cart-count" hidden>0</span></strong><small>Your basket</small></button>
+              <button type="button" class="menu-quick-card" data-menu-action="orders"><strong>Your Orders</strong><small>Track your purchases</small></button>
+              <button type="button" class="menu-quick-card" data-menu-action="support"><strong>Help &amp; Support</strong><small>We’re here to help</small></button>
+              <button type="button" class="menu-quick-card" id="menu-owner-link" data-menu-action="owner" hidden><strong>VORTEX Owner</strong><small>Owner controls</small></button>
+            </div>
+          </section>
         </section>
 
         <section class="view shop-view" id="view-shop" data-view="shop" aria-label="V-Shop">
@@ -3711,7 +3795,7 @@
 
       <nav class="bottom-nav" aria-label="Main navigation">
         <button class="nav-button" type="button" data-destination="home" aria-label="Home" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7"></path><path d="M5 9v12h5v-7h4v7h5V9"></path></svg><span>Home</span></button>
-        <button class="nav-button" type="button" data-destination="reels" aria-label="V-Streams"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"></rect><path d="m10 8 6 4-6 4V8Z"></path><path d="m7 3 4 5M15 3l4 5"></path></svg><span>V-Streams</span></button>
+        <button class="nav-button" type="button" data-destination="menu" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1.2"></rect><rect x="14" y="4" width="6" height="6" rx="1.2"></rect><rect x="4" y="14" width="6" height="6" rx="1.2"></rect><rect x="14" y="14" width="6" height="6" rx="1.2"></rect></svg><span>Menu</span></button>
         <button class="nav-button cart-nav" type="button" data-destination="cart" aria-label="V-Cart"><span class="cart-nav-wrap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.2 11.2a2 2 0 0 0 2 1.6h8.9a2 2 0 0 0 2-1.6L22 8H6"></path><circle cx="10" cy="21" r="1"></circle><circle cx="18" cy="21" r="1"></circle></svg><span class="cart-nav-count" id="cart-nav-count" hidden>0</span></span><span>V-Cart</span></button>
         <button class="nav-button" type="button" data-destination="shop" aria-label="V-Shop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l1 13H4L5 8Z"></path><path d="M9 9V6a3 3 0 0 1 6 0v3"></path></svg><span>V-Shop</span></button>
         <button class="nav-button" type="button" data-destination="guest" aria-label="V-Guest"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21a8 8 0 0 1 16 0"></path></svg><span>V-Guest</span></button>
@@ -18277,6 +18361,7 @@
         let shopCategory = "";
         let shopMarketTier = "local";
         let shopTrending = false;
+        let menuActiveTab = "top-picks";
         let shopOffset = 0;
         let shopHasMore = false;
         let shopLoading = false;
@@ -19076,6 +19161,114 @@
           badge.textContent = count > 99 ? "99+" : String(count);
           badge.hidden = count === 0;
           badge.setAttribute("aria-label", `${count} cart item${count === 1 ? "" : "s"}`);
+          const menuCount = document.querySelector("#menu-cart-count");
+          if (menuCount) {
+            menuCount.textContent = count > 99 ? "99+" : String(count);
+            menuCount.hidden = count === 0;
+          }
+          const menuOwnerLink = document.querySelector("#menu-owner-link");
+          if (menuOwnerLink) menuOwnerLink.hidden = !guestOwnerIdentity();
+        }
+
+        const menuTabDetails = {
+          "top-picks": ["Top Picks", "Popular markets and categories"],
+          "local-market": ["Local Market", "Nearby finds from Buldhana sellers"],
+          "premium-market": ["Premium Market", "Established shops and premium picks"],
+          "deals-trending": ["Deals & Trending", "Explore the most-ordered products"],
+          electronics: ["Electronics", "Shop electronics across both markets"],
+          fashion: ["Fashion", "Find local and premium styles"],
+          "second-hand": ["Second-Hand", "Browse pre-owned local finds"],
+        };
+        const menuShopCategories = [
+          { label: "Trending", icon: "↗", description: "Most ordered", trending: true },
+          { label: "Electronics", icon: "⌘", description: "Devices and electricals", category: "Electronics" },
+          { label: "Fashion", icon: "◇", description: "Clothing and accessories", category: "Fashion" },
+          { label: "Second-Hand", icon: "◉", description: "Pre-owned finds", category: "Second-Hand" },
+        ];
+
+        function menuFilterCards(tab) {
+          const forMarket = (market, category) => ({
+            ...category,
+            market,
+            label: `${market === "premium" ? "Premium" : "Local"} ${category.label}`,
+            description: market === "premium" ? `${category.description} · premium` : `${category.description} · local`,
+          });
+          if (tab === "local-market") return menuShopCategories.map((category) => forMarket("local", category));
+          if (tab === "premium-market") return menuShopCategories.map((category) => forMarket("premium", category));
+          if (tab === "deals-trending") {
+            return ["local", "premium"].map((market) => forMarket(
+              market,
+              { ...menuShopCategories[0], label: "Trending", icon: "✦" },
+            ));
+          }
+          if (["electronics", "fashion", "second-hand"].includes(tab)) {
+            const category = menuShopCategories.find((item) =>
+              item.category === (tab === "second-hand" ? "Second-Hand" : tab[0].toUpperCase() + tab.slice(1)));
+            return ["local", "premium"].map((market) => forMarket(market, category));
+          }
+          return [
+            forMarket("local", { ...menuShopCategories[0], label: "Trending", icon: "↗" }),
+            forMarket("premium", { ...menuShopCategories[0], label: "Trending", icon: "✦" }),
+            ...menuShopCategories.slice(1).map((category) => forMarket("local", category)),
+            ...menuShopCategories.slice(1).map((category) => forMarket("premium", category)),
+          ];
+        }
+
+        function renderMenuPage() {
+          const [title, description] = menuTabDetails[menuActiveTab] || menuTabDetails["top-picks"];
+          document.querySelectorAll("#menu-sidebar [data-menu-tab]").forEach((button) => {
+            button.setAttribute("aria-selected", String(button.dataset.menuTab === menuActiveTab));
+          });
+          document.querySelector("#menu-content-title").textContent = title;
+          document.querySelector("#menu-content-description").textContent = description;
+          const grid = document.querySelector("#menu-category-grid");
+          grid.replaceChildren();
+          menuFilterCards(menuActiveTab).forEach((item, index) => {
+            const card = document.createElement("button");
+            card.type = "button";
+            card.className = "menu-category-card";
+            card.dataset.menuMarket = item.market;
+            card.dataset.menuCategory = item.category || "";
+            card.dataset.menuTrending = String(item.trending === true);
+            card.style.animationDelay = `${Math.min(index, 6) * 25}ms`;
+            const icon = document.createElement("span");
+            icon.className = "menu-category-icon";
+            icon.setAttribute("aria-hidden", "true");
+            icon.textContent = item.icon;
+            const copy = document.createElement("span");
+            const label = document.createElement("strong");
+            label.textContent = item.label;
+            const subtitle = document.createElement("small");
+            subtitle.textContent = item.description;
+            copy.append(label, subtitle);
+            card.append(icon, copy);
+            grid.append(card);
+          });
+          const ownerLink = document.querySelector("#menu-owner-link");
+          ownerLink.hidden = !guestOwnerIdentity();
+          renderGuestCartBadge();
+        }
+
+        function openMenuShopFilter(card) {
+          if (!["local", "premium"].includes(card.dataset.menuMarket)) return;
+          shopMarketTier = card.dataset.menuMarket;
+          shopCategory = card.dataset.menuCategory || "";
+          shopTrending = card.dataset.menuTrending === "true";
+          document.querySelector("#shop-search-input").value = "";
+          document.querySelectorAll("#shop-market-tabs [data-shop-tier]").forEach((button) => {
+            const active = button.dataset.shopTier === shopMarketTier;
+            button.setAttribute("aria-pressed", String(active));
+            button.setAttribute("aria-selected", String(active));
+          });
+          document.querySelectorAll(
+            "#shop-category-filters [data-shop-category], #shop-category-filters [data-shop-trending]",
+          ).forEach((button) => {
+            const active = shopTrending
+              ? button.dataset.shopTrending === "1"
+              : button.dataset.shopCategory === shopCategory && Boolean(shopCategory);
+            button.setAttribute("aria-pressed", String(active));
+          });
+          showView("shop");
         }
 
         async function guestApiFetch(path, options = {}) {
@@ -19771,6 +19964,36 @@
         function bindGuestVGuestEvents() {
           if (bindGuestVGuestEvents.bound) return;
           bindGuestVGuestEvents.bound = true;
+          document.querySelector("#menu-sidebar").addEventListener("click", (event) => {
+            const button = event.target instanceof Element
+              ? event.target.closest("[data-menu-tab]")
+              : null;
+            if (!button) return;
+            menuActiveTab = button.dataset.menuTab;
+            renderMenuPage();
+          });
+          document.querySelector("#menu-category-grid").addEventListener("click", (event) => {
+            const card = event.target instanceof Element
+              ? event.target.closest("[data-menu-market]")
+              : null;
+            if (card) openMenuShopFilter(card);
+          });
+          document.querySelector(".menu-quick-grid").addEventListener("click", (event) => {
+            const action = event.target instanceof Element
+              ? event.target.closest("[data-menu-action]")?.dataset.menuAction
+              : "";
+            if (action === "cart") {
+              showView("cart");
+            } else if (action === "orders") {
+              showView("guest");
+              window.requestAnimationFrame(() =>
+                document.querySelector("#guest-orders").scrollIntoView({ behavior: "smooth", block: "start" }));
+            } else if (action === "support") {
+              document.querySelector("#guest-support-modal").hidden = false;
+            } else if (action === "owner" && guestOwnerIdentity()) {
+              window.location.assign("/vortex-owner");
+            }
+          });
           document.querySelectorAll("[data-guest-scroll]").forEach((button) => {
             button.addEventListener("click", () => {
               document.querySelector(`#${button.dataset.guestScroll}`)?.scrollIntoView({
@@ -20278,7 +20501,7 @@
         });
 
         const shopProductCache = new Map();
-        const viewNames = ["home", "explore", "search", "camera", "upload", "reels", "shop", "cart", "live", "earning-store", "guest", "profile", "user-profile", "seed-profile"];
+        const viewNames = ["home", "explore", "search", "camera", "upload", "reels", "menu", "shop", "cart", "live", "earning-store", "guest", "profile", "user-profile", "seed-profile"];
         const views = [...document.querySelectorAll("[data-view]")];
         const navButtons = [...document.querySelectorAll("[data-destination]")];
         const content = document.querySelector("#app-content");
@@ -21430,6 +21653,7 @@
           if (name === "upload" && !pendingUpload) loadSavedUploadDraft();
           if (name === "user-profile") renderUserProfile(activeUserProfileId);
           if (name === "guest") void loadVGuestData();
+          if (name === "menu") renderMenuPage();
           if (name === "shop") void loadShopProducts(true);
           if (name === "cart") {
             renderGuestCart();
@@ -21494,6 +21718,7 @@
           document.body.classList.toggle("camera-mode", name === "camera");
           document.body.classList.toggle("shop-mode", name === "shop");
           document.body.classList.toggle("cart-mode", name === "cart");
+          document.body.classList.toggle("menu-mode", name === "menu");
           views.forEach((view) => {
             const active = view.dataset.view === name;
             view.classList.toggle("is-active", active);
