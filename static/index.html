@@ -10,6 +10,29 @@
     <link rel="stylesheet" href="/aadi-embed.css">
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop stop-color='%23b14cff'/%3E%3Cstop offset='1' stop-color='%235b35e8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='%23090613'/%3E%3Cpath d='M13 17h38L29 47h23' fill='none' stroke='url(%23g)' stroke-linecap='round' stroke-linejoin='round' stroke-width='8'/%3E%3Ccircle cx='46' cy='45' r='4' fill='%23d8a3ff'/%3E%3C/svg%3E">
     <title>Vortex</title>
+    <script>
+      (() => {
+        let themeMode = "system";
+        try {
+          const savedSettings = JSON.parse(localStorage.getItem("vortex.settings.v1") || "{}");
+          if (savedSettings && typeof savedSettings === "object" && !Array.isArray(savedSettings)) {
+            themeMode = ["system", "cyber"].includes(savedSettings.themeMode)
+              ? savedSettings.themeMode
+              : ["cyber-glow", "cyberpunk"].includes(savedSettings.theme) ? "cyber" : "system";
+          }
+        } catch (error) {
+          console.error("Could not read the saved Vortex theme preference.", error);
+        }
+        const root = document.documentElement;
+        const resolvedTheme = themeMode === "cyber"
+          ? "cyber-glow"
+          : window.matchMedia("(prefers-color-scheme: light)").matches ? "instagram-light" : "dark";
+        root.dataset.themeMode = themeMode;
+        root.dataset.theme = resolvedTheme;
+        if (resolvedTheme === "instagram-light") root.dataset.vortexTheme = "white";
+        else delete root.dataset.vortexTheme;
+      })();
+    </script>
     <style>
       :root {
         color-scheme: dark;
@@ -2290,11 +2313,11 @@
         .camera-studio-bottom .camera-mode-switch button { min-width: 58px; }
       }
       [data-panel="copilot"] { display: none !important; }
-    :root:not([data-theme]) #view-home, :root:not([data-theme]) #view-profile, :root:not([data-theme]) #v_streams_view, :root:not([data-theme]) #view-user-profile, :root:not([data-theme]) #view-shop, :root:not([data-theme]) #notifications_view { background: #05050a; color: #f4f1ff; }
-    :root:not([data-theme]) #view-home .post, :root:not([data-theme]) #view-profile .profile-panel, :root:not([data-theme]) #v_streams_view .reel-card, :root:not([data-theme]) #view-user-profile .user-profile-card, :root:not([data-theme]) .notice.is-notifications { border-color: #7f61d777; background-color: #0d0d18; box-shadow: 0 0 24px #813bff1c, inset 0 1px 0 #ffffff0a; color: #f4f1ff; }
-    :root:not([data-theme]) #view-home .stories { border-color: #423660; }
-    :root:not([data-theme]) #notifications_view .notification-row { border-color: #ffffff16; }
-    :root:not([data-theme]) #notifications_view .notification-toggle { border-color: #7f61d777; background: #11111b; color: #f4f1ff; }
+    :root[data-theme="dark"] #view-home, :root[data-theme="dark"] #view-profile, :root[data-theme="dark"] #v_streams_view, :root[data-theme="dark"] #view-user-profile, :root[data-theme="dark"] #view-shop, :root[data-theme="dark"] #notifications_view { background: #05050a; color: #f4f1ff; }
+    :root[data-theme="dark"] #view-home .post, :root[data-theme="dark"] #view-profile .profile-panel, :root[data-theme="dark"] #v_streams_view .reel-card, :root[data-theme="dark"] #view-user-profile .user-profile-card, :root[data-theme="dark"] .notice.is-notifications { border-color: #7f61d777; background-color: #0d0d18; box-shadow: 0 0 24px #813bff1c, inset 0 1px 0 #ffffff0a; color: #f4f1ff; }
+    :root[data-theme="dark"] #view-home .stories { border-color: #423660; }
+    :root[data-theme="dark"] #notifications_view .notification-row { border-color: #ffffff16; }
+    :root[data-theme="dark"] #notifications_view .notification-toggle { border-color: #7f61d777; background: #11111b; color: #f4f1ff; }
     :root[data-theme="instagram-light"] { color-scheme: light; scrollbar-color: #dbdbdb transparent; }
     :root[data-theme="instagram-light"] body, :root[data-theme="instagram-light"] .app, :root[data-theme="instagram-light"] main, :root[data-theme="instagram-light"] .layout, :root[data-theme="instagram-light"] .view, :root[data-theme="instagram-light"] #view-home, :root[data-theme="instagram-light"] #view-profile, :root[data-theme="instagram-light"] #v_streams_view, :root[data-theme="instagram-light"] #view-user-profile, :root[data-theme="instagram-light"] #view-shop, :root[data-theme="instagram-light"] #notifications_view { background-color: #fff; color: #262626; }
     :root[data-theme="instagram-light"] .topbar, :root[data-theme="instagram-light"] .bottom-nav { background: #fff; border-color: #dbdbdb; box-shadow: none; }
@@ -2642,6 +2665,81 @@
     :root[data-vortex-theme="white"] .reel-modal-backdrop {
       background: #2f25404d;
     }
+    :root[data-vortex-theme="white"] .home-market-card {
+      background: linear-gradient(145deg, #f1ecf8, var(--surface) 75%);
+    }
+    :root[data-vortex-theme="white"] .shop-delivery-note {
+      border-color: #a9d5bb;
+      background: #e8f6ee;
+      color: #245b45 !important;
+    }
+    :root[data-vortex-theme="white"] .shop-category[data-shop-tier="local"][aria-pressed="true"],
+    :root[data-vortex-theme="white"] .shop-city-badge,
+    :root[data-vortex-theme="white"] .shop-market-badge,
+    :root[data-vortex-theme="white"] .shop-quick-view-stock,
+    :root[data-vortex-theme="white"] .cart-item-badge.discount {
+      border-color: #a3d1b5;
+      background: #e8f6ee;
+      color: #175b3f;
+    }
+    :root[data-vortex-theme="white"] .shop-category[data-shop-tier="premium"][aria-pressed="true"],
+    :root[data-vortex-theme="white"] .shop-market-badge.is-premium {
+      border-color: #bba6dc;
+      background: #f1eaff;
+      color: #59368a;
+    }
+    :root[data-vortex-theme="white"] .shop-product-price,
+    :root[data-vortex-theme="white"] .cart-item-price strong,
+    :root[data-vortex-theme="white"] .guest-balance {
+      color: #795000;
+    }
+    :root[data-vortex-theme="white"] .shop-quick-view-discount,
+    :root[data-vortex-theme="white"] .cart-item-stock {
+      color: #1f6a45;
+    }
+    :root[data-vortex-theme="white"] .shop-demo-badge {
+      border-color: #d4b66f;
+      background: #fff3d6;
+      color: #775000;
+    }
+    :root[data-vortex-theme="white"] .shop-empty-state {
+      border-color: #b9a9ce;
+      background: linear-gradient(145deg, #f6f1fd, #fff);
+      color: var(--text);
+    }
+    :root[data-vortex-theme="white"] .shop-empty-actions [data-shop-menu] {
+      border-color: #b9a6de;
+      background: #f0eaff;
+      color: #5b368f;
+    }
+    :root[data-vortex-theme="white"] .shop-product-actions [data-shop-save][aria-pressed="true"] {
+      border-color: #dfa8b5;
+      background: #fff0f3;
+      color: #a63252;
+    }
+    :root[data-vortex-theme="white"] .cart-item-stock.is-unavailable,
+    :root[data-vortex-theme="white"] .cart-item-controls .cart-remove {
+      color: #9b3030;
+    }
+    :root[data-vortex-theme="white"] .menu-sidebar button[aria-selected="true"] .menu-tab-icon,
+    :root[data-vortex-theme="white"] .guest-list-post-placeholder {
+      background: #eee6fa;
+      color: #5c3d91;
+    }
+    :root[data-theme="cyber-glow"] .home-market-card,
+    :root[data-theme="cyber-glow"] .menu-sidebar,
+    :root[data-theme="cyber-glow"] .menu-content,
+    :root[data-theme="cyber-glow"] .menu-category-card,
+    :root[data-theme="cyber-glow"] .menu-quick-card,
+    :root[data-theme="cyber-glow"] .cart-summary-card,
+    :root[data-theme="cyber-glow"] .cart-item,
+    :root[data-theme="cyber-glow"] .guest-card,
+    :root[data-theme="cyber-glow"] .shop-product-card,
+    :root[data-theme="cyber-glow"] .shop-modal-card,
+    :root[data-theme="cyber-glow"] .guest-modal-card {
+      border-color: var(--glass-border);
+      box-shadow: var(--card-glow);
+    }
 
     .guest-view { padding: 18px 14px 34px; }
     .guest-greeting { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 15px; border: 1px solid var(--border); border-radius: 16px; background: linear-gradient(135deg, var(--surface-raised), var(--surface)); }
@@ -2928,7 +3026,7 @@
         </div>
       </aside>
       <header class="topbar">
-        <h1 class="wordmark">VORTE<button class="wordmark-theme-toggle" id="wordmark-theme-toggle" type="button" aria-label="Switch Vortex theme" title="Switch between Dark and Vortex Cyber-Glow">X</button></h1>
+        <h1 class="wordmark">VORTE<button class="wordmark-theme-toggle" id="wordmark-theme-toggle" type="button" aria-label="Enable Cyber Glow override" title="Following your device theme. Click X to enable Cyber Glow." aria-pressed="false">X</button></h1>
         <div class="top-actions">
           <button class="icon-button header-icon-button" id="notification-bell" type="button" data-panel="notifications" aria-label="Notifications" title="Notifications" aria-expanded="false">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"></path><path d="M10 21h4"></path></svg><i class="unread-dot" aria-hidden="true"></i>
@@ -3802,9 +3900,9 @@
               <fieldset class="settings-group">
                 <legend>App Preferences</legend>
                 <label class="settings-row" for="theme-select">App theme
-                  <select id="theme-select" name="theme">
-                    <option value="dark">Dark</option>
-                    <option value="cyber-glow">Vortex Cyber-Glow</option>
+                  <select id="theme-select" name="themeMode">
+                    <option value="system">Follow device (System)</option>
+                    <option value="cyber">Cyber Glow</option>
                   </select>
                 </label>
                 <label><input type="checkbox" name="reducedMotion"> Reduce motion</label>
@@ -5811,7 +5909,7 @@
           followers: 0,
           following: 0
         };
-        const defaultSettings = { privateProfile: false, notifications: true, reducedMotion: false, theme: "dark", dataSaver: false };
+        const defaultSettings = { privateProfile: false, notifications: true, reducedMotion: false, themeMode: "system", dataSaver: false };
         function readLocalState(key, fallback) {
           const stored = localStorage.getItem(key);
           if (!stored) return fallback;
@@ -6415,6 +6513,9 @@
           : storedSettings.theme === "cyberpunk"
             ? "cyber-glow"
             : storedSettings.theme;
+        const storedThemeMode = ["system", "cyber"].includes(storedSettings.themeMode)
+          ? storedSettings.themeMode
+          : storedTheme === "cyber-glow" ? "cyber" : "system";
         const settings = {
           privateProfile: typeof storedSettings.privateProfile === "boolean" ? storedSettings.privateProfile : defaultSettings.privateProfile,
           notifications: typeof storedSettings.notificationsEnabled === "boolean"
@@ -6424,31 +6525,44 @@
             ? storedSettings.notificationsEnabled
             : typeof storedSettings.notifications === "boolean" ? storedSettings.notifications : defaultSettings.notifications,
           reducedMotion: typeof storedSettings.reducedMotion === "boolean" ? storedSettings.reducedMotion : defaultSettings.reducedMotion,
-          theme: ["dark", "cyber-glow"].includes(storedTheme) ? storedTheme : defaultSettings.theme,
+          themeMode: storedThemeMode,
           dataSaver: typeof storedSettings.dataSaver === "boolean" ? storedSettings.dataSaver : defaultSettings.dataSaver
         };
-        function applyTheme(theme) {
-          document.documentElement.dataset.theme = theme === "dark" ? "" : theme;
-          delete document.documentElement.dataset.vortexTheme;
-          document.querySelector('meta[name="theme-color"]').content = theme === "cyber-glow" ? "#05050a" : "#000000";
-          document.querySelector("#theme-select").value = theme;
-          const themeName = theme === "cyber-glow" ? "Vortex Cyber-Glow" : "Dark";
+        const colorSchemeQuery = window.matchMedia("(prefers-color-scheme: light)");
+        function applyThemeMode(themeMode) {
+          const theme = themeMode === "cyber"
+            ? "cyber-glow"
+            : colorSchemeQuery.matches ? "instagram-light" : "dark";
+          const root = document.documentElement;
+          root.dataset.themeMode = themeMode;
+          root.dataset.theme = theme;
+          if (theme === "instagram-light") root.dataset.vortexTheme = "white";
+          else delete root.dataset.vortexTheme;
+          document.querySelector('meta[name="theme-color"]').content =
+            theme === "cyber-glow" ? "#05050a" : theme === "instagram-light" ? "#eeeaf3" : "#000000";
+          document.querySelector("#theme-select").value = themeMode;
           const themeToggle = document.querySelector("#wordmark-theme-toggle");
-          const nextThemeName = theme === "cyber-glow" ? "Dark" : "Vortex Cyber-Glow";
-          themeToggle.setAttribute("aria-label", `Turn on ${nextThemeName} theme (currently ${themeName})`);
-          themeToggle.title = `Current theme: ${themeName}. Click X to turn on ${nextThemeName}.`;
+          const isCyberGlow = themeMode === "cyber";
+          themeToggle.setAttribute("aria-pressed", String(isCyberGlow));
+          themeToggle.setAttribute(
+            "aria-label",
+            isCyberGlow ? "Disable Cyber Glow and follow device theme" : "Enable Cyber Glow override",
+          );
+          themeToggle.title = isCyberGlow
+            ? `Cyber Glow is on. Click X to follow your device theme (${colorSchemeQuery.matches ? "light" : "dark"}).`
+            : `Following your device's ${colorSchemeQuery.matches ? "light" : "dark"} theme. Click X to enable Cyber Glow.`;
         }
 
-        function persistThemeSelection(theme, feedbackMessage) {
-          const previousTheme = settings.theme;
-          settings.theme = theme;
+        function persistThemeSelection(themeMode, feedbackMessage) {
+          const previousThemeMode = settings.themeMode;
+          settings.themeMode = themeMode;
           try {
             localStorage.setItem(settingsStorageKey, JSON.stringify(settings));
-            applyTheme(theme);
+            applyThemeMode(themeMode);
             if (feedbackMessage) showReelFeedback(feedbackMessage);
           } catch (error) {
-            settings.theme = previousTheme;
-            applyTheme(previousTheme);
+            settings.themeMode = previousThemeMode;
+            applyThemeMode(previousThemeMode);
             showReelFeedback(`Could not save app theme: ${error.message}`);
           }
         }
@@ -6464,7 +6578,15 @@
             }
           });
         }
-        applyTheme(settings.theme);
+        applyThemeMode(settings.themeMode);
+        const updateSystemTheme = () => {
+          if (settings.themeMode === "system") applyThemeMode("system");
+        };
+        if (typeof colorSchemeQuery.addEventListener === "function") {
+          colorSchemeQuery.addEventListener("change", updateSystemTheme);
+        } else {
+          colorSchemeQuery.addListener(updateSystemTheme);
+        }
 
         const icons = {
           heart: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8z"></path></svg>',
@@ -17841,7 +17963,7 @@
           settingsForm.elements.privateProfile.checked = settings.privateProfile;
           settingsForm.elements.notifications.checked = settings.notifications;
           settingsForm.elements.reducedMotion.checked = settings.reducedMotion;
-          settingsForm.elements.theme.value = settings.theme;
+          settingsForm.elements.themeMode.value = settings.themeMode;
           settingsForm.elements.dataSaver.checked = settings.dataSaver;
           document.body.classList.toggle("reduce-motion", settings.reducedMotion);
           renderAccountSwitcher();
@@ -25861,7 +25983,7 @@
           settings.notifications = form.elements.notifications.checked;
           settings.notificationsEnabled = settings.notifications;
           settings.reducedMotion = form.elements.reducedMotion.checked;
-          settings.theme = form.elements.theme.value;
+          settings.themeMode = form.elements.themeMode.value;
           settings.dataSaver = form.elements.dataSaver.checked;
           try {
             localStorage.setItem(settingsStorageKey, JSON.stringify(settings));
@@ -25872,7 +25994,7 @@
             return;
           }
           updateNotificationBadge();
-          applyTheme(settings.theme);
+          applyThemeMode(settings.themeMode);
           applyDataSaverPolicy();
           renderProfile();
           showReelFeedback("Settings saved on this device.");
@@ -25881,10 +26003,10 @@
           persistThemeSelection(event.currentTarget.value, "App theme updated.");
         });
         document.querySelector("#wordmark-theme-toggle").addEventListener("click", () => {
-          const nextTheme = settings.theme === "cyber-glow" ? "dark" : "cyber-glow";
+          const nextThemeMode = settings.themeMode === "cyber" ? "system" : "cyber";
           persistThemeSelection(
-            nextTheme,
-            `${nextTheme === "cyber-glow" ? "Vortex Cyber-Glow" : "Dark"} theme enabled.`,
+            nextThemeMode,
+            nextThemeMode === "cyber" ? "Cyber Glow theme enabled." : "Following your device theme.",
           );
         });
         document.querySelector("#settings-form").elements.dataSaver.addEventListener("change", (event) => {
