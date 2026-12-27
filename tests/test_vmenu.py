@@ -29,8 +29,10 @@ class VMenuPageTests(unittest.TestCase):
         self.assertIn('id="menu-category-grid"', self.index)
         self.assertIn('id="menu-cart-count"', self.index)
         self.assertIn('id="menu-owner-link"', self.index)
-        self.assertIn('shopMarketTier = card.dataset.menuMarket', self.index)
-        self.assertIn('shopTrending = card.dataset.menuTrending === "true"', self.index)
+        self.assertIn(
+            'openShopFilter(\n            card.dataset.menuMarket,\n            card.dataset.menuCategory || "",\n            card.dataset.menuTrending === "true",',
+            self.index,
+        )
         self.assertIn('document.querySelector("#guest-support-modal").hidden = false', self.index)
 
 

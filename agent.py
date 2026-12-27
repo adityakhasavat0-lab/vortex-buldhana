@@ -3541,6 +3541,7 @@ class AadiHandler(BaseHTTPRequestHandler):
             market_tier = query.get("marketTier", [""])[0]
             product_id = query.get("productId", [""])[0]
             trending = query.get("trending", ["0"])[0]
+            featured = query.get("featured", ["0"])[0]
             limit = int(query.get("limit", ["24"])[0])
             offset = int(query.get("offset", ["0"])[0])
             if category and category not in SHOP_CATEGORIES:
@@ -3551,6 +3552,8 @@ class AadiHandler(BaseHTTPRequestHandler):
                 raise ValueError("Choose a valid V-Shop product.")
             if trending not in {"0", "1"}:
                 raise ValueError("Choose a valid trending filter.")
+            if featured not in {"0", "1"}:
+                raise ValueError("Choose a valid featured filter.")
             if not 1 <= limit <= 48 or not 0 <= offset <= 10000:
                 raise ValueError("The V-Shop page request is outside the supported range.")
             clauses = ["sp.active = 1"]
@@ -3570,6 +3573,26 @@ class AadiHandler(BaseHTTPRequestHandler):
                 values.extend((pattern, pattern, pattern))
             if os.environ.get("AADI_PUBLIC_API") == "1":
                 clauses.append("sp.is_demo = 0")
+            if featured == "1":
+                clauses.append("sp.is_demo = 0")
+                clauses.append(
+                    """
+                    (
+                        sp.seller_uid = ?
+                        OR EXISTS (
+                            SELECT 1 FROM vortex_accounts AS seller_account
+                            WHERE seller_account.firebase_uid = sp.seller_uid
+                                AND seller_account.role = 'approved_seller'
+                                AND seller_account.is_approved_seller = 1
+                        )
+                    )
+                    AND NOT EXISTS (
+                        SELECT 1 FROM blocked_sellers AS blocked_seller
+                        WHERE blocked_seller.user_id = sp.seller_uid
+                    )
+                    """
+                )
+                values.append(VORTEX_OWNER_UID)
             where = " AND ".join(clauses)
             order = (
                 "COALESCE(sales.sales_count, 0) DESC, sp.created_at DESC"

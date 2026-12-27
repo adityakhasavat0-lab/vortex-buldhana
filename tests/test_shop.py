@@ -508,6 +508,45 @@ class VortexShopTests(unittest.TestCase):
         self.assertEqual([item["id"] for item in products[:2]], [first["id"], second["id"]])
         self.assertEqual(products[0]["salesCount"], 2)
 
+    def test_featured_home_products_exclude_demos_unapproved_and_blocked_sellers(self):
+        owner = self.create_product(seller_uid=agent.VORTEX_OWNER_UID)
+        approved = self.create_product(seller_uid="approved-home-seller")
+        unapproved = self.create_product(seller_uid="unapproved-home-seller")
+        blocked = self.create_product(seller_uid="blocked-home-seller")
+        demo = self.create_product(seller_uid="demo-home-seller")
+        with agent.connect_database() as connection:
+            connection.execute(
+                "UPDATE vortex_accounts SET role = 'user', is_approved_seller = 0 WHERE firebase_uid = ?",
+                ("unapproved-home-seller",),
+            )
+            connection.execute(
+                """
+                INSERT INTO blocked_sellers (user_id, blocked_by, blocked_at)
+                VALUES (?, ?, ?)
+                """,
+                ("blocked-home-seller", agent.VORTEX_OWNER_UID, 1),
+            )
+            connection.execute(
+                "UPDATE shop_products SET is_demo = 1 WHERE id = ?",
+                (demo["id"],),
+            )
+
+        feed = self.request_handler(
+            path="/api/shop/products?featured=1&trending=1&limit=24&offset=0"
+        )
+        feed.get_shop_products()
+        status, response = feed.responses[-1]
+        self.assertEqual(status, 200)
+        self.assertEqual(
+            {product["id"] for product in response["products"]},
+            {owner["id"], approved["id"]},
+        )
+
+    def test_invalid_home_featured_filter_is_rejected(self):
+        feed = self.request_handler(path="/api/shop/products?featured=yes")
+        feed.get_shop_products()
+        self.assertEqual(feed.responses[-1][0], 400)
+
     def test_owner_order_resolution_sends_exact_buyer_message(self):
         product = self.create_product()
         buyer = self.request_handler(
