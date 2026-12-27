@@ -2611,6 +2611,76 @@
     :root[data-vortex-theme="white"] .reel-modal-backdrop {
       background: #2f25404d;
     }
+
+    .guest-view { padding: 18px 14px 34px; }
+    .guest-greeting { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 15px; border: 1px solid var(--border); border-radius: 16px; background: linear-gradient(135deg, var(--surface-raised), var(--surface)); }
+    .guest-avatar { display: grid; width: 54px; height: 54px; place-items: center; overflow: hidden; border: 1px solid #7c3aed66; border-radius: 50%; background: linear-gradient(145deg, #ffad66, #ec4a77 50%, #6746ae); color: white; cursor: pointer; font-size: 18px; font-weight: 850; }
+    .guest-avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .guest-greeting-copy { min-width: 0; }
+    .guest-greeting-copy span { color: var(--muted); font-size: 10px; }
+    .guest-greeting-copy h2 { margin: 2px 0 3px; font-size: 20px; }
+    .guest-greeting-copy button { padding: 0; border: 0; background: transparent; color: var(--accent); cursor: pointer; font: inherit; font-size: 10px; }
+    .guest-greeting-actions { display: flex; gap: 7px; }
+    .guest-greeting-actions button { width: 36px; height: 36px; border: 1px solid var(--border); border-radius: 50%; background: var(--surface-raised); color: var(--text); cursor: pointer; }
+    .guest-account-menu { display: grid; gap: 7px; width: min(260px, calc(100vw - 28px)); margin: 8px 0 0 auto; padding: 10px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); box-shadow: 0 18px 55px #0008; }
+    .guest-account-menu[hidden] { display: none; }
+    .guest-account-menu button { min-height: 38px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface-raised); color: var(--text); text-align: left; }
+    .guest-quick-actions { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 13px 0; }
+    .guest-quick-actions button { min-height: 42px; border: 1px solid var(--border); border-radius: 22px; background: var(--surface-raised); color: var(--text); cursor: pointer; font-size: 11px; font-weight: 750; }
+    .guest-card { margin-top: 12px; padding: 16px; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); }
+    .guest-card > header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+    .guest-card > header h2 { margin: 0; font-size: 17px; }
+    .guest-card > header p { margin: 4px 0 0; color: var(--muted); font-size: 10px; }
+    .guest-card > header button, .guest-card-actions button { min-height: 34px; padding: 7px 10px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface-raised); color: var(--text); cursor: pointer; font-size: 10px; font-weight: 750; }
+    .guest-card-actions { display: flex; gap: 7px; }
+    .guest-order-list, .guest-product-row, .guest-list-preview { display: grid; gap: 8px; }
+    .guest-order-row, .guest-product-card, .guest-list-item { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; padding: 10px; border: 1px solid var(--border); border-radius: 11px; background: var(--surface-raised); }
+    .guest-order-row strong, .guest-product-card strong, .guest-list-item strong { display: block; font-size: 11px; }
+    .guest-order-row small, .guest-product-card small, .guest-list-item small { color: var(--muted); font-size: 9px; }
+    .guest-product-card img, .guest-list-item img { width: 54px; height: 54px; border-radius: 9px; object-fit: cover; }
+    .guest-product-card button, .guest-list-item button { min-height: 34px; padding: 6px 8px; border: 1px solid var(--accent); border-radius: 8px; background: var(--accent); color: #fff; font-size: 9px; font-weight: 750; }
+    .guest-empty { padding: 18px; border: 1px dashed var(--border); border-radius: 11px; color: var(--muted); text-align: center; font-size: 11px; }
+    .guest-return-home { margin-top: 9px; min-height: 36px; padding: 7px 10px; border: 1px solid var(--accent); border-radius: 9px; background: var(--accent); color: #fff; }
+    .guest-recent-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .guest-recent-item { overflow: hidden; border: 1px solid var(--border); border-radius: 11px; background: var(--surface-raised); }
+    .guest-recent-item img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; }
+    .guest-recent-item div { padding: 8px; }
+    .guest-recent-item strong { display: block; overflow: hidden; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+    .guest-recent-item small { color: var(--muted); font-size: 9px; }
+    .guest-account-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
+    .guest-account-grid button { display: grid; gap: 6px; min-height: 92px; padding: 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-raised); color: var(--text); cursor: pointer; text-align: left; }
+    .guest-account-grid strong { font-size: 12px; }
+    .guest-account-grid span { color: var(--muted); font-size: 10px; line-height: 1.45; }
+    .guest-reward-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .guest-reward-summary span { padding: 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-raised); color: var(--muted); font-size: 10px; }
+    .guest-reward-summary strong { color: var(--text); }
+    .guest-support-card { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 12px; padding: 18px; border: 1px solid var(--border); border-radius: 16px; background: linear-gradient(135deg, #7c3aed22, var(--surface)); }
+    .guest-support-card h2 { margin: 0; font-size: 17px; }
+    .guest-support-card p { margin: 5px 0 0; color: var(--muted); font-size: 10px; }
+    .guest-support-card button { min-height: 38px; padding: 8px 12px; border: 1px solid var(--accent); border-radius: 9px; background: var(--accent); color: #fff; font-weight: 750; }
+    .guest-modal[hidden] { display: none; }
+    .guest-modal { position: fixed; z-index: 90; inset: 0; display: grid; place-items: center; padding: 16px; background: #000c; }
+    .guest-modal-card { width: min(520px, 100%); max-height: 90dvh; overflow-y: auto; padding: 20px; border: 1px solid var(--border); border-radius: 17px; background: var(--surface); }
+    .guest-modal-card header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .guest-modal-card header h2 { margin: 0; font-size: 18px; }
+    .guest-modal-card header button { width: 36px; height: 36px; border: 1px solid var(--border); border-radius: 50%; background: var(--surface-raised); color: var(--text); font-size: 20px; }
+    .guest-modal-form { display: grid; gap: 10px; margin-top: 15px; }
+    .guest-modal-form label { display: grid; gap: 5px; color: var(--muted); font-size: 10px; }
+    .guest-modal-form input, .guest-modal-form textarea { width: 100%; min-height: 39px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface-raised); color: var(--text); }
+    .guest-modal-form button { min-height: 39px; border: 0; border-radius: 9px; background: var(--accent); color: #fff; font-weight: 750; }
+    .guest-modal-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .guest-modal-list { display: grid; gap: 8px; margin-top: 14px; }
+    .guest-balance { margin: 18px 0 4px; color: #ffd48c; font-size: 32px; font-weight: 850; }
+    .guest-support-options { display: grid; gap: 8px; margin-top: 14px; }
+    .guest-support-options button, .guest-support-options a { display: grid; min-height: 40px; place-items: center; padding: 8px 11px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface-raised); color: var(--text); text-decoration: none; font-size: 11px; }
+    @media (max-width: 620px) {
+      .guest-greeting { grid-template-columns: auto 1fr; }
+      .guest-greeting-actions { grid-column: 1 / -1; justify-content: flex-end; }
+      .guest-quick-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .guest-recent-grid, .guest-account-grid, .guest-reward-summary { grid-template-columns: 1fr; }
+      .guest-support-card { align-items: flex-start; flex-direction: column; }
+      .guest-modal-row { grid-template-columns: 1fr; }
+    }
     </style>
   </head>
   <body>
@@ -3231,6 +3301,79 @@
           <div class="creator-grid" id="seed-profile-grid" aria-label="Creator posts"></div>
         </section>
 
+        <section class="view guest-view" id="view-guest" data-view="guest" aria-label="V-Guest">
+          <div class="guest-greeting">
+            <button class="guest-avatar" id="guest-avatar" type="button" aria-label="Open account switcher">
+              <span id="guest-avatar-initial">G</span><img id="guest-avatar-image" alt="" hidden>
+            </button>
+            <div class="guest-greeting-copy">
+              <span id="guest-greeting-kicker">VORTEX Guest</span>
+              <h2 id="guest-greeting-name">Hello, Guest</h2>
+              <button type="button" id="guest-account-switcher" aria-haspopup="listbox" aria-expanded="false">Switch profile</button>
+              <select id="guest-profile-select" aria-label="Profile switcher" hidden></select>
+            </div>
+            <div class="guest-greeting-actions">
+              <button type="button" id="guest-settings" aria-label="Open settings">⚙</button>
+              <button type="button" id="guest-notifications" aria-label="Open notifications">🔔</button>
+              <button type="button" id="guest-language" aria-label="Switch language">EN</button>
+            </div>
+          </div>
+          <div class="guest-account-menu" id="guest-account-menu" hidden>
+            <button type="button" id="guest-owner-link" hidden>VORTEX Owner</button>
+            <button type="button" id="guest-sign-in">Sign in / Add account</button>
+          </div>
+
+          <nav class="guest-quick-actions" aria-label="Guest quick actions">
+            <button type="button" data-guest-scroll="guest-orders">Orders</button>
+            <button type="button" data-guest-scroll="guest-buy-again">Buy Again</button>
+            <button type="button" data-guest-scroll="guest-account">Account</button>
+            <button type="button" data-guest-scroll="guest-lists">Lists</button>
+          </nav>
+
+          <section class="guest-card" id="guest-orders">
+            <header><div><h2>Your Orders</h2><p>Recent purchases and delivery status.</p></div><button type="button" id="guest-orders-refresh">Refresh</button></header>
+            <div id="guest-orders-list" class="guest-order-list" aria-live="polite"></div>
+          </section>
+
+          <section class="guest-card" id="guest-buy-again">
+            <header><div><h2>Buy Again</h2><p>Previously ordered items, or popular local picks.</p></div><button type="button" id="guest-buy-again-view">View Buy Again</button></header>
+            <div id="guest-buy-again-list" class="guest-product-row"></div>
+          </section>
+
+          <section class="guest-card" id="guest-recent">
+            <header><div><h2>Keep Shopping For</h2><p>Recently viewed products saved on this device.</p></div><div class="guest-card-actions"><button type="button" id="guest-recent-edit">Edit</button><button type="button" id="guest-recent-more">See more</button></div></header>
+            <div id="guest-recent-grid" class="guest-recent-grid"></div>
+          </section>
+
+          <section class="guest-card" id="guest-lists">
+            <header><div><h2>Lists &amp; Registries</h2><p>Shopping List • Private • Default</p></div><button type="button" id="guest-list-open">Open list</button></header>
+            <div id="guest-list-preview" class="guest-list-preview"></div>
+          </section>
+
+          <section class="guest-card" id="guest-account">
+            <header><div><h2>Your Account</h2><p>Delivery, payment, and gift-card preferences.</p></div></header>
+            <div class="guest-account-grid">
+              <button type="button" id="guest-addresses-card"><strong>Your Addresses</strong><span>Add, edit, or delete Buldhana delivery addresses</span></button>
+              <button type="button" id="guest-gift-card"><strong>Gift Card Balance</strong><span>Balance: ₹0</span></button>
+              <button type="button" id="guest-payments-card"><strong>Your Payments</strong><span>COD / UPI QR preferences</span></button>
+            </div>
+          </section>
+
+          <section class="guest-card guest-rewards" id="guest-rewards">
+            <header><div><h2>VORTEX Diamonds / Rewards</h2><p>Balance <strong id="guest-diamond-balance">0</strong></p></div><button type="button" id="guest-transactions">View Transactions</button></header>
+            <div class="guest-reward-summary">
+              <span>Cashback Earned: <strong>₹0</strong></span>
+              <span>Collected Offers: <strong>0</strong></span>
+              <span>Scratch Cards: <strong>0</strong></span>
+            </div>
+          </section>
+
+          <section class="guest-support-card" id="guest-support">
+            <div><h2>Customer Service — Solutions for you</h2><p>Get help with orders, addresses, payments, seller access, and account issues.</p></div>
+            <button type="button" id="guest-support-open">Open Help / Support</button>
+          </section>
+        </section>
+
         <section class="view" id="view-profile" data-view="profile" aria-label="V-User">
           <div class="view-header"><div><h2 class="view-heading" id="profile-display-name">Vortex Creator</h2><div class="profile-handle" id="profile-username">@vortex_creator</div><span class="profile-id-status" id="profile-id-status">Active V-User ID</span></div><div class="profile-header-actions"><div class="auth-user-actions" id="auth-user-actions" hidden><button class="auth-user-chip" id="auth-user-chip" type="button" aria-label="Show signed-in account details" aria-haspopup="true" aria-expanded="false" aria-controls="account-popover"><span class="auth-user-initial" id="auth-user-initial">V</span><span class="auth-user-name" id="auth-user-name"></span></button><div class="account-popover" id="account-popover" role="status" aria-label="Signed-in account details" hidden><span class="account-popover-label">Signed in as</span><strong id="account-popover-name"></strong><span id="account-popover-email"></span><span id="account-popover-phone"></span></div></div><div class="profile-header-shortcuts"><button class="profile-sign-in-button" id="profile-sign-in-button" type="button">Sign In</button><button class="icon-button" type="button" data-profile-action="settings" aria-label="Open settings dashboard" title="Settings">⚙</button></div></div></div>
           <p class="profile-user-id-count" id="profile-user-id-count" aria-live="polite">V-User IDs saved on this device: 0</p>
@@ -3414,12 +3557,73 @@
         </div>
       </section>
 
+      <section class="guest-modal" id="guest-address-modal" role="dialog" aria-modal="true" aria-labelledby="guest-address-heading" hidden>
+        <div class="guest-modal-card">
+          <header><h2 id="guest-address-heading">Your Addresses</h2><button type="button" data-guest-close aria-label="Close addresses">×</button></header>
+          <div id="guest-address-list"></div>
+          <form id="guest-address-form" class="guest-modal-form">
+            <label>Address label<input id="guest-address-label" maxlength="30" placeholder="Home / Office" required></label>
+            <label>Full address<textarea id="guest-address-text" minlength="10" maxlength="500" required></textarea></label>
+            <div class="guest-modal-row"><label>City<input value="Buldhana" readonly></label><label>PIN<input value="443001" readonly></label></div>
+            <button type="submit">Save address</button>
+          </form>
+          <p id="guest-address-status" role="status"></p>
+        </div>
+      </section>
+
+      <section class="guest-modal" id="guest-payment-modal" role="dialog" aria-modal="true" aria-labelledby="guest-payment-heading" hidden>
+        <div class="guest-modal-card">
+          <header><h2 id="guest-payment-heading">Your Payments</h2><button type="button" data-guest-close aria-label="Close payments">×</button></header>
+          <form id="guest-payment-form" class="guest-modal-form">
+            <label><input type="radio" name="guest-payment" value="COD" checked> Cash on Delivery (COD)</label>
+            <label><input type="radio" name="guest-payment" value="UPI"> UPI QR preference</label>
+            <button type="submit">Save preference</button>
+          </form>
+          <p id="guest-payment-status" role="status"></p>
+        </div>
+      </section>
+
+      <section class="guest-modal" id="guest-gift-modal" role="dialog" aria-modal="true" aria-labelledby="guest-gift-heading" hidden>
+        <div class="guest-modal-card">
+          <header><h2 id="guest-gift-heading">Gift Card Balance</h2><button type="button" data-guest-close aria-label="Close gift card">×</button></header>
+          <p class="guest-balance">₹0</p>
+          <p>Gift card redemption is not connected yet. Balance is shown as a safe placeholder.</p>
+        </div>
+      </section>
+
+      <section class="guest-modal" id="guest-transactions-modal" role="dialog" aria-modal="true" aria-labelledby="guest-transactions-heading" hidden>
+        <div class="guest-modal-card">
+          <header><h2 id="guest-transactions-heading">Diamond Transactions</h2><button type="button" data-guest-close aria-label="Close transactions">×</button></header>
+          <div id="guest-transactions-list" class="guest-modal-list"><p>No transactions yet.</p></div>
+        </div>
+      </section>
+
+      <section class="guest-modal" id="guest-list-modal" role="dialog" aria-modal="true" aria-labelledby="guest-list-heading" hidden>
+        <div class="guest-modal-card">
+          <header><h2 id="guest-list-heading">Shopping List • Private • Default</h2><button type="button" data-guest-close aria-label="Close shopping list">×</button></header>
+          <div id="guest-list-items" class="guest-modal-list"></div>
+        </div>
+      </section>
+
+      <section class="guest-modal" id="guest-support-modal" role="dialog" aria-modal="true" aria-labelledby="guest-support-heading" hidden>
+        <div class="guest-modal-card">
+          <header><h2 id="guest-support-heading">Customer Service — Solutions for you</h2><button type="button" data-guest-close aria-label="Close support">×</button></header>
+          <div class="guest-support-options">
+            <button type="button" id="guest-support-orders">Help with an order</button>
+            <button type="button" id="guest-support-address">Help with an address</button>
+            <button type="button" id="guest-support-payment">Help with payment / COD</button>
+            <a href="https://wa.me/?text=VORTEX%20Customer%20Service%20help" target="_blank" rel="noopener noreferrer">Open WhatsApp support</a>
+          </div>
+          <p id="guest-support-status" role="status"></p>
+        </div>
+      </section>
+
       <nav class="bottom-nav" aria-label="Main navigation">
         <button class="nav-button" type="button" data-destination="home" aria-label="Home" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7"></path><path d="M5 9v12h5v-7h4v7h5V9"></path></svg><span>Home</span></button>
         <button class="nav-button" type="button" data-destination="reels" aria-label="V-Streams"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"></rect><path d="m10 8 6 4-6 4V8Z"></path><path d="m7 3 4 5M15 3l4 5"></path></svg><span>V-Streams</span></button>
         <button class="nav-button camera-nav" type="button" data-destination="camera" aria-label="V-Studio"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="3"></rect><path d="m8 5 1.3-2h5.4L16 5"></path><circle cx="12" cy="12.5" r="4"></circle><path d="M12 10.5v4M10 12.5h4"></path></svg><span>V-Studio</span></button>
         <button class="nav-button" type="button" data-destination="shop" aria-label="V-Shop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l1 13H4L5 8Z"></path><path d="M9 9V6a3 3 0 0 1 6 0v3"></path></svg><span>V-Shop</span></button>
-        <button class="nav-button" type="button" data-destination="profile" aria-label="V-User"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21a8 8 0 0 1 16 0"></path></svg><span>V-User</span></button>
+        <button class="nav-button" type="button" data-destination="guest" aria-label="V-Guest"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21a8 8 0 0 1 16 0"></path></svg><span>V-Guest</span></button>
       </nav>
 
       <section class="profile-edit-modal" id="biometric-setup-modal" role="dialog" aria-modal="true" aria-labelledby="biometric-setup-heading" hidden>
@@ -17726,6 +17930,7 @@
 
         updateShopSellerControls();
         setupStoreUI();
+        bindGuestVGuestEvents();
         setupReelUI();
         setupShareAndUploadUI();
         renderStories();
@@ -18442,6 +18647,7 @@
           if (demoBadge) copy.append(demoBadge);
           copy.append(city, actions);
           card.append(image, copy);
+          card.addEventListener("click", () => recordGuestViewedProduct(product));
           return card;
         }
 
@@ -18631,6 +18837,540 @@
           ["shop-sell-open", "shop-dashboard-add", "profile-shop-sell-open"].forEach((id) => {
             const button = document.querySelector(`#${id}`);
             if (button) button.hidden = !canSell;
+          });
+        }
+
+        const guestStorageKeys = {
+          recent: "vortex.guest.recent-v1",
+          wishlist: "vortex.guest.wishlist-v1",
+          cart: "vortex.guest.cart-v1",
+          addresses: "vortex.guest.addresses-v1",
+          payment: "vortex.guest.payment-v1",
+          language: "vortex.guest.language-v1",
+        };
+        const guestState = {
+          orders: [],
+          products: [],
+          recent: readLocalState(guestStorageKeys.recent, {}),
+          wishlist: readLocalState(guestStorageKeys.wishlist, []),
+          cart: readLocalState(guestStorageKeys.cart, []),
+          addresses: readLocalState(guestStorageKeys.addresses, []),
+          payment: localStorage.getItem(guestStorageKeys.payment) === "UPI" ? "UPI" : "COD",
+          language: localStorage.getItem(guestStorageKeys.language) === "HI" ? "HI" : "EN",
+          recentExpanded: false,
+          dataLoaded: false,
+          loadingOrders: false,
+          addressEditingIndex: -1,
+        };
+
+        function guestReadJson(key, fallback) {
+          return readLocalState(key, fallback);
+        }
+
+        function guestWriteJson(key, value) {
+          persistPhase1Domain(key, JSON.stringify(value), "guest");
+        }
+
+        function guestDisplayName() {
+          if (!currentUser && !isLoggedIn) return "Guest";
+          return currentUser?.name || profile.displayName || "Guest";
+        }
+
+        function guestUsername() {
+          return currentUser?.username || profile.username || "guest";
+        }
+
+        function guestOwnerIdentity() {
+          return currentUser?.id === vortexOwnerUid
+            || currentUser?.username === vortexOwnerUsername
+            || profile.username === vortexOwnerUsername;
+        }
+
+        function guestToast(message) {
+          showReelFeedback(message);
+        }
+
+        async function guestApiFetch(path, options = {}) {
+          const headers = new Headers(options.headers || {});
+          if (options.body && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
+          if (firebaseUserId && window.VortexFirebaseAuth) {
+            headers.set("Authorization", `Bearer ${await window.VortexFirebaseAuth.getIdToken()}`);
+          }
+          const response = await fetch(path, { ...options, headers, cache: "no-store" });
+          let result;
+          try {
+            result = await response.json();
+          } catch {
+            throw new Error(`Vortex server returned invalid JSON (${response.status}).`);
+          }
+          if (!response.ok) throw new Error(result.error || `Request failed (${response.status}).`);
+          return result;
+        }
+
+        function guestProductImage(product) {
+          return product?.imageData || product?.image || "";
+        }
+
+        function guestProductMap() {
+          return new Map(guestState.products.map((product) => [product.id, product]));
+        }
+
+        function guestFormatPrice(paise) {
+          return formatShopPrice(Number(paise) || 0);
+        }
+
+        function guestCreateEmpty(container, message, actionLabel = "", action = null) {
+          container.replaceChildren();
+          const empty = document.createElement("div");
+          empty.className = "guest-empty";
+          empty.textContent = message;
+          if (actionLabel && action) {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "guest-return-home";
+            button.textContent = actionLabel;
+            button.addEventListener("click", action);
+            empty.append(document.createElement("br"), button);
+          }
+          container.append(empty);
+        }
+
+        function renderGuestGreeting() {
+          const name = guestDisplayName();
+          document.querySelector("#guest-greeting-name").textContent =
+            `Hello, ${name === "Vortex Creator" ? "Guest" : name}`;
+          document.querySelector("#guest-greeting-kicker").textContent =
+            currentUser ? `@${guestUsername()}` : "VORTEX Guest";
+          document.querySelector("#guest-avatar-initial").textContent =
+            name.trim().charAt(0).toUpperCase() || "G";
+          const avatar = document.querySelector("#guest-avatar-image");
+          const avatarSrc = currentUser?.avatar || profile.avatar || "";
+          avatar.hidden = !avatarSrc;
+          if (avatarSrc) avatar.src = avatarSrc;
+          const ownerLink = document.querySelector("#guest-owner-link");
+          ownerLink.hidden = !guestOwnerIdentity();
+          document.querySelector("#guest-language").textContent = guestState.language;
+          document.documentElement.lang = guestState.language === "HI" ? "hi" : "en";
+          const select = document.querySelector("#guest-profile-select");
+          select.replaceChildren();
+          const guestOption = document.createElement("option");
+          guestOption.value = "guest";
+          guestOption.textContent = "Guest";
+          select.append(guestOption);
+          accountRegistry.accounts.forEach((account) => {
+            const option = document.createElement("option");
+            option.value = account.id;
+            option.textContent = `${account.user.name} · ${account.user.email || account.user.phone || account.id}`;
+            select.append(option);
+          });
+          select.value = activeAccountId === "guest" ? "guest" : activeAccountId;
+        }
+
+        async function loadGuestOrders() {
+          const container = document.querySelector("#guest-orders-list");
+          const refresh = document.querySelector("#guest-orders-refresh");
+          refresh.disabled = true;
+          refresh.textContent = "Loading…";
+          guestState.loadingOrders = true;
+          try {
+            if (!firebaseUserId || !isLoggedIn) {
+              guestState.orders = [];
+              renderGuestOrders();
+              return;
+            }
+            const result = await guestApiFetch("/api/shop/dashboard");
+            guestState.orders = Array.isArray(result.orders) ? result.orders : [];
+            renderGuestOrders();
+          } catch (error) {
+            guestCreateEmpty(container, `Could not load your orders: ${error.message}`);
+          } finally {
+            guestState.loadingOrders = false;
+            refresh.disabled = false;
+            refresh.textContent = "Refresh";
+          }
+        }
+
+        function renderGuestOrders() {
+          const container = document.querySelector("#guest-orders-list");
+          container.replaceChildren();
+          if (!guestState.orders.length) {
+            guestCreateEmpty(
+              container,
+              "No recent orders yet",
+              "Return to Home",
+              () => showView("home"),
+            );
+            return;
+          }
+          guestState.orders.slice(0, 20).forEach((order) => {
+            const row = document.createElement("article");
+            row.className = "guest-order-row";
+            const copy = document.createElement("div");
+            const title = document.createElement("strong");
+            title.textContent = order.title;
+            const detail = document.createElement("small");
+            detail.textContent = `${order.status} · ${formatShopPrice(order.totalPaise)} · ${order.id}`;
+            copy.append(title, detail);
+            const status = document.createElement("strong");
+            status.textContent = order.status;
+            row.append(copy, status);
+            container.append(row);
+          });
+        }
+
+        async function loadGuestPopular() {
+          try {
+            const response = await fetch("/api/shop/products?limit=24&offset=0", { cache: "no-store" });
+            const result = await response.json();
+            if (!response.ok) throw new Error(result.error || `Product request failed (${response.status}).`);
+            guestState.products = Array.isArray(result.products) ? result.products : [];
+          } catch (error) {
+            guestState.products = [];
+            document.querySelector("#guest-buy-again-list").textContent =
+              `Could not load local products: ${error.message}`;
+          }
+          renderGuestBuyAgain();
+        }
+
+        function renderGuestBuyAgain() {
+          const container = document.querySelector("#guest-buy-again-list");
+          container.replaceChildren();
+          const productMap = guestProductMap();
+          const previousIds = guestState.orders.map((order) => order.productId);
+          let products = previousIds
+            .map((id) => productMap.get(id))
+            .filter(Boolean)
+            .filter((product, index, list) => list.findIndex((item) => item.id === product.id) === index);
+          if (!products.length) products = guestState.products.slice(0, 6);
+          if (!products.length) {
+            guestCreateEmpty(container, "No products available yet.");
+            return;
+          }
+          products.slice(0, 6).forEach((product) => {
+            const card = document.createElement("article");
+            card.className = "guest-product-card";
+            const image = document.createElement("img");
+            image.src = guestProductImage(product);
+            image.alt = product.title;
+            const copy = document.createElement("div");
+            const title = document.createElement("strong");
+            title.textContent = product.title;
+            const detail = document.createElement("small");
+            detail.textContent = `${guestFormatPrice(product.pricePaise)} · ${product.category}`;
+            copy.append(title, detail);
+            const actions = document.createElement("div");
+            const add = document.createElement("button");
+            add.type = "button";
+            add.textContent = "Add";
+            add.addEventListener("click", () => guestAddToCart(product));
+            const list = document.createElement("button");
+            list.type = "button";
+            list.textContent = "List";
+            list.addEventListener("click", () => guestToggleWishlist(product.id));
+            actions.append(add, list);
+            card.append(image, copy, actions);
+            container.append(card);
+          });
+        }
+
+        function guestAddToCart(product) {
+          if (!guestState.cart.includes(product.id)) guestState.cart.push(product.id);
+          guestWriteJson(guestStorageKeys.cart, guestState.cart);
+          guestToast(`${product.title} added to cart.`);
+        }
+
+        function guestToggleWishlist(productId) {
+          guestState.wishlist = guestState.wishlist.includes(productId)
+            ? guestState.wishlist.filter((id) => id !== productId)
+            : [...guestState.wishlist, productId];
+          guestWriteJson(guestStorageKeys.wishlist, guestState.wishlist);
+          renderGuestList();
+          guestToast(guestState.wishlist.includes(productId) ? "Added to Shopping List." : "Removed from Shopping List.");
+        }
+
+        function recordGuestViewedProduct(product) {
+          if (!product?.id) return;
+          const previous = guestState.recent[product.id] || {};
+          guestState.recent[product.id] = {
+            id: product.id,
+            title: product.title,
+            image: guestProductImage(product),
+            count: (Number(previous.count) || 0) + 1,
+            viewedAt: Date.now(),
+          };
+          guestWriteJson(guestStorageKeys.recent, guestState.recent);
+          renderGuestRecent();
+        }
+
+        function renderGuestRecent() {
+          const container = document.querySelector("#guest-recent-grid");
+          container.replaceChildren();
+          const items = Object.values(guestState.recent)
+            .sort((left, right) => right.viewedAt - left.viewedAt);
+          const visible = guestState.recentExpanded ? items : items.slice(0, 3);
+          if (!visible.length) {
+            guestCreateEmpty(container, "No recently viewed items yet.");
+            return;
+          }
+          visible.forEach((item) => {
+            const tile = document.createElement("article");
+            tile.className = "guest-recent-item";
+            const image = document.createElement("img");
+            image.src = item.image;
+            image.alt = item.title;
+            const copy = document.createElement("div");
+            const title = document.createElement("strong");
+            title.textContent = item.title;
+            const count = document.createElement("small");
+            count.textContent = `${item.count} viewed`;
+            copy.append(title, count);
+            tile.append(image, copy);
+            container.append(tile);
+          });
+        }
+
+        function renderGuestList() {
+          const preview = document.querySelector("#guest-list-preview");
+          const modal = document.querySelector("#guest-list-items");
+          preview.replaceChildren();
+          modal.replaceChildren();
+          const products = guestState.wishlist
+            .map((id) => guestProductMap().get(id))
+            .filter(Boolean);
+          if (!products.length) {
+            guestCreateEmpty(preview, "Your Shopping List is empty.");
+            guestCreateEmpty(modal, "Your Shopping List is empty.");
+            return;
+          }
+          products.forEach((product) => {
+            const createItem = (target) => {
+              const row = document.createElement("article");
+              row.className = "guest-list-item";
+              const image = document.createElement("img");
+              image.src = guestProductImage(product);
+              image.alt = product.title;
+              const copy = document.createElement("div");
+              const title = document.createElement("strong");
+              title.textContent = product.title;
+              const detail = document.createElement("small");
+              detail.textContent = guestFormatPrice(product.pricePaise);
+              copy.append(title, detail);
+              const actions = document.createElement("div");
+              const cart = document.createElement("button");
+              cart.type = "button";
+              cart.textContent = "Move to cart";
+              cart.addEventListener("click", () => {
+                guestAddToCart(product);
+                guestToggleWishlist(product.id);
+              });
+              const remove = document.createElement("button");
+              remove.type = "button";
+              remove.textContent = "Remove";
+              remove.addEventListener("click", () => guestToggleWishlist(product.id));
+              actions.append(cart, remove);
+              row.append(image, copy, actions);
+              target.append(row);
+            };
+            createItem(preview);
+            createItem(modal);
+          });
+        }
+
+        function renderGuestAddresses() {
+          const container = document.querySelector("#guest-address-list");
+          container.replaceChildren();
+          if (!guestState.addresses.length) {
+            guestCreateEmpty(container, "No saved addresses yet.");
+            return;
+          }
+          guestState.addresses.forEach((address, index) => {
+            const row = document.createElement("article");
+            row.className = "guest-order-row";
+            const copy = document.createElement("div");
+            const label = document.createElement("strong");
+            label.textContent = address.label;
+            const detail = document.createElement("small");
+            detail.textContent = `${address.text}, ${address.city} ${address.pin}`;
+            copy.append(label, detail);
+            const actions = document.createElement("div");
+            actions.className = "guest-card-actions";
+            const edit = document.createElement("button");
+            edit.type = "button";
+            edit.textContent = "Edit";
+            edit.addEventListener("click", () => guestEditAddress(index));
+            const remove = document.createElement("button");
+            remove.type = "button";
+            remove.textContent = "Delete";
+            remove.addEventListener("click", () => guestDeleteAddress(index));
+            actions.append(edit, remove);
+            row.append(copy, actions);
+            container.append(row);
+          });
+        }
+
+        function guestEditAddress(index) {
+          const address = guestState.addresses[index];
+          if (!address) return;
+          guestState.addressEditingIndex = index;
+          document.querySelector("#guest-address-label").value = address.label;
+          document.querySelector("#guest-address-text").value = address.text;
+          document.querySelector("#guest-address-modal").hidden = false;
+        }
+
+        function guestDeleteAddress(index) {
+          guestState.addresses.splice(index, 1);
+          guestWriteJson(guestStorageKeys.addresses, guestState.addresses);
+          renderGuestAddresses();
+          guestToast("Address deleted.");
+        }
+
+        function renderGuestPayment() {
+          const preference = guestState.payment;
+          const input = document.querySelector(`input[name="guest-payment"][value="${preference}"]`);
+          if (input) input.checked = true;
+        }
+
+        function renderGuestRewards() {
+          document.querySelector("#guest-diamond-balance").textContent = "0";
+        }
+
+        function renderVGuest() {
+          renderGuestGreeting();
+          renderGuestOrders();
+          renderGuestBuyAgain();
+          renderGuestRecent();
+          renderGuestList();
+          renderGuestAddresses();
+          renderGuestPayment();
+          renderGuestRewards();
+          const ownerLink = document.querySelector("#guest-owner-link");
+          ownerLink.hidden = !guestOwnerIdentity();
+        }
+
+        async function loadVGuestData() {
+          if (guestState.dataLoaded) {
+            renderVGuest();
+            return;
+          }
+          guestState.dataLoaded = true;
+          await Promise.all([loadGuestOrders(), loadGuestPopular()]);
+          renderVGuest();
+        }
+
+        function bindGuestVGuestEvents() {
+          if (bindGuestVGuestEvents.bound) return;
+          bindGuestVGuestEvents.bound = true;
+          document.querySelectorAll("[data-guest-scroll]").forEach((button) => {
+            button.addEventListener("click", () => {
+              document.querySelector(`#${button.dataset.guestScroll}`)?.scrollIntoView({
+                behavior: "smooth",
+                block: "start",
+              });
+            });
+          });
+          document.querySelector("#guest-avatar").addEventListener("click", () => {
+            document.querySelector("#guest-account-menu").hidden =
+              !document.querySelector("#guest-account-menu").hidden;
+          });
+          document.querySelector("#guest-account-switcher").addEventListener("click", () => {
+            const select = document.querySelector("#guest-profile-select");
+            select.hidden = !select.hidden;
+            select.focus();
+          });
+          document.querySelector("#guest-profile-select").addEventListener("change", (event) => {
+            if (event.target.value === "guest") {
+              clearLocalAuthentication();
+              location.reload();
+              return;
+            }
+            switchToAccount(event.target.value);
+          });
+          document.querySelector("#guest-sign-in").addEventListener("click", () =>
+            openAuthModal("Sign in or add a Vortex account.", "login"));
+          document.querySelector("#guest-owner-link").addEventListener("click", () =>
+            window.location.assign("/vortex-owner"));
+          document.querySelector("#guest-settings").addEventListener("click", () => {
+            document.querySelector("#guest-account-menu").hidden =
+              !document.querySelector("#guest-account-menu").hidden;
+          });
+          document.querySelector("#guest-notifications").addEventListener("click", () =>
+            document.querySelector("#notification-bell").click());
+          document.querySelector("#guest-language").addEventListener("click", () => {
+            guestState.language = guestState.language === "EN" ? "HI" : "EN";
+            localStorage.setItem(guestStorageKeys.language, guestState.language);
+            renderGuestGreeting();
+            guestToast(guestState.language === "HI" ? "Hindi selected." : "English selected.");
+          });
+          document.querySelector("#guest-orders-refresh").addEventListener("click", loadGuestOrders);
+          document.querySelector("#guest-buy-again-view").addEventListener("click", () =>
+            document.querySelector("#guest-buy-again").scrollIntoView({ behavior: "smooth" }));
+          document.querySelector("#guest-recent-more").addEventListener("click", () => {
+            guestState.recentExpanded = !guestState.recentExpanded;
+            document.querySelector("#guest-recent-more").textContent =
+              guestState.recentExpanded ? "Show less" : "See more";
+            renderGuestRecent();
+          });
+          document.querySelector("#guest-recent-edit").addEventListener("click", () => {
+            guestState.recent = {};
+            guestWriteJson(guestStorageKeys.recent, guestState.recent);
+            renderGuestRecent();
+            guestToast("Recently viewed history cleared.");
+          });
+          document.querySelector("#guest-list-open").addEventListener("click", () =>
+            document.querySelector("#guest-list-modal").hidden = false);
+          document.querySelector("#guest-addresses-card").addEventListener("click", () =>
+            document.querySelector("#guest-address-modal").hidden = false);
+          document.querySelector("#guest-gift-card").addEventListener("click", () =>
+            document.querySelector("#guest-gift-modal").hidden = false);
+          document.querySelector("#guest-payments-card").addEventListener("click", () =>
+            document.querySelector("#guest-payment-modal").hidden = false);
+          document.querySelector("#guest-transactions").addEventListener("click", () =>
+            document.querySelector("#guest-transactions-modal").hidden = false);
+          document.querySelector("#guest-support-open").addEventListener("click", () =>
+            document.querySelector("#guest-support-modal").hidden = false);
+          document.querySelector("#guest-support-orders").addEventListener("click", () => {
+            document.querySelector("#guest-support-status").textContent =
+              "Order support: open Your Orders and use Refresh for the latest status.";
+            document.querySelector("#guest-orders").scrollIntoView({ behavior: "smooth" });
+          });
+          document.querySelector("#guest-support-address").addEventListener("click", () =>
+            document.querySelector("#guest-address-modal").hidden = false);
+          document.querySelector("#guest-support-payment").addEventListener("click", () =>
+            document.querySelector("#guest-payment-modal").hidden = false);
+          document.querySelector("#guest-address-form").addEventListener("submit", (event) => {
+            event.preventDefault();
+            const address = {
+              label: document.querySelector("#guest-address-label").value.trim(),
+              text: document.querySelector("#guest-address-text").value.trim(),
+              city: "Buldhana",
+              pin: "443001",
+            };
+            if (guestState.addressEditingIndex >= 0) {
+              guestState.addresses[guestState.addressEditingIndex] = address;
+            } else {
+              guestState.addresses.push(address);
+            }
+            guestState.addressEditingIndex = -1;
+            guestWriteJson(guestStorageKeys.addresses, guestState.addresses);
+            renderGuestAddresses();
+            event.currentTarget.reset();
+            document.querySelector("#guest-address-status").textContent = "Address saved.";
+          });
+          document.querySelector("#guest-payment-form").addEventListener("submit", (event) => {
+            event.preventDefault();
+            guestState.payment = new FormData(event.currentTarget).get("guest-payment") || "COD";
+            localStorage.setItem(guestStorageKeys.payment, guestState.payment);
+            document.querySelector("#guest-payment-status").textContent = "Payment preference saved.";
+          });
+          document.querySelectorAll("[data-guest-close]").forEach((button) =>
+            button.addEventListener("click", () => {
+              button.closest(".guest-modal").hidden = true;
+            }));
+          document.addEventListener("click", (event) => {
+            const target = event.target;
+            if (!(target instanceof Element)) return;
+            const remove = target.closest("[data-guest-remove-wishlist]");
+            if (remove) guestToggleWishlist(remove.dataset.guestRemoveWishlist);
           });
         }
 
@@ -18944,7 +19684,7 @@
         });
 
         const shopProductCache = new Map();
-        const viewNames = ["home", "explore", "search", "camera", "upload", "reels", "shop", "live", "earning-store", "profile", "user-profile", "seed-profile"];
+        const viewNames = ["home", "explore", "search", "camera", "upload", "reels", "shop", "live", "earning-store", "guest", "profile", "user-profile", "seed-profile"];
         const views = [...document.querySelectorAll("[data-view]")];
         const navButtons = [...document.querySelectorAll("[data-destination]")];
         const content = document.querySelector("#app-content");
@@ -20059,6 +20799,7 @@
             name = "home";
           }
           if (name === "feed") name = "home";
+          if (name === "profile") name = "guest";
           if (name === "v_streams_view") name = "reels";
           if (name !== "reels") exploreReelReturn = false;
           if (name === "camera") uploadEntryPoint = "camera";
@@ -20077,7 +20818,7 @@
             activeUserProfileId = nextUserProfileId;
             name = "user-profile";
           }
-          if (name === "user-profile" && !activeUserProfileId) name = "profile";
+          if (name === "user-profile" && !activeUserProfileId) name = "guest";
           if (name === "messages" || name === "chat_list") {
             if (updateHistory && (location.hash !== "#chat_list" || history.state?.page !== "chat_list")) {
               history.pushState({ page: "chat_list" }, "", "#chat_list");
@@ -20094,6 +20835,7 @@
           if (name === "seed-profile" && !activeSeedProfileId) name = "home";
           if (name === "upload" && !pendingUpload) loadSavedUploadDraft();
           if (name === "user-profile") renderUserProfile(activeUserProfileId);
+          if (name === "guest") void loadVGuestData();
           if (name === "shop") void loadShopProducts(true);
           if (name === "earning-store") void loadShopDashboard();
           if (name === "reels") loadSystemDestinationCatalog("v_streams");
