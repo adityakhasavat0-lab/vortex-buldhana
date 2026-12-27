@@ -1,8 +1,18 @@
-const CACHE_NAME = "vortex-shell-v19";
+const CACHE_NAME = "vortex-shell-v20";
 const MEDIA_CACHE_NAME = "vortex-media-v1";
 const MAX_CACHED_MEDIA_CHUNK_BYTES = 1024 * 1024;
 const MAX_CACHED_MEDIA_CHUNKS = 64;
-const SHELL_PATHS = ["/", "/manifest.json", "/icon-192.svg", "/icon-512.svg", "/aadi-embed.css", "/aadi-embed.js", "/firebase-auth.bundle.js", "/firebase-realtime.bundle.js", "/error-console.js"];
+const SHELL_PATHS = [
+  "/",
+  "/manifest.json",
+  "/icon-192.svg",
+  "/icon-512.svg",
+  "/aadi-embed.css",
+  "/aadi-embed.js",
+  "/firebase-auth.bundle.js",
+  "/firebase-realtime.bundle.js",
+  "/error-console.js",
+];
 
 async function cacheMediaChunk(cache, cacheKey, response) {
   const contentLength = Number(response.headers.get("content-length"));
