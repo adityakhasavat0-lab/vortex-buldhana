@@ -73,12 +73,19 @@ class VortexShopTests(unittest.TestCase):
             )
         return handler
 
-    def create_product(self, seller_uid="seller-uid", market_tier="local"):
+    def create_product(
+        self,
+        seller_uid="seller-uid",
+        market_tier="local",
+        price_paise=12500,
+        mrp_paise=0,
+    ):
         image = b"\x89PNG\r\n\x1a\n" + b"small-test-image"
         request = {
             "sellerUsername": "local.seller",
             "title": "Handmade basket",
-            "pricePaise": 12500,
+            "pricePaise": price_paise,
+            "mrpPaise": mrp_paise,
             "category": "Homemade",
             "marketTier": market_tier,
             "description": "Locally made",
@@ -177,6 +184,106 @@ class VortexShopTests(unittest.TestCase):
         self.assertEqual(response["orders"][0]["paymentMethod"], "COD")
         self.assertEqual(response["orders"][0]["paymentStatus"], "pending")
 
+    def test_cart_checkout_persists_quantity_and_applies_free_delivery_threshold(self):
+        product = self.create_product()
+        below_threshold = self.request_handler(
+            {
+                "items": [{"productId": product["id"], "quantity": 1}],
+                "buyerUsername": "buyer.user",
+                "buyerName": "Buyer Example",
+                "buyerPhone": "9876543210",
+                "dropAddress": "12 Ganesh Nagar, Buldhana",
+                "dropCity": "Buldhana",
+                "dropPin": "443001",
+                "paymentMethod": "UPI_QR",
+            },
+            uid="buyer-uid",
+        )
+        below_threshold.create_marketplace_checkout()
+        status, response = below_threshold.responses[-1]
+        self.assertEqual(status, 201)
+        order = response["orders"][0]
+        self.assertEqual(order["quantity"], 1)
+        self.assertEqual(order["deliveryFeePaise"], 1500)
+        self.assertEqual(order["totalPaise"], 14000)
+        self.assertEqual(order["buyerName"], "Buyer Example")
+        self.assertEqual(order["buyerPhone"], "9876543210")
+        self.assertEqual(order["paymentMethod"], "UPI_QR")
+
+        buyer_dashboard = self.request_handler(uid="buyer-uid")
+        buyer_dashboard.get_shop_dashboard()
+        self.assertEqual(buyer_dashboard.responses[-1][0], 200)
+        self.assertEqual(buyer_dashboard.responses[-1][1]["orders"][0]["id"], order["id"])
+        owner_queue = self.request_handler(
+            uid=agent.VORTEX_OWNER_UID,
+            username="adityaking.000001",
+            role="admin",
+        )
+        owner_queue.get_owner_order_queue()
+        self.assertEqual(owner_queue.responses[-1][0], 200)
+        self.assertEqual(owner_queue.responses[-1][1]["orders"][0]["id"], order["id"])
+
+        above_threshold = self.request_handler(
+            {
+                "items": [{"productId": product["id"], "quantity": 2}],
+                "buyerUsername": "buyer.user",
+                "buyerName": "Buyer Example",
+                "buyerPhone": "9876543210",
+                "dropAddress": "12 Ganesh Nagar, Buldhana",
+                "dropCity": "Buldhana",
+                "dropPin": "443001",
+                "paymentMethod": "COD",
+            },
+            uid="buyer-uid",
+        )
+        above_threshold.create_marketplace_checkout()
+        status, response = above_threshold.responses[-1]
+        self.assertEqual(status, 201)
+        self.assertEqual(response["orders"][0]["quantity"], 2)
+        self.assertEqual(response["orders"][0]["deliveryFeePaise"], 0)
+        self.assertEqual(response["orders"][0]["totalPaise"], 25000)
+
+        threshold_product = self.create_product(
+            seller_uid="threshold-seller",
+            price_paise=19900,
+        )
+        at_threshold = self.request_handler(
+            {
+                "items": [{"productId": threshold_product["id"], "quantity": 1}],
+                "buyerUsername": "buyer.user",
+                "buyerName": "Buyer Example",
+                "buyerPhone": "9876543210",
+                "dropAddress": "12 Ganesh Nagar, Buldhana",
+                "dropCity": "Buldhana",
+                "dropPin": "443001",
+                "paymentMethod": "COD",
+            },
+            uid="buyer-uid",
+        )
+        at_threshold.create_marketplace_checkout()
+        status, response = at_threshold.responses[-1]
+        self.assertEqual(status, 201)
+        self.assertEqual(response["orders"][0]["deliveryFeePaise"], 0)
+        self.assertEqual(response["orders"][0]["totalPaise"], 19900)
+
+    def test_cart_checkout_rejects_invalid_quantity_and_buyer_phone(self):
+        product = self.create_product()
+        checkout = self.request_handler(
+            {
+                "items": [{"productId": product["id"], "quantity": 0}],
+                "buyerUsername": "buyer.user",
+                "buyerName": "Buyer Example",
+                "buyerPhone": "123",
+                "dropAddress": "12 Ganesh Nagar, Buldhana",
+                "dropCity": "Buldhana",
+                "dropPin": "443001",
+                "paymentMethod": "COD",
+            },
+            uid="buyer-uid",
+        )
+        checkout.create_marketplace_checkout()
+        self.assertEqual(checkout.responses[-1][0], 400)
+
     def test_marketplace_razorpay_signature_is_verified(self):
         product = self.create_product()
         order_id = "order_12345678"
@@ -220,6 +327,30 @@ class VortexShopTests(unittest.TestCase):
         self.assertEqual(status, 201)
         self.assertEqual(response["orders"][0]["paymentMethod"], "RAZORPAY")
         self.assertEqual(response["orders"][0]["paymentStatus"], "paid")
+
+    def test_product_mrp_is_returned_and_cannot_be_lower_than_selling_price(self):
+        product = self.create_product(mrp_paise=25000)
+        self.assertEqual(product["mrpPaise"], 25000)
+
+        image = b"\x89PNG\r\n\x1a\n" + b"small-test-image"
+        invalid = self.request_handler(
+            {
+                "sellerUsername": "local.seller",
+                "title": "Handmade basket",
+                "pricePaise": 12500,
+                "mrpPaise": 10000,
+                "category": "Homemade",
+                "marketTier": "local",
+                "description": "Locally made",
+                "pickupAddress": "12 Market Road, Buldhana",
+                "pickupPin": "443001",
+                "sellerPhone": "9876543210",
+                "imageData": "data:image/png;base64,"
+                + base64.b64encode(image).decode("ascii"),
+            }
+        )
+        invalid.create_shop_product()
+        self.assertEqual(invalid.responses[-1][0], 400)
 
     def test_new_account_defaults_to_user_role(self):
         result = agent.save_or_restore_vortex_account(

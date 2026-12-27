@@ -1,4 +1,4 @@
-const CACHE_NAME = "vortex-shell-v20";
+const CACHE_NAME = "vortex-shell-v21";
 const MEDIA_CACHE_NAME = "vortex-media-v1";
 const MAX_CACHED_MEDIA_CHUNK_BYTES = 1024 * 1024;
 const MAX_CACHED_MEDIA_CHUNKS = 64;

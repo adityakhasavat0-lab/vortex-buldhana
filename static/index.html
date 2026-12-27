@@ -2673,6 +2673,53 @@
     .guest-balance { margin: 18px 0 4px; color: #ffd48c; font-size: 32px; font-weight: 850; }
     .guest-support-options { display: grid; gap: 8px; margin-top: 14px; }
     .guest-support-options button, .guest-support-options a { display: grid; min-height: 40px; place-items: center; padding: 8px 11px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface-raised); color: var(--text); text-decoration: none; font-size: 11px; }
+    .cart-view { padding: 18px 14px 34px; }
+    .cart-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+    .cart-heading h2 { margin: 0; font-size: 22px; }
+    .cart-heading p { margin: 4px 0 0; color: var(--muted); font-size: 10px; }
+    .cart-summary-card { display: grid; gap: 12px; margin-bottom: 14px; padding: 16px; border: 1px solid var(--border); border-radius: 16px; background: linear-gradient(135deg, #7c3aed20, var(--surface)); box-shadow: var(--card-glow); }
+    .cart-summary-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .cart-subtotal-label { color: var(--muted); font-size: 11px; }
+    .cart-subtotal-amount { display: block; margin-top: 3px; font-size: 24px; font-weight: 850; }
+    .cart-checkout-button { min-height: 42px; padding: 9px 13px; border: 1px solid var(--accent); border-radius: 11px; background: var(--accent-gradient); color: #fff; cursor: pointer; font-size: 11px; font-weight: 800; }
+    .cart-checkout-button:disabled { cursor: not-allowed; opacity: .55; }
+    .cart-delivery { display: grid; gap: 7px; }
+    .cart-delivery-copy { display: flex; justify-content: space-between; gap: 8px; color: var(--muted); font-size: 10px; }
+    .cart-delivery-copy strong { color: var(--text); }
+    .cart-progress { height: 7px; overflow: hidden; border-radius: 99px; background: var(--surface-raised); }
+    .cart-progress span { display: block; width: 0; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #50e4a6, #b7f566); transition: width 180ms ease; }
+    .cart-selection-toggle { justify-self: start; padding: 0; border: 0; background: transparent; color: var(--accent); cursor: pointer; font: inherit; font-size: 10px; font-weight: 750; }
+    .cart-items { display: grid; gap: 10px; }
+    .cart-item { display: grid; grid-template-columns: auto 88px minmax(0, 1fr); gap: 11px; align-items: start; padding: 12px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); }
+    .cart-item-check { width: 18px; height: 18px; margin-top: 3px; accent-color: var(--accent); }
+    .cart-item-image { width: 88px; height: 88px; border-radius: 10px; object-fit: cover; background: var(--surface-raised); }
+    .cart-item-copy { display: grid; min-width: 0; gap: 5px; }
+    .cart-item-title { margin: 0; overflow-wrap: anywhere; font-size: 13px; line-height: 1.35; }
+    .cart-item-badges, .cart-item-tags { display: flex; flex-wrap: wrap; gap: 5px; }
+    .cart-item-badge, .cart-item-tag { width: fit-content; padding: 3px 6px; border: 1px solid var(--border); border-radius: 20px; color: var(--muted); font-size: 9px; }
+    .cart-item-badge.discount { border-color: #50e4a655; background: #50e4a611; color: #83e9b5; font-weight: 800; }
+    .cart-item-price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 7px; }
+    .cart-item-price strong { color: #ffd48c; font-size: 15px; }
+    .cart-item-price del { color: var(--muted); font-size: 10px; }
+    .cart-item-meta { color: var(--muted); font-size: 9px; }
+    .cart-item-stock { color: #83e9b5; font-size: 9px; font-weight: 750; }
+    .cart-item-stock.is-unavailable { color: #ff9e9e; }
+    .cart-item-note { color: var(--muted); font-size: 9px; line-height: 1.4; }
+    .cart-item-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 3px; }
+    .cart-item-controls button { min-width: 31px; min-height: 31px; padding: 5px 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-raised); color: var(--text); cursor: pointer; font-size: 10px; font-weight: 750; }
+    .cart-item-controls .cart-quantity { min-width: 20px; text-align: center; font-size: 11px; font-weight: 800; }
+    .cart-item-controls .cart-remove { color: #ff9e9e; }
+    .cart-nav-wrap { position: relative; display: grid; justify-items: center; }
+    .cart-nav-count { position: absolute; top: -2px; right: calc(50% - 24px); display: grid; min-width: 16px; height: 16px; place-items: center; padding: 0 4px; border: 1px solid #000; border-radius: 99px; background: #ed344f; color: #fff; font-size: 8px; font-weight: 850; line-height: 1; }
+    .cart-nav-count[hidden] { display: none; }
+    .cart-checkout-modal { z-index: 120; }
+    .cart-checkout-summary { display: grid; gap: 5px; padding: 11px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-raised); color: var(--muted); font-size: 10px; }
+    .cart-checkout-summary strong { color: var(--text); }
+    .cart-payment-options { display: grid; gap: 8px; }
+    .cart-payment-options label { display: flex; align-items: center; gap: 8px; padding: 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-raised); color: var(--text); }
+    .cart-payment-options input { width: auto; min-height: 0; accent-color: var(--accent); }
+    .cart-checkout-help { margin: 0; color: var(--muted); font-size: 9px; line-height: 1.45; }
+    body.cart-mode #app-content { width: min(100%, 960px); }
     @media (max-width: 620px) {
       .guest-greeting { grid-template-columns: auto 1fr; }
       .guest-greeting-actions { grid-column: 1 / -1; justify-content: flex-end; }
@@ -2680,6 +2727,10 @@
       .guest-recent-grid, .guest-account-grid, .guest-reward-summary { grid-template-columns: 1fr; }
       .guest-support-card { align-items: flex-start; flex-direction: column; }
       .guest-modal-row { grid-template-columns: 1fr; }
+      .cart-summary-top { align-items: stretch; flex-direction: column; }
+      .cart-checkout-button { width: 100%; }
+      .cart-item { grid-template-columns: auto 70px minmax(0, 1fr); gap: 8px; padding: 9px; }
+      .cart-item-image { width: 70px; height: 70px; }
     }
     </style>
   </head>
@@ -3114,6 +3165,26 @@
           <button type="button" class="shop-load-more" id="shop-load-more" hidden>Load more products</button>
         </section>
 
+        <section class="view cart-view" id="view-cart" data-view="cart" aria-label="V-Cart">
+          <header class="cart-heading">
+            <div><h2>V-Cart</h2><p>Your Buldhana Market basket</p></div>
+            <button type="button" class="shop-location-secondary" id="cart-continue-shopping">Continue shopping</button>
+          </header>
+          <section class="cart-summary-card" aria-label="Cart summary">
+            <div class="cart-summary-top">
+              <div><span class="cart-subtotal-label">Selected items subtotal</span><strong class="cart-subtotal-amount" id="cart-subtotal">₹0</strong></div>
+              <button type="button" class="cart-checkout-button" id="cart-proceed" disabled>Proceed to Buy (0 items)</button>
+            </div>
+            <div class="cart-delivery">
+              <div class="cart-delivery-copy"><span id="cart-delivery-message">Add items to see delivery progress.</span><strong id="cart-delivery-fee">₹0 delivery</strong></div>
+              <div class="cart-progress" id="cart-delivery-progress" role="progressbar" aria-label="Free delivery progress" aria-valuemin="0" aria-valuemax="199" aria-valuenow="0"><span id="cart-delivery-progress-fill"></span></div>
+            </div>
+            <button type="button" class="cart-selection-toggle" id="cart-select-toggle">Deselect all items</button>
+          </section>
+          <p class="shop-feed-status" id="cart-status" role="status" aria-live="polite"></p>
+          <div class="cart-items" id="cart-items" aria-live="polite"></div>
+        </section>
+
         <section class="view" id="view-live" data-view="live" aria-label="Live stream">
           <div class="live-stage" id="live-stage" data-guests="0" aria-label="Live video stage">
             <div class="live-guest" data-live-host>
@@ -3473,6 +3544,7 @@
             <label for="shop-product-title-input">Product title<input id="shop-product-title-input" maxlength="100" required autocomplete="off"></label>
             <div class="shop-form-row">
               <label for="shop-product-price-input">Price (₹)<input id="shop-product-price-input" type="number" min="1" max="1000000" step="0.01" required inputmode="decimal"></label>
+              <label for="shop-product-mrp-input">MRP (₹) · optional<input id="shop-product-mrp-input" type="number" min="1" max="1000000" step="0.01" inputmode="decimal"></label>
               <label for="shop-product-category-input">Category
                 <select id="shop-product-category-input" required>
                   <option value="">Choose category</option>
@@ -3557,6 +3629,25 @@
         </div>
       </section>
 
+      <section class="guest-modal cart-checkout-modal" id="cart-checkout-modal" role="dialog" aria-modal="true" aria-labelledby="cart-checkout-heading" hidden>
+        <div class="guest-modal-card">
+          <header><h2 id="cart-checkout-heading">Buldhana Checkout</h2><button type="button" data-cart-close aria-label="Close checkout">×</button></header>
+          <form class="guest-modal-form" id="cart-checkout-form">
+            <div class="cart-checkout-summary" id="cart-checkout-summary"></div>
+            <label for="cart-buyer-name">Name<input id="cart-buyer-name" maxlength="100" autocomplete="name" required></label>
+            <label for="cart-buyer-phone">Phone<input id="cart-buyer-phone" type="tel" inputmode="numeric" autocomplete="tel" pattern="[6-9][0-9]{9}" maxlength="10" required></label>
+            <label for="cart-delivery-address">Buldhana Area / Landmark<textarea id="cart-delivery-address" minlength="10" maxlength="500" placeholder="House, area, nearby landmark" required></textarea></label>
+            <div class="cart-payment-options" role="group" aria-label="Payment mode">
+              <label><input type="radio" name="cart-payment" value="COD" checked> Cash on Delivery (COD)</label>
+              <label><input type="radio" name="cart-payment" value="UPI_QR"> UPI QR</label>
+            </div>
+            <p class="cart-checkout-help">UPI QR orders are recorded as pending; payment verification is not processed in VORTEX yet. Delivery is limited to Buldhana PIN 443001.</p>
+            <p id="cart-checkout-status" role="status" aria-live="polite"></p>
+            <button type="submit" id="cart-checkout-submit">Place order</button>
+          </form>
+        </div>
+      </section>
+
       <section class="guest-modal" id="guest-address-modal" role="dialog" aria-modal="true" aria-labelledby="guest-address-heading" hidden>
         <div class="guest-modal-card">
           <header><h2 id="guest-address-heading">Your Addresses</h2><button type="button" data-guest-close aria-label="Close addresses">×</button></header>
@@ -3621,7 +3712,7 @@
       <nav class="bottom-nav" aria-label="Main navigation">
         <button class="nav-button" type="button" data-destination="home" aria-label="Home" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7"></path><path d="M5 9v12h5v-7h4v7h5V9"></path></svg><span>Home</span></button>
         <button class="nav-button" type="button" data-destination="reels" aria-label="V-Streams"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"></rect><path d="m10 8 6 4-6 4V8Z"></path><path d="m7 3 4 5M15 3l4 5"></path></svg><span>V-Streams</span></button>
-        <button class="nav-button camera-nav" type="button" data-destination="camera" aria-label="V-Studio"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="3"></rect><path d="m8 5 1.3-2h5.4L16 5"></path><circle cx="12" cy="12.5" r="4"></circle><path d="M12 10.5v4M10 12.5h4"></path></svg><span>V-Studio</span></button>
+        <button class="nav-button cart-nav" type="button" data-destination="cart" aria-label="V-Cart"><span class="cart-nav-wrap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.2 11.2a2 2 0 0 0 2 1.6h8.9a2 2 0 0 0 2-1.6L22 8H6"></path><circle cx="10" cy="21" r="1"></circle><circle cx="18" cy="21" r="1"></circle></svg><span class="cart-nav-count" id="cart-nav-count" hidden>0</span></span><span>V-Cart</span></button>
         <button class="nav-button" type="button" data-destination="shop" aria-label="V-Shop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l1 13H4L5 8Z"></path><path d="M9 9V6a3 3 0 0 1 6 0v3"></path></svg><span>V-Shop</span></button>
         <button class="nav-button" type="button" data-destination="guest" aria-label="V-Guest"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21a8 8 0 0 1 16 0"></path></svg><span>V-Guest</span></button>
       </nav>
@@ -18641,7 +18732,7 @@
           const buy = document.createElement("button");
           buy.type = "button";
           buy.dataset.shopBuy = product.id;
-          buy.textContent = "Buy Now";
+          buy.textContent = "Add to Cart";
           actions.append(chat, buy);
           copy.append(title, price, seller, marketBadge, sales);
           if (demoBadge) copy.append(demoBadge);
@@ -18664,14 +18755,17 @@
           }
           shopLoading = true;
           const requestId = shopRequestId;
-          const params = new URLSearchParams({
-            q: document.querySelector("#shop-search-input").value.trim(),
-            category: shopCategory,
-            marketTier: shopMarketTier,
-            trending: shopTrending ? "1" : "0",
-            offset: String(shopOffset),
-            limit: "24"
-          });
+          const sharedProductId = new URLSearchParams(window.location.search).get("product");
+          const params = sharedProductId && /^shop-[a-f0-9]{32}$/.test(sharedProductId)
+            ? new URLSearchParams({ productId: sharedProductId, offset: "0", limit: "1" })
+            : new URLSearchParams({
+              q: document.querySelector("#shop-search-input").value.trim(),
+              category: shopCategory,
+              marketTier: shopMarketTier,
+              trending: shopTrending ? "1" : "0",
+              offset: String(shopOffset),
+              limit: "24"
+            });
           try {
             const response = await fetch(`/api/shop/products?${params}`, {
               cache: "no-store",
@@ -18711,6 +18805,12 @@
               shopProductCache.set(product.id, product);
               shopProductsGrid.append(renderShopProduct(product));
             });
+            if (sharedProductId && result.products.some((product) => product.id === sharedProductId)) {
+              history.replaceState(history.state, "", `${window.location.pathname}#shop`);
+              requestAnimationFrame(() =>
+                document.querySelector(`[data-shop-product-id="${CSS.escape(sharedProductId)}"]`)
+                  ?.scrollIntoView({ behavior: "smooth", block: "center" }));
+            }
             shopOffset += result.products.length;
             shopLoadMore.textContent = "Load more products";
             shopLoadMore.hidden = !shopHasMore;
@@ -18760,7 +18860,9 @@
               const role = document.createElement("small");
               role.textContent = isSeller ? `Buyer @${order.buyerUsername}` : `Seller @${order.sellerUsername}`;
               const total = document.createElement("small");
-              total.textContent = `${formatShopPrice(order.totalPaise)} · COD`;
+              const paymentLabel = order.paymentMethod === "UPI_QR" ? "UPI QR" : (order.paymentMethod || "COD");
+              total.textContent =
+                `${order.quantity > 1 ? `${order.quantity} × ` : ""}${formatShopPrice(order.totalPaise)} · ${paymentLabel}`;
               const pickup = document.createElement("small");
               pickup.textContent = `Pickup: ${order.pickupAddress} · ${order.pickupPin}`;
               const drop = document.createElement("small");
@@ -18848,18 +18950,54 @@
           payment: "vortex.guest.payment-v1",
           language: "vortex.guest.language-v1",
         };
+        function normalizeGuestCart(value) {
+          if (!Array.isArray(value)) return [];
+          const entries = new Map();
+          value.forEach((item) => {
+            const id = typeof item === "string" ? item : item?.id;
+            if (typeof id !== "string" || !/^shop-[a-f0-9]{32}$/.test(id)) return;
+            const previous = entries.get(id);
+            const quantity = typeof item === "string" ? 1 : Number(item.quantity);
+            const snapshot = typeof item === "object" && item.snapshot && typeof item.snapshot === "object"
+              ? item.snapshot : null;
+            entries.set(id, {
+              id,
+              quantity: Math.min(99, Math.max(1, Number.isSafeInteger(quantity) ? quantity : 1)),
+              selected: typeof item === "object" ? item.selected !== false : true,
+              snapshot: snapshot ? {
+                title: String(snapshot.title || "").slice(0, 100),
+                pricePaise: Number.isSafeInteger(snapshot.pricePaise) ? snapshot.pricePaise : 0,
+                mrpPaise: Number.isSafeInteger(snapshot.mrpPaise) ? snapshot.mrpPaise : 0,
+                category: String(snapshot.category || "").slice(0, 60),
+                marketTier: snapshot.marketTier === "premium" ? "premium" : "local",
+                sellerUsername: String(snapshot.sellerUsername || "").slice(0, 30),
+                sellerName: String(snapshot.sellerName || "").slice(0, 60),
+                variant: String(snapshot.variant || "").slice(0, 60),
+                size: String(snapshot.size || "").slice(0, 40),
+                color: String(snapshot.color || "").slice(0, 40),
+              } : null,
+            });
+            if (previous && typeof item === "string") {
+              entries.get(id).quantity = previous.quantity;
+              entries.get(id).selected = previous.selected;
+              entries.get(id).snapshot = previous.snapshot;
+            }
+          });
+          return [...entries.values()];
+        }
         const guestState = {
           orders: [],
           products: [],
           recent: readLocalState(guestStorageKeys.recent, {}),
           wishlist: readLocalState(guestStorageKeys.wishlist, []),
-          cart: readLocalState(guestStorageKeys.cart, []),
+          cart: normalizeGuestCart(readLocalState(guestStorageKeys.cart, [])),
           addresses: readLocalState(guestStorageKeys.addresses, []),
           payment: localStorage.getItem(guestStorageKeys.payment) === "UPI" ? "UPI" : "COD",
           language: localStorage.getItem(guestStorageKeys.language) === "HI" ? "HI" : "EN",
           recentExpanded: false,
           dataLoaded: false,
           loadingOrders: false,
+          loadingCartProducts: false,
           addressEditingIndex: -1,
         };
         const guestFallbackProducts = [
@@ -18911,6 +19049,33 @@
 
         function guestToast(message) {
           showReelFeedback(message);
+        }
+
+        function guestCartSnapshot(product) {
+          return {
+            title: String(product.title || "").slice(0, 100),
+            pricePaise: Number.isSafeInteger(product.pricePaise) ? product.pricePaise : 0,
+            mrpPaise: Number.isSafeInteger(product.mrpPaise) ? product.mrpPaise : 0,
+            category: String(product.category || "").slice(0, 60),
+            marketTier: product.marketTier === "premium" ? "premium" : "local",
+            sellerUsername: String(product.sellerUsername || "").slice(0, 30),
+            sellerName: String(product.sellerName || "").slice(0, 60),
+            variant: String(product.variant || "").slice(0, 60),
+            size: String(product.size || "").slice(0, 40),
+            color: String(product.color || "").slice(0, 40),
+          };
+        }
+
+        function guestCartItemCount() {
+          return guestState.cart.reduce((total, item) => total + item.quantity, 0);
+        }
+
+        function renderGuestCartBadge() {
+          const badge = document.querySelector("#cart-nav-count");
+          const count = guestCartItemCount();
+          badge.textContent = count > 99 ? "99+" : String(count);
+          badge.hidden = count === 0;
+          badge.setAttribute("aria-label", `${count} cart item${count === 1 ? "" : "s"}`);
         }
 
         async function guestApiFetch(path, options = {}) {
@@ -19032,7 +19197,8 @@
             const title = document.createElement("strong");
             title.textContent = order.title;
             const detail = document.createElement("small");
-            detail.textContent = `${order.status} · ${formatShopPrice(order.totalPaise)} · ${order.id}`;
+            const paymentLabel = order.paymentMethod === "UPI_QR" ? "UPI QR" : (order.paymentMethod || "COD");
+            detail.textContent = `${order.status} · ${order.quantity > 1 ? `${order.quantity} × ` : ""}${formatShopPrice(order.totalPaise)} · ${paymentLabel} · ${order.id}`;
             copy.append(title, detail);
             const status = document.createElement("strong");
             status.textContent = order.status;
@@ -19084,7 +19250,8 @@
             const actions = document.createElement("div");
             const add = document.createElement("button");
             add.type = "button";
-            add.textContent = "Add";
+            add.textContent = /^shop-[a-f0-9]{32}$/.test(product.id) ? "Add to Cart" : "Preview";
+            add.disabled = !/^shop-[a-f0-9]{32}$/.test(product.id);
             add.addEventListener("click", () => guestAddToCart(product));
             const list = document.createElement("button");
             list.type = "button";
@@ -19097,9 +19264,329 @@
         }
 
         function guestAddToCart(product) {
-          if (!guestState.cart.includes(product.id)) guestState.cart.push(product.id);
+          if (!product || !/^shop-[a-f0-9]{32}$/.test(product.id)) {
+            guestToast("This preview item is not available for checkout.");
+            return;
+          }
+          const existing = guestState.cart.find((item) => item.id === product.id);
+          if (existing) existing.quantity = Math.min(99, existing.quantity + 1);
+          else guestState.cart.push({
+            id: product.id,
+            quantity: 1,
+            selected: true,
+            snapshot: guestCartSnapshot(product),
+          });
+          const cached = new Map(guestState.products.map((item) => [item.id, item]));
+          cached.set(product.id, product);
+          guestState.products = [...cached.values()];
           guestWriteJson(guestStorageKeys.cart, guestState.cart);
+          renderGuestCart();
           guestToast(`${product.title} added to cart.`);
+        }
+
+        function guestCartProductMap() {
+          return new Map(guestState.products.map((product) => [product.id, product]));
+        }
+
+        function guestCartResolvedProduct(item, productMap) {
+          const loaded = productMap.get(item.id);
+          if (loaded) return loaded;
+          return item.snapshot ? { id: item.id, ...item.snapshot } : null;
+        }
+
+        async function loadGuestCartProducts() {
+          if (guestState.loadingCartProducts) return;
+          guestState.loadingCartProducts = true;
+          const status = document.querySelector("#cart-status");
+          status.textContent = "Checking your saved V-Shop items…";
+          try {
+            const results = await Promise.all(["local", "premium"].map(async (marketTier) => {
+              const result = await guestApiFetch(
+                `/api/shop/products?marketTier=${marketTier}&limit=48&offset=0`,
+              );
+              if (!Array.isArray(result.products)) {
+                throw new Error("The V-Shop products response is invalid.");
+              }
+              return result.products;
+            }));
+            const products = new Map(guestState.products.map((product) => [product.id, product]));
+            results.flat().forEach((product) => products.set(product.id, product));
+            guestState.products = [...products.values()];
+            status.textContent = "";
+          } catch (error) {
+            console.error("Could not refresh V-Cart product availability.", error);
+            status.textContent = `Could not refresh availability: ${error.message}`;
+          } finally {
+            guestState.loadingCartProducts = false;
+            renderGuestCart();
+          }
+        }
+
+        function renderGuestCart() {
+          const container = document.querySelector("#cart-items");
+          if (!container) return;
+          const productMap = guestCartProductMap();
+          const selectedItems = guestState.cart.filter((item) => item.selected);
+          const subtotal = selectedItems.reduce((total, item) => {
+            const product = guestCartResolvedProduct(item, productMap);
+            return total + (Number(product?.pricePaise) || 0) * item.quantity;
+          }, 0);
+          const selectedCount = selectedItems.reduce((total, item) => total + item.quantity, 0);
+          const deliveryFee = subtotal > 0 && subtotal < 19_900 ? 1_500 : 0;
+          document.querySelector("#cart-subtotal").textContent = formatShopPrice(subtotal);
+          const proceed = document.querySelector("#cart-proceed");
+          proceed.textContent = `Proceed to Buy (${selectedCount} item${selectedCount === 1 ? "" : "s"})`;
+          proceed.disabled = selectedCount === 0 || selectedItems.length > 20
+            || selectedItems.some((item) => !guestCartResolvedProduct(item, productMap)?.pricePaise);
+          const deliveryMessage = document.querySelector("#cart-delivery-message");
+          const deliveryFeeLabel = document.querySelector("#cart-delivery-fee");
+          const progress = document.querySelector("#cart-delivery-progress");
+          const progressFill = document.querySelector("#cart-delivery-progress-fill");
+          if (subtotal >= 19_900) {
+            deliveryMessage.textContent = "Unlocked: Free Delivery (12 PM & 6 PM Slots)";
+            deliveryFeeLabel.textContent = "Free delivery";
+          } else if (subtotal > 0) {
+            const remaining = 19_900 - subtotal;
+            deliveryMessage.textContent =
+              `Add ${formatShopPrice(remaining)} more for Free Delivery`;
+            deliveryFeeLabel.textContent = "₹15 delivery fee";
+          } else {
+            deliveryMessage.textContent = "Select items to see delivery progress.";
+            deliveryFeeLabel.textContent = "₹0 delivery";
+          }
+          const progressValue = Math.min(199, Math.floor(subtotal / 100));
+          progress.setAttribute("aria-valuenow", String(progressValue));
+          progressFill.style.width = `${progressValue / 199 * 100}%`;
+          const allSelected = guestState.cart.length > 0
+            && guestState.cart.every((item) => item.selected);
+          const selectionToggle = document.querySelector("#cart-select-toggle");
+          selectionToggle.textContent = allSelected ? "Deselect all items" : "Select all items";
+          selectionToggle.disabled = guestState.cart.length === 0;
+          container.replaceChildren();
+          if (!guestState.cart.length) {
+            guestCreateEmpty(container, "Your V-Cart is empty.", "Continue shopping", () => showView("shop"));
+            renderGuestCartBadge();
+            return;
+          }
+          if (selectedItems.length > 20) {
+            document.querySelector("#cart-status").textContent =
+              "Checkout supports up to 20 different products at a time. Deselect some items to continue.";
+          } else if (document.querySelector("#cart-status").textContent.startsWith("Checkout supports")) {
+            document.querySelector("#cart-status").textContent = "";
+          }
+          guestState.cart.forEach((item) => {
+            const product = guestCartResolvedProduct(item, productMap);
+            const available = productMap.has(item.id);
+            const card = document.createElement("article");
+            card.className = "cart-item";
+            card.dataset.cartItem = item.id;
+            const checkbox = document.createElement("input");
+            checkbox.className = "cart-item-check";
+            checkbox.type = "checkbox";
+            checkbox.checked = item.selected;
+            checkbox.setAttribute("aria-label", `Select ${product?.title || "product"} for checkout`);
+            checkbox.dataset.cartSelect = item.id;
+            checkbox.disabled = !product?.pricePaise;
+            const image = document.createElement("img");
+            image.className = "cart-item-image";
+            image.src = product?.imageData || product?.image
+              || "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%232b2b35'/%3E%3Ctext x='50%25' y='55%25' text-anchor='middle' fill='%23d7c4ff' font-size='12'%3EVORTEX%3C/text%3E%3C/svg%3E";
+            image.alt = product?.title || "Unavailable V-Shop product";
+            const copy = document.createElement("div");
+            copy.className = "cart-item-copy";
+            const title = document.createElement("h3");
+            title.className = "cart-item-title";
+            title.textContent = product?.title || "Product unavailable";
+            const badges = document.createElement("div");
+            badges.className = "cart-item-badges";
+            const price = Number(product?.pricePaise) || 0;
+            const mrp = Number(product?.mrpPaise) || 0;
+            const market = document.createElement("span");
+            market.className = "cart-item-badge";
+            market.textContent = product?.marketTier === "premium" ? "Premium Market" : "Local Market";
+            badges.append(market);
+            const deal = document.createElement("span");
+            deal.className = "cart-item-badge discount";
+            if (mrp > price && price > 0) {
+              deal.textContent = `-${Math.round((mrp - price) / mrp * 100)}%`;
+            } else {
+              deal.textContent = "Listed price";
+              deal.classList.remove("discount");
+            }
+            badges.append(deal);
+            const priceRow = document.createElement("div");
+            priceRow.className = "cart-item-price";
+            const sellingPrice = document.createElement("strong");
+            sellingPrice.textContent = formatShopPrice(price);
+            priceRow.append(sellingPrice);
+            if (mrp > price && price > 0) {
+              const originalPrice = document.createElement("del");
+              originalPrice.textContent = formatShopPrice(mrp);
+              priceRow.append(originalPrice);
+            }
+            const stock = document.createElement("span");
+            stock.className = `cart-item-stock${available || !product ? "" : " is-unavailable"}`;
+            stock.textContent = available ? "In stock" : product ? "Availability checked at checkout" : "Unavailable";
+            const seller = document.createElement("span");
+            seller.className = "cart-item-meta";
+            const isOwnerListing = product?.sellerUid === vortexOwnerUid
+              || product?.sellerUsername === vortexOwnerUsername;
+            seller.textContent = `${isOwnerListing ? "Owner" : "Seller"}: ${product?.sellerName || (product?.sellerUsername ? `@${product.sellerUsername}` : "Buldhana Market")}`;
+            const tags = document.createElement("div");
+            tags.className = "cart-item-tags";
+            ["variant", "size", "color"].forEach((key) => {
+              if (!product?.[key]) return;
+              const tag = document.createElement("span");
+              tag.className = "cart-item-tag";
+              tag.textContent = `${key[0].toUpperCase()}${key.slice(1)}: ${product[key]}`;
+              tags.append(tag);
+            });
+            const deliveryNote = document.createElement("span");
+            deliveryNote.className = "cart-item-note";
+            deliveryNote.textContent = "2 Daily Delivery Slots: 12 PM & 6 PM";
+            const controls = document.createElement("div");
+            controls.className = "cart-item-controls";
+            const minus = document.createElement("button");
+            minus.type = "button";
+            minus.dataset.cartAction = "minus";
+            minus.dataset.cartId = item.id;
+            minus.setAttribute("aria-label", item.quantity === 1 ? "Remove one item" : "Decrease quantity");
+            minus.textContent = item.quantity === 1 ? "🗑" : "−";
+            const quantity = document.createElement("span");
+            quantity.className = "cart-quantity";
+            quantity.textContent = String(item.quantity);
+            const plus = document.createElement("button");
+            plus.type = "button";
+            plus.dataset.cartAction = "plus";
+            plus.dataset.cartId = item.id;
+            plus.setAttribute("aria-label", "Increase quantity");
+            plus.textContent = "+";
+            plus.disabled = item.quantity >= 99;
+            const remove = document.createElement("button");
+            remove.type = "button";
+            remove.className = "cart-remove";
+            remove.dataset.cartAction = "delete";
+            remove.dataset.cartId = item.id;
+            remove.textContent = "Delete";
+            const save = document.createElement("button");
+            save.type = "button";
+            save.dataset.cartAction = "save";
+            save.dataset.cartId = item.id;
+            save.textContent = "Save for later";
+            const share = document.createElement("button");
+            share.type = "button";
+            share.dataset.cartAction = "share";
+            share.dataset.cartId = item.id;
+            share.textContent = "Share";
+            controls.append(minus, quantity, plus, remove, save, share);
+            copy.append(title, badges, priceRow, stock, seller, tags, deliveryNote, controls);
+            card.append(checkbox, image, copy);
+            container.append(card);
+          });
+          renderGuestCartBadge();
+        }
+
+        function updateGuestCart(action, productId) {
+          const index = guestState.cart.findIndex((item) => item.id === productId);
+          if (index < 0) return;
+          const item = guestState.cart[index];
+          if (action === "plus") item.quantity = Math.min(99, item.quantity + 1);
+          else if (action === "minus") {
+            if (item.quantity <= 1) guestState.cart.splice(index, 1);
+            else item.quantity -= 1;
+          } else if (action === "delete") guestState.cart.splice(index, 1);
+          else if (action === "save") {
+            if (!guestState.wishlist.includes(item.id)) guestState.wishlist.push(item.id);
+            guestState.cart.splice(index, 1);
+            guestWriteJson(guestStorageKeys.wishlist, guestState.wishlist);
+            renderGuestList();
+          }
+          guestWriteJson(guestStorageKeys.cart, guestState.cart);
+          renderGuestCart();
+        }
+
+        async function shareGuestCartProduct(productId) {
+          const link = new URL(window.location.href);
+          link.search = "";
+          link.searchParams.set("product", productId);
+          link.hash = "shop";
+          try {
+            if (navigator.clipboard?.writeText) {
+              await navigator.clipboard.writeText(link.href);
+            } else {
+              const input = document.createElement("textarea");
+              input.value = link.href;
+              input.style.position = "fixed";
+              input.style.opacity = "0";
+              document.body.append(input);
+              input.select();
+              const copied = document.execCommand("copy");
+              input.remove();
+              if (!copied) throw new Error("Clipboard access is unavailable.");
+            }
+            guestToast("Product link copied.");
+          } catch (error) {
+            console.error("Could not copy the V-Shop product link.", error);
+            guestToast(`Could not copy product link: ${error.message}`);
+          }
+        }
+
+        async function openGuestCartCheckout() {
+          const selected = guestState.cart.filter((item) => item.selected);
+          if (!selected.length) return;
+          if (selected.length > 20) {
+            document.querySelector("#cart-status").textContent =
+              "Checkout supports up to 20 different products at a time. Deselect some items to continue.";
+            return;
+          }
+          if (!firebaseUserId || !isLoggedIn) {
+            openAuthModal("Sign in to place your V-Cart order.", "login");
+            return;
+          }
+          try {
+            const buyer = await ensureFirebaseProfile();
+            if (!buyer) return;
+            const form = document.querySelector("#cart-checkout-form");
+            form.reset();
+            document.querySelector("#cart-buyer-name").value =
+              currentUser?.name || profile.displayName || buyer.name || "";
+            document.querySelector("#cart-buyer-phone").value =
+              String(currentUser?.phone || profile.phone || "").replace(/\D/g, "").slice(-10);
+            if (guestState.addresses[0]) {
+              document.querySelector("#cart-delivery-address").value =
+                guestState.addresses[0].text;
+            }
+            const payment = document.querySelector(
+              `input[name="cart-payment"][value="${guestState.payment === "UPI" ? "UPI_QR" : "COD"}"]`,
+            );
+            if (payment) payment.checked = true;
+            const productMap = guestCartProductMap();
+            const subtotal = selected.reduce((total, item) =>
+              total + (Number(guestCartResolvedProduct(item, productMap)?.pricePaise) || 0) * item.quantity, 0);
+            const fee = subtotal > 0 && subtotal < 19_900 ? 1_500 : 0;
+            const summary = document.querySelector("#cart-checkout-summary");
+            summary.replaceChildren();
+            [
+              [`${selected.reduce((count, item) => count + item.quantity, 0)} selected item(s)`, formatShopPrice(subtotal)],
+              ["Delivery", fee ? formatShopPrice(fee) : "Free"],
+              ["Total", formatShopPrice(subtotal + fee)],
+            ].forEach(([label, value], index) => {
+              const row = document.createElement("div");
+              row.className = "cart-delivery-copy";
+              const name = document.createElement(index === 2 ? "strong" : "span");
+              name.textContent = label;
+              const amount = document.createElement("strong");
+              amount.textContent = value;
+              row.append(name, amount);
+              summary.append(row);
+            });
+            document.querySelector("#cart-checkout-status").textContent = "";
+            document.querySelector("#cart-checkout-modal").hidden = false;
+            document.querySelector("#cart-buyer-name").focus();
+          } catch (error) {
+            console.error("Could not prepare V-Cart checkout.", error);
+            guestToast(`Could not open checkout: ${error.message}`);
+          }
         }
 
         function guestToggleWishlist(productId) {
@@ -19266,6 +19753,7 @@
           renderGuestAddresses();
           renderGuestPayment();
           renderGuestRewards();
+          renderGuestCart();
           const ownerLink = document.querySelector("#guest-owner-link");
           ownerLink.hidden = !guestOwnerIdentity();
         }
@@ -19384,6 +19872,87 @@
             guestState.payment = new FormData(event.currentTarget).get("guest-payment") || "COD";
             localStorage.setItem(guestStorageKeys.payment, guestState.payment);
             document.querySelector("#guest-payment-status").textContent = "Payment preference saved.";
+          });
+          const cartItems = document.querySelector("#cart-items");
+          cartItems.addEventListener("change", (event) => {
+            const checkbox = event.target instanceof HTMLInputElement
+              ? event.target.closest("[data-cart-select]") : null;
+            if (!checkbox) return;
+            const item = guestState.cart.find((entry) => entry.id === checkbox.dataset.cartSelect);
+            if (!item) return;
+            item.selected = checkbox.checked;
+            guestWriteJson(guestStorageKeys.cart, guestState.cart);
+            renderGuestCart();
+          });
+          cartItems.addEventListener("click", (event) => {
+            const target = event.target instanceof Element ? event.target.closest("[data-cart-action]") : null;
+            if (!target) return;
+            const { cartAction, cartId } = target.dataset;
+            if (cartAction === "share") void shareGuestCartProduct(cartId);
+            else updateGuestCart(cartAction, cartId);
+          });
+          document.querySelector("#cart-select-toggle").addEventListener("click", () => {
+            const selectAll = guestState.cart.some((item) => !item.selected);
+            guestState.cart.forEach((item) => { item.selected = selectAll; });
+            guestWriteJson(guestStorageKeys.cart, guestState.cart);
+            renderGuestCart();
+          });
+          document.querySelector("#cart-proceed").addEventListener("click", openGuestCartCheckout);
+          document.querySelector("#cart-continue-shopping").addEventListener("click", () => showView("shop"));
+          document.querySelector("#cart-checkout-form").addEventListener("submit", async (event) => {
+            event.preventDefault();
+            const form = event.currentTarget;
+            const submit = document.querySelector("#cart-checkout-submit");
+            const status = document.querySelector("#cart-checkout-status");
+            const selected = guestState.cart.filter((item) => item.selected);
+            if (!selected.length || selected.length > 20) {
+              status.textContent = selected.length
+                ? "Checkout supports up to 20 different products at a time."
+                : "Select at least one item to place an order.";
+              return;
+            }
+            submit.disabled = true;
+            status.textContent = "Saving your Buldhana order…";
+            try {
+              const buyer = await ensureFirebaseProfile();
+              if (!buyer) throw new Error("Sign in to place your V-Cart order.");
+              const response = await guestApiFetch("/api/marketplace/checkout", {
+                method: "POST",
+                body: JSON.stringify({
+                  items: selected.map((item) => ({ productId: item.id, quantity: item.quantity })),
+                  buyerUsername: buyer.username,
+                  buyerName: document.querySelector("#cart-buyer-name").value.trim(),
+                  buyerPhone: document.querySelector("#cart-buyer-phone").value.trim(),
+                  dropAddress: document.querySelector("#cart-delivery-address").value.trim(),
+                  dropCity: shopConfig.city,
+                  dropPin: shopConfig.pinCode,
+                  paymentMethod: new FormData(form).get("cart-payment"),
+                }),
+              });
+              if (!Array.isArray(response.orders) || response.orders.length !== selected.length) {
+                throw new Error("The order response was incomplete. Refresh your orders before retrying.");
+              }
+              const purchasedIds = new Set(selected.map((item) => item.id));
+              guestState.cart = guestState.cart.filter((item) => !purchasedIds.has(item.id));
+              guestWriteJson(guestStorageKeys.cart, guestState.cart);
+              document.querySelector("#cart-checkout-modal").hidden = true;
+              renderGuestCart();
+              await loadGuestOrders();
+              const orderIds = response.orders.map((order) => order.id).join(", ");
+              guestToast(`Order placed: ${orderIds}. It is now in Your Orders.`);
+            } catch (error) {
+              console.error("Could not place the V-Cart order.", error);
+              status.textContent = error.message;
+            } finally {
+              submit.disabled = false;
+            }
+          });
+          document.querySelectorAll("[data-cart-close]").forEach((button) =>
+            button.addEventListener("click", () => {
+              document.querySelector("#cart-checkout-modal").hidden = true;
+            }));
+          document.querySelector("#cart-checkout-modal").addEventListener("click", (event) => {
+            if (event.target === event.currentTarget) event.currentTarget.hidden = true;
           });
           document.querySelectorAll("[data-guest-close]").forEach((button) =>
             button.addEventListener("click", () => {
@@ -19591,7 +20160,7 @@
           const cachedProduct = shopProductCache.get(productId);
           if (!cachedProduct) return;
           if (chat) void openShopSellerChat(cachedProduct);
-          else void openShopCheckout(cachedProduct);
+          else guestAddToCart(cachedProduct);
         });
         document.querySelector("#shop-product-image-input").addEventListener("change", async (event) => {
           const file = event.currentTarget.files?.[0];
@@ -19628,6 +20197,7 @@
           try {
             const seller = await ensureShopSellerProfile();
             const price = Number(document.querySelector("#shop-product-price-input").value);
+            const mrpValue = Number(document.querySelector("#shop-product-mrp-input").value);
             const response = await fetch("/api/shop/products", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
@@ -19635,6 +20205,7 @@
                 sellerUsername: seller.username,
                 title: document.querySelector("#shop-product-title-input").value.trim(),
                 pricePaise: Math.round(price * 100),
+                mrpPaise: mrpValue > 0 ? Math.round(mrpValue * 100) : 0,
                 category: document.querySelector("#shop-product-category-input").value,
                 marketTier: document.querySelector("#shop-product-market-tier-input").value,
                 description: document.querySelector("#shop-product-description-input").value.trim(),
@@ -19707,7 +20278,7 @@
         });
 
         const shopProductCache = new Map();
-        const viewNames = ["home", "explore", "search", "camera", "upload", "reels", "shop", "live", "earning-store", "guest", "profile", "user-profile", "seed-profile"];
+        const viewNames = ["home", "explore", "search", "camera", "upload", "reels", "shop", "cart", "live", "earning-store", "guest", "profile", "user-profile", "seed-profile"];
         const views = [...document.querySelectorAll("[data-view]")];
         const navButtons = [...document.querySelectorAll("[data-destination]")];
         const content = document.querySelector("#app-content");
@@ -20860,6 +21431,10 @@
           if (name === "user-profile") renderUserProfile(activeUserProfileId);
           if (name === "guest") void loadVGuestData();
           if (name === "shop") void loadShopProducts(true);
+          if (name === "cart") {
+            renderGuestCart();
+            if (guestState.cart.length) void loadGuestCartProducts();
+          }
           if (name === "earning-store") void loadShopDashboard();
           if (name === "reels") loadSystemDestinationCatalog("v_streams");
           if (name === "live") loadSystemDestinationCatalog("live");
@@ -20900,6 +21475,7 @@
             vaultSection.hidden = true;
           }
           currentView = name;
+          renderGuestCartBadge();
           if (name === "camera") void startCameraStudio();
           if (name !== previousView) pauseOtherAppMedia();
           closeReelOverlays();
@@ -20917,6 +21493,7 @@
           document.body.classList.toggle("live-mode", name === "live");
           document.body.classList.toggle("camera-mode", name === "camera");
           document.body.classList.toggle("shop-mode", name === "shop");
+          document.body.classList.toggle("cart-mode", name === "cart");
           views.forEach((view) => {
             const active = view.dataset.view === name;
             view.classList.toggle("is-active", active);

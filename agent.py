@@ -666,6 +666,7 @@ def initialize_database():
                 seller_name TEXT NOT NULL,
                 title TEXT NOT NULL,
                 price_paise INTEGER NOT NULL CHECK (price_paise > 0),
+                mrp_paise INTEGER NOT NULL DEFAULT 0 CHECK (mrp_paise >= 0),
                 category TEXT NOT NULL,
                 description TEXT NOT NULL,
                 image_data TEXT NOT NULL,
@@ -728,6 +729,9 @@ def initialize_database():
                 payment_id TEXT NOT NULL DEFAULT '',
                 payment_order_id TEXT NOT NULL DEFAULT '',
                 payment_status TEXT NOT NULL DEFAULT 'pending',
+                quantity INTEGER NOT NULL DEFAULT 1 CHECK (quantity > 0),
+                buyer_name TEXT NOT NULL DEFAULT '',
+                buyer_phone TEXT NOT NULL DEFAULT '',
                 status TEXT NOT NULL DEFAULT 'Awaiting local delivery assignment',
                 created_at INTEGER NOT NULL
             )
@@ -766,9 +770,25 @@ def initialize_database():
             connection.execute(
                 "ALTER TABLE shop_orders ADD COLUMN payment_status TEXT NOT NULL DEFAULT 'pending'"
             )
+        if "quantity" not in order_columns:
+            connection.execute(
+                "ALTER TABLE shop_orders ADD COLUMN quantity INTEGER NOT NULL DEFAULT 1"
+            )
+        if "buyer_name" not in order_columns:
+            connection.execute(
+                "ALTER TABLE shop_orders ADD COLUMN buyer_name TEXT NOT NULL DEFAULT ''"
+            )
+        if "buyer_phone" not in order_columns:
+            connection.execute(
+                "ALTER TABLE shop_orders ADD COLUMN buyer_phone TEXT NOT NULL DEFAULT ''"
+            )
         product_columns = {
             row["name"] for row in connection.execute("PRAGMA table_info(shop_products)")
         }
+        if "mrp_paise" not in product_columns:
+            connection.execute(
+                "ALTER TABLE shop_products ADD COLUMN mrp_paise INTEGER NOT NULL DEFAULT 0"
+            )
         if "is_demo" not in product_columns:
             connection.execute(
                 "ALTER TABLE shop_products ADD COLUMN is_demo INTEGER NOT NULL DEFAULT 0"
@@ -3467,6 +3487,7 @@ class AadiHandler(BaseHTTPRequestHandler):
             "sellerName": row["seller_name"],
             "title": row["title"],
             "pricePaise": row["price_paise"],
+            "mrpPaise": row["mrp_paise"] if "mrp_paise" in row.keys() else 0,
             "category": row["category"],
             "marketTier": row["market_tier"],
             "description": row["description"],
@@ -3488,8 +3509,11 @@ class AadiHandler(BaseHTTPRequestHandler):
             "buyerUid": row["buyer_uid"],
             "buyerUsername": row["buyer_username"],
             "pricePaise": row["price_paise"],
+            "quantity": row["quantity"] if "quantity" in row.keys() else 1,
             "deliveryFeePaise": row["delivery_fee_paise"],
             "totalPaise": row["total_paise"],
+            "buyerName": row["buyer_name"] if "buyer_name" in row.keys() else "",
+            "buyerPhone": row["buyer_phone"] if "buyer_phone" in row.keys() else "",
             "pickupAddress": row["pickup_address"],
             "pickupPin": row["pickup_pin"],
             "sellerPhone": row["seller_phone"],
@@ -3515,6 +3539,7 @@ class AadiHandler(BaseHTTPRequestHandler):
             search = query.get("q", [""])[0].strip()[:80]
             category = query.get("category", [""])[0]
             market_tier = query.get("marketTier", [""])[0]
+            product_id = query.get("productId", [""])[0]
             trending = query.get("trending", ["0"])[0]
             limit = int(query.get("limit", ["24"])[0])
             offset = int(query.get("offset", ["0"])[0])
@@ -3522,6 +3547,8 @@ class AadiHandler(BaseHTTPRequestHandler):
                 raise ValueError("Choose a valid V-Shop category.")
             if market_tier and market_tier not in {"local", "premium"}:
                 raise ValueError("Choose a valid V-Shop market.")
+            if product_id and not re.fullmatch(r"shop-[a-f0-9]{32}", product_id):
+                raise ValueError("Choose a valid V-Shop product.")
             if trending not in {"0", "1"}:
                 raise ValueError("Choose a valid trending filter.")
             if not 1 <= limit <= 48 or not 0 <= offset <= 10000:
@@ -3534,6 +3561,9 @@ class AadiHandler(BaseHTTPRequestHandler):
             if market_tier:
                 clauses.append("sp.market_tier = ?")
                 values.append(market_tier)
+            if product_id:
+                clauses.append("sp.id = ?")
+                values.append(product_id)
             if search:
                 clauses.append("(sp.title LIKE ? OR sp.seller_username LIKE ? OR sp.description LIKE ?)")
                 pattern = f"%{search}%"
@@ -3962,6 +3992,7 @@ class AadiHandler(BaseHTTPRequestHandler):
             category = request.get("category")
             market_tier = request.get("marketTier", "local")
             price_paise = request.get("pricePaise")
+            mrp_paise = request.get("mrpPaise", 0)
             image_data = request.get("imageData")
             if not isinstance(username, str) or not re.fullmatch(r"[A-Za-z0-9._]{3,30}", username):
                 identity = getattr(self, "_firebase_user", {}).get("name", "")
@@ -3981,6 +4012,14 @@ class AadiHandler(BaseHTTPRequestHandler):
                 raise ValueError("Choose a valid V-Shop market.")
             if isinstance(price_paise, bool) or not isinstance(price_paise, int) or not 100 <= price_paise <= 100_000_000:
                 raise ValueError("Enter a product price between ₹1 and ₹10,00,000.")
+            if (
+                isinstance(mrp_paise, bool)
+                or not isinstance(mrp_paise, int)
+                or mrp_paise < 0
+                or (mrp_paise and mrp_paise < price_paise)
+                or mrp_paise > 100_000_000
+            ):
+                raise ValueError("MRP must be blank or at least the selling price.")
             if not isinstance(pickup_address, str) or not 10 <= len(pickup_address.strip()) <= 500:
                 raise ValueError("Enter the seller pickup address (10 to 500 characters).")
             config = self.shop_config()
@@ -4010,14 +4049,14 @@ class AadiHandler(BaseHTTPRequestHandler):
                 connection.execute(
                     """
                     INSERT INTO shop_products (
-                        id, seller_uid, seller_username, seller_name, title, price_paise,
+                        id, seller_uid, seller_username, seller_name, title, price_paise, mrp_paise,
                         category, market_tier, description, image_data, pickup_address, pickup_pin,
                         seller_phone, city, created_at
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     (
                         product_id, uid, username, seller_name or username, title.strip(),
-                        price_paise, category, market_tier, description.strip(), image_data,
+                        price_paise, mrp_paise, category, market_tier, description.strip(), image_data,
                         pickup_address.strip(), pickup_pin, phone.strip(), config["city"],
                         int(time.time() * 1000),
                     ),
@@ -4059,6 +4098,7 @@ class AadiHandler(BaseHTTPRequestHandler):
                 category = request.get("category", current["category"])
                 market_tier = request.get("marketTier", current["market_tier"])
                 price_paise = request.get("pricePaise", current["price_paise"])
+                mrp_paise = request.get("mrpPaise", current["mrp_paise"])
                 pickup_address = request.get("pickupAddress", current["pickup_address"])
                 pickup_pin = request.get("pickupPin", current["pickup_pin"])
                 phone = request.get("sellerPhone", current["seller_phone"])
@@ -4073,6 +4113,14 @@ class AadiHandler(BaseHTTPRequestHandler):
                     raise ValueError("Choose a valid V-Shop market.")
                 if isinstance(price_paise, bool) or not isinstance(price_paise, int) or not 100 <= price_paise <= 100_000_000:
                     raise ValueError("Enter a product price between ₹1 and ₹10,00,000.")
+                if (
+                    isinstance(mrp_paise, bool)
+                    or not isinstance(mrp_paise, int)
+                    or mrp_paise < 0
+                    or (mrp_paise and mrp_paise < price_paise)
+                    or mrp_paise > 100_000_000
+                ):
+                    raise ValueError("MRP must be blank or at least the selling price.")
                 if not isinstance(pickup_address, str) or not 10 <= len(pickup_address.strip()) <= 500:
                     raise ValueError("Enter the seller pickup address (10 to 500 characters).")
                 config = self.shop_config()
@@ -4099,13 +4147,13 @@ class AadiHandler(BaseHTTPRequestHandler):
                     raise ValueError("Product image must be a valid image smaller than 256 KB.")
                 connection.execute(
                     """
-                    UPDATE shop_products SET title = ?, price_paise = ?, category = ?,
+                    UPDATE shop_products SET title = ?, price_paise = ?, mrp_paise = ?, category = ?,
                         market_tier = ?, description = ?, image_data = ?, pickup_address = ?,
                         pickup_pin = ?, seller_phone = ?
                     WHERE id = ?
                     """,
                     (
-                        title.strip(), price_paise, category, market_tier, description.strip(),
+                        title.strip(), price_paise, mrp_paise, category, market_tier, description.strip(),
                         image_data, pickup_address.strip(), pickup_pin, phone.strip(), product_id,
                     ),
                 )
@@ -4411,20 +4459,52 @@ class AadiHandler(BaseHTTPRequestHandler):
             request = json.loads(self.rfile.read(length))
             if not isinstance(request, dict):
                 raise ValueError("Checkout details must be an object.")
-            product_ids = request.get("productIds")
-            if (
-                not isinstance(product_ids, list)
-                or not 1 <= len(product_ids) <= 20
-                or len(set(product_ids)) != len(product_ids)
-                or any(not isinstance(item, str) or not re.fullmatch(r"shop-[a-f0-9]{32}", item)
-                       for item in product_ids)
-            ):
-                raise ValueError("Choose one or more valid V-Shop products.")
+            cart_checkout = "items" in request
+            quantities = {}
+            if cart_checkout:
+                items = request.get("items")
+                if not isinstance(items, list) or not 1 <= len(items) <= 20:
+                    raise ValueError("Choose one or more valid V-Shop cart items.")
+                product_ids = []
+                for item in items:
+                    if not isinstance(item, dict):
+                        raise ValueError("Each cart item must include a product and quantity.")
+                    product_id = item.get("productId")
+                    quantity = item.get("quantity")
+                    if (
+                        not isinstance(product_id, str)
+                        or not re.fullmatch(r"shop-[a-f0-9]{32}", product_id)
+                        or isinstance(quantity, bool)
+                        or not isinstance(quantity, int)
+                        or not 1 <= quantity <= 99
+                        or product_id in quantities
+                    ):
+                        raise ValueError("Choose valid cart products and quantities (1 to 99).")
+                    product_ids.append(product_id)
+                    quantities[product_id] = quantity
+            else:
+                product_ids = request.get("productIds")
+                if (
+                    not isinstance(product_ids, list)
+                    or not 1 <= len(product_ids) <= 20
+                    or len(set(product_ids)) != len(product_ids)
+                    or any(not isinstance(item, str) or not re.fullmatch(r"shop-[a-f0-9]{32}", item)
+                           for item in product_ids)
+                ):
+                    raise ValueError("Choose one or more valid V-Shop products.")
+                quantities = {product_id: 1 for product_id in product_ids}
             buyer_username = request.get("buyerUsername")
+            buyer_name = request.get("buyerName", "")
+            buyer_phone = request.get("buyerPhone", "")
             drop_address = request.get("dropAddress")
             drop_city = request.get("dropCity")
             drop_pin = request.get("dropPin")
             payment_method = request.get("paymentMethod", "COD")
+            if cart_checkout:
+                if not isinstance(buyer_name, str) or not 1 <= len(buyer_name.strip()) <= 100:
+                    raise ValueError("Enter your name (1 to 100 characters).")
+                if not isinstance(buyer_phone, str) or not re.fullmatch(r"[6-9]\d{9}", buyer_phone.strip()):
+                    raise ValueError("Enter a valid 10-digit Indian mobile number.")
             if not isinstance(buyer_username, str) or not re.fullmatch(r"[A-Za-z0-9._]{3,30}", buyer_username):
                 raise ValueError("Set up your public Vortex username before ordering.")
             if not isinstance(drop_address, str) or not 10 <= len(drop_address.strip()) <= 500:
@@ -4456,6 +4536,8 @@ class AadiHandler(BaseHTTPRequestHandler):
             payment_order_id = ""
             payment_status = "pending"
             if payment_method == "RAZORPAY":
+                if cart_checkout:
+                    raise ValueError("Choose COD or UPI QR for V-Cart checkout.")
                 payment_order_id = request.get("razorpayOrderId", "")
                 payment_id = request.get("razorpayPaymentId", "")
                 signature = request.get("razorpaySignature", "")
@@ -4463,8 +4545,8 @@ class AadiHandler(BaseHTTPRequestHandler):
                     raise ValueError("The Razorpay payment details are incomplete.")
                 self.verify_razorpay_payment(payment_order_id, payment_id, signature)
                 payment_status = "paid"
-            elif payment_method != "COD":
-                raise ValueError("Choose COD or Razorpay.")
+            elif payment_method != "COD" and not (cart_checkout and payment_method == "UPI_QR"):
+                raise ValueError("Choose a supported payment method.")
             with connect_database() as connection:
                 products = []
                 for product_id in product_ids:
@@ -4479,15 +4561,31 @@ class AadiHandler(BaseHTTPRequestHandler):
                     if product["pickup_pin"] != config["pinCode"]:
                         raise ValueError("One or more sellers are outside the local delivery area.")
                     products.append(product)
-                total = sum(product["price_paise"] + config["deliveryFeePaise"] for product in products)
+                subtotal = sum(
+                    product["price_paise"] * quantities[product["id"]]
+                    for product in products
+                )
+                if cart_checkout:
+                    cart_delivery_fee = 1500 if subtotal < 19_900 else 0
+                    total = subtotal + cart_delivery_fee
+                else:
+                    cart_delivery_fee = 0
+                    total = sum(
+                        product["price_paise"] + config["deliveryFeePaise"]
+                        for product in products
+                    )
                 if payment_method == "RAZORPAY":
                     remote_order = self.razorpay_api_request("GET", f"orders/{payment_order_id}")
                     if remote_order.get("amount") != total or remote_order.get("currency") != "INR":
                         raise ValueError("The Razorpay amount does not match the checkout total.")
                 created_at = int(time.time() * 1000)
                 orders = []
-                for product in products:
+                for index, product in enumerate(products):
                     order_id = f"VS-{time.strftime('%y%m%d')}-{secrets.token_hex(4).upper()}"
+                    quantity = quantities[product["id"]]
+                    delivery_fee = (
+                        cart_delivery_fee if index == 0 else 0
+                    ) if cart_checkout else config["deliveryFeePaise"]
                     connection.execute(
                         """
                         INSERT INTO shop_orders (
@@ -4495,18 +4593,21 @@ class AadiHandler(BaseHTTPRequestHandler):
                             buyer_username, price_paise, delivery_fee_paise, total_paise,
                             pickup_address, pickup_pin, seller_phone, drop_address, drop_city,
                             drop_pin, delivery_lat, delivery_lng, area_zone, payment_method,
-                            payment_id, payment_order_id, payment_status, created_at
-                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                            payment_id, payment_order_id, payment_status, quantity, buyer_name,
+                            buyer_phone, created_at
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                         """,
                         (
                             order_id, product["id"], product["title"], product["seller_uid"],
                             product["seller_username"], uid, buyer_username,
-                            product["price_paise"], config["deliveryFeePaise"],
-                            product["price_paise"] + config["deliveryFeePaise"],
+                            product["price_paise"], delivery_fee,
+                            product["price_paise"] * quantity + delivery_fee,
                             product["pickup_address"], product["pickup_pin"], product["seller_phone"],
                             drop_address.strip(), config["city"], config["pinCode"],
                             delivery_lat, delivery_lng, area_zone, payment_method,
-                            payment_id, payment_order_id, payment_status, created_at,
+                            payment_id, payment_order_id, payment_status, quantity,
+                            buyer_name.strip() if cart_checkout else "",
+                            buyer_phone.strip() if cart_checkout else "", created_at,
                         ),
                     )
                     orders.append(self.shop_order_record(connection.execute(
