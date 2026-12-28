@@ -12,6 +12,7 @@ data/
 vortex/
 www/
 static/firebase-config.json
-static/vortex-config.json
 static/media/vinsta-test-reel.mp4
 static/*.apk
+vortex.db
+vortex.db-*

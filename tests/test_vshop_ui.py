@@ -8,6 +8,9 @@ class VShopPageTests(unittest.TestCase):
         cls.index = (Path(__file__).resolve().parents[1] / "static" / "index.html").read_text(
             encoding="utf-8"
         )
+        cls.owner_js = (Path(__file__).resolve().parents[1] / "static" / "vortex-owner.js").read_text(
+            encoding="utf-8"
+        )
 
     def test_shop_header_and_filter_bar_have_only_required_markets_and_categories(self):
         self.assertIn("V-Shop — <span id=\"shop-heading-location\">Buldhana 443001</span>", self.index)
@@ -56,6 +59,59 @@ class VShopPageTests(unittest.TestCase):
         self.assertIn('if (target?.closest("[data-shop-reset]")) resetShopFilters();', self.index)
         self.assertIn('else if (target?.closest("[data-shop-menu]")) showView("menu");', self.index)
         self.assertIn('product && (showDemoProducts || product.isDemo !== true)', self.index)
+
+    def test_shop_feed_uses_safe_json_errors_and_keeps_retry_action(self):
+        self.assertIn('readVortexApiJson(response, "V-Shop products")', self.index)
+        self.assertIn('shopLoadMore.textContent = "Retry";', self.index)
+        self.assertIn('shopLoadMore.addEventListener("click", () => void loadShopProducts(false));', self.index)
+
+    def test_public_catalog_reads_skip_session_tokens_and_use_configured_api_origin(self):
+        self.assertIn('function isPublicCatalogRead(url, method)', self.index)
+        self.assertIn('["/api/shop/products", "/api/shop/config"].includes(url.pathname)', self.index)
+        self.assertIn("&& !isPublicCatalogRead(requestUrl, requestMethod)", self.index)
+        self.assertIn("&& !isPublicCatalogRead(requestUrl, method)", self.index)
+        self.assertIn('["localhost", "127.0.0.1", "[::1]"].includes(window.location.hostname)', self.index)
+
+    def test_upi_checkout_shows_configured_qr_and_never_treats_preview_as_payment(self):
+        for marker in (
+            'id="cart-upi-qr-panel"',
+            'id="cart-upi-order-total"',
+            'id="cart-upi-order-id"',
+            'id="cart-upi-demo-warning"',
+            'id="cart-upi-reference"',
+            "PAYMENT_PENDING_VERIFICATION",
+            "createShopCheckoutReference",
+            "cartCheckoutSubmitting",
+        ):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, self.index)
+        self.assertIn("VORTEX_UPI_QR_IMAGE_URL", (Path(__file__).resolve().parents[1] / ".env.example").read_text(
+            encoding="utf-8"
+        ))
+
+    def test_buyer_receipt_and_owner_queue_render_upi_verification_status(self):
+        self.assertIn('order.paymentStatus === "PAYMENT_PENDING_VERIFICATION"', self.index)
+        self.assertIn("order.upiReference", self.index)
+        self.assertIn('order.paymentStatus === "PAYMENT_PENDING_VERIFICATION"', self.owner_js)
+        self.assertIn("order.upiReference", self.owner_js)
+
+    def test_checkout_displays_receipt_and_navigation_actions_after_order_creation(self):
+        for marker in (
+            'id="cart-checkout-confirmation"',
+            'id="cart-confirmation-order-id"',
+            'id="cart-confirmation-delivery-status"',
+            'id="cart-confirmation-payment-status"',
+            'id="cart-confirmation-slots"',
+            'id="cart-confirmation-view-orders"',
+            'id="cart-confirmation-continue"',
+            'submit.textContent = "Placing order…";',
+            "guestState.cart = guestState.cart.filter((item) => !purchasedIds.has(item.id));",
+        ):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, self.index)
+        self.assertIn('"12 PM & 6 PM"', (Path(__file__).resolve().parents[1] / "agent.py").read_text(
+            encoding="utf-8"
+        ))
 
 
 if __name__ == "__main__":

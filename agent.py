@@ -77,6 +77,8 @@ SHOP_CATEGORIES = {
     "Second-Hand",
 }
 SHOP_MAP_CENTER = (20.5292, 76.1845)
+SHOP_CHECKOUT_RATE_WINDOW_SECONDS = 600
+SHOP_CHECKOUT_RATE_LIMIT = 5
 SHOP_MAP_BOUNDS = {
     "south": 20.48,
     "west": 76.12,
@@ -257,6 +259,7 @@ PWA_ASSETS = {
     "/error-console.js": ("error-console.js", "application/javascript; charset=utf-8", "no-cache"),
     "/icon-192.svg": ("icon-192.svg", "image/svg+xml", "public, max-age=31536000, immutable"),
     "/icon-512.svg": ("icon-512.svg", "image/svg+xml", "public, max-age=31536000, immutable"),
+    "/vortex-upi-qr-preview.svg": ("vortex-upi-qr-preview.svg", "image/svg+xml", "no-cache"),
 }
 MARKETPLACE_ASSETS = {
     "/marketplace": ("marketplace.html", "text/html; charset=utf-8"),
@@ -725,10 +728,13 @@ def initialize_database():
                 delivery_lat REAL,
                 delivery_lng REAL,
                 area_zone TEXT NOT NULL DEFAULT '',
+                delivery_slots TEXT NOT NULL DEFAULT '12 PM & 6 PM',
                 payment_method TEXT NOT NULL DEFAULT 'COD',
                 payment_id TEXT NOT NULL DEFAULT '',
                 payment_order_id TEXT NOT NULL DEFAULT '',
                 payment_status TEXT NOT NULL DEFAULT 'pending',
+                upi_reference TEXT NOT NULL DEFAULT '',
+                checkout_reference TEXT NOT NULL DEFAULT '',
                 quantity INTEGER NOT NULL DEFAULT 1 CHECK (quantity > 0),
                 buyer_name TEXT NOT NULL DEFAULT '',
                 buyer_phone TEXT NOT NULL DEFAULT '',
@@ -741,6 +747,22 @@ def initialize_database():
             """
             CREATE INDEX IF NOT EXISTS shop_orders_participants_created
             ON shop_orders(buyer_uid, seller_uid, created_at DESC)
+            """
+        )
+        connection.execute(
+            """
+            CREATE TABLE IF NOT EXISTS shop_checkout_rate_limits (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                buyer_uid TEXT NOT NULL,
+                phone_key TEXT NOT NULL DEFAULT '',
+                created_at INTEGER NOT NULL
+            )
+            """
+        )
+        connection.execute(
+            """
+            CREATE INDEX IF NOT EXISTS shop_checkout_rate_limits_identity_created
+            ON shop_checkout_rate_limits(buyer_uid, phone_key, created_at)
             """
         )
         order_columns = {
@@ -758,6 +780,10 @@ def initialize_database():
             connection.execute(
                 "ALTER TABLE shop_orders ADD COLUMN area_zone TEXT NOT NULL DEFAULT ''"
             )
+        if "delivery_slots" not in order_columns:
+            connection.execute(
+                "ALTER TABLE shop_orders ADD COLUMN delivery_slots TEXT NOT NULL DEFAULT '12 PM & 6 PM'"
+            )
         if "payment_id" not in order_columns:
             connection.execute(
                 "ALTER TABLE shop_orders ADD COLUMN payment_id TEXT NOT NULL DEFAULT ''"
@@ -770,6 +796,20 @@ def initialize_database():
             connection.execute(
                 "ALTER TABLE shop_orders ADD COLUMN payment_status TEXT NOT NULL DEFAULT 'pending'"
             )
+        if "upi_reference" not in order_columns:
+            connection.execute(
+                "ALTER TABLE shop_orders ADD COLUMN upi_reference TEXT NOT NULL DEFAULT ''"
+            )
+        if "checkout_reference" not in order_columns:
+            connection.execute(
+                "ALTER TABLE shop_orders ADD COLUMN checkout_reference TEXT NOT NULL DEFAULT ''"
+            )
+        connection.execute(
+            """
+            CREATE INDEX IF NOT EXISTS shop_orders_checkout_reference
+            ON shop_orders(checkout_reference)
+            """
+        )
         if "quantity" not in order_columns:
             connection.execute(
                 "ALTER TABLE shop_orders ADD COLUMN quantity INTEGER NOT NULL DEFAULT 1"
@@ -3466,10 +3506,41 @@ class AadiHandler(BaseHTTPRequestHandler):
             delivery_fee_paise = 5000
         if not 0 <= delivery_fee_paise <= 10_000_000:
             delivery_fee_paise = 5000
+        qr_image_url = os.environ.get("VORTEX_UPI_QR_IMAGE_URL", "").strip()
+        qr_label = os.environ.get("VORTEX_UPI_QR_LABEL", "").strip()[:120]
+        qr_is_demo = not bool(qr_image_url)
+        if qr_image_url:
+            parsed_qr_url = urllib.parse.urlsplit(qr_image_url)
+            is_local_path = (
+                qr_image_url.startswith("/")
+                and not qr_image_url.startswith("//")
+                and not parsed_qr_url.query
+                and not parsed_qr_url.fragment
+            )
+            is_https_url = (
+                parsed_qr_url.scheme == "https"
+                and bool(parsed_qr_url.hostname)
+                and not parsed_qr_url.username
+                and not parsed_qr_url.password
+            )
+            if not (is_local_path or is_https_url):
+                print("[Vortex] Invalid VORTEX_UPI_QR_IMAGE_URL; using the demo preview QR.")
+                qr_image_url = ""
+                qr_is_demo = True
+        if not qr_image_url:
+            qr_image_url = "/vortex-upi-qr-preview.svg"
+        if not qr_label:
+            qr_label = (
+                "DEMO / PREVIEW — replace with the real bank QR before accepting UPI"
+                if qr_is_demo else "Owner-configured UPI QR"
+            )
         return {
             "city": city,
             "pinCode": pin_code,
             "deliveryFeePaise": delivery_fee_paise,
+            "upiQrImageUrl": qr_image_url,
+            "upiQrLabel": qr_label,
+            "upiQrIsDemo": qr_is_demo,
             "mapCenter": {"lat": SHOP_MAP_CENTER[0], "lng": SHOP_MAP_CENTER[1]},
             "mapBounds": SHOP_MAP_BOUNDS,
             "areaZones": [
@@ -3499,6 +3570,30 @@ class AadiHandler(BaseHTTPRequestHandler):
         }
 
     @staticmethod
+    def can_place_shop_self_order(connection, uid):
+        blocked = connection.execute(
+            "SELECT 1 FROM blocked_sellers WHERE user_id = ?",
+            (uid,),
+        ).fetchone()
+        if blocked:
+            return False
+        if uid == VORTEX_OWNER_UID:
+            return True
+        account = connection.execute(
+            """
+            SELECT role, is_approved_seller
+            FROM vortex_accounts
+            WHERE firebase_uid = ?
+            """,
+            (uid,),
+        ).fetchone()
+        return bool(
+            account
+            and account["role"] == "approved_seller"
+            and account["is_approved_seller"] == 1
+        )
+
+    @staticmethod
     def shop_order_record(row):
         return {
             "id": row["id"],
@@ -3523,10 +3618,13 @@ class AadiHandler(BaseHTTPRequestHandler):
             "deliveryLat": row["delivery_lat"],
             "deliveryLng": row["delivery_lng"],
             "areaZone": row["area_zone"],
+            "deliverySlots": row["delivery_slots"] if "delivery_slots" in row.keys() else "12 PM & 6 PM",
             "paymentMethod": row["payment_method"],
             "paymentId": row["payment_id"],
             "paymentOrderId": row["payment_order_id"],
             "paymentStatus": row["payment_status"],
+            "upiReference": row["upi_reference"] if "upi_reference" in row.keys() else "",
+            "checkoutReference": row["checkout_reference"] if "checkout_reference" in row.keys() else "",
             "status": row["status"],
             "createdAt": row["created_at"],
         }
@@ -3540,6 +3638,7 @@ class AadiHandler(BaseHTTPRequestHandler):
             category = query.get("category", [""])[0]
             market_tier = query.get("marketTier", [""])[0]
             product_id = query.get("productId", [""])[0]
+            product_ids = query.get("productIds", [""])[0].split(",") if query.get("productIds", [""])[0] else []
             trending = query.get("trending", ["0"])[0]
             featured = query.get("featured", ["0"])[0]
             limit = int(query.get("limit", ["24"])[0])
@@ -3550,6 +3649,13 @@ class AadiHandler(BaseHTTPRequestHandler):
                 raise ValueError("Choose a valid V-Shop market.")
             if product_id and not re.fullmatch(r"shop-[a-f0-9]{32}", product_id):
                 raise ValueError("Choose a valid V-Shop product.")
+            if product_ids and (
+                product_id
+                or len(product_ids) > 20
+                or len(set(product_ids)) != len(product_ids)
+                or any(not re.fullmatch(r"shop-[a-f0-9]{32}", item) for item in product_ids)
+            ):
+                raise ValueError("Choose valid V-Shop products.")
             if trending not in {"0", "1"}:
                 raise ValueError("Choose a valid trending filter.")
             if featured not in {"0", "1"}:
@@ -3567,6 +3673,9 @@ class AadiHandler(BaseHTTPRequestHandler):
             if product_id:
                 clauses.append("sp.id = ?")
                 values.append(product_id)
+            if product_ids:
+                clauses.append(f"sp.id IN ({', '.join('?' for _ in product_ids)})")
+                values.extend(product_ids)
             if search:
                 clauses.append("(sp.title LIKE ? OR sp.seller_username LIKE ? OR sp.description LIKE ?)")
                 pattern = f"%{search}%"
@@ -4519,15 +4628,33 @@ class AadiHandler(BaseHTTPRequestHandler):
             buyer_username = request.get("buyerUsername")
             buyer_name = request.get("buyerName", "")
             buyer_phone = request.get("buyerPhone", "")
+            checkout_reference = request.get("checkoutReference", "")
+            upi_reference = request.get("upiReference", "")
             drop_address = request.get("dropAddress")
             drop_city = request.get("dropCity")
             drop_pin = request.get("dropPin")
             payment_method = request.get("paymentMethod", "COD")
+            expected_total_paise = request.get("expectedTotalPaise")
             if cart_checkout:
                 if not isinstance(buyer_name, str) or not 1 <= len(buyer_name.strip()) <= 100:
                     raise ValueError("Enter your name (1 to 100 characters).")
                 if not isinstance(buyer_phone, str) or not re.fullmatch(r"[6-9]\d{9}", buyer_phone.strip()):
                     raise ValueError("Enter a valid 10-digit Indian mobile number.")
+                if not isinstance(checkout_reference, str) or not re.fullmatch(
+                    r"VS-[0-9]{6}-[A-F0-9]{8}", checkout_reference
+                ):
+                    raise ValueError("Refresh checkout to create a valid order reference.")
+                if not isinstance(upi_reference, str) or (
+                    upi_reference.strip()
+                    and not re.fullmatch(r"[A-Za-z0-9/-]{1,50}", upi_reference.strip())
+                ):
+                    raise ValueError("Enter a valid UPI UTR/reference (up to 50 letters, numbers, / or -).")
+                if (
+                    isinstance(expected_total_paise, bool)
+                    or not isinstance(expected_total_paise, int)
+                    or expected_total_paise <= 0
+                ):
+                    raise ValueError("Refresh checkout to review the current order total.")
             if not isinstance(buyer_username, str) or not re.fullmatch(r"[A-Za-z0-9._]{3,30}", buyer_username):
                 raise ValueError("Set up your public Vortex username before ordering.")
             if not isinstance(drop_address, str) or not 10 <= len(drop_address.strip()) <= 500:
@@ -4558,6 +4685,8 @@ class AadiHandler(BaseHTTPRequestHandler):
             payment_id = ""
             payment_order_id = ""
             payment_status = "pending"
+            if cart_checkout and payment_method == "UPI_QR":
+                payment_status = "PAYMENT_PENDING_VERIFICATION"
             if payment_method == "RAZORPAY":
                 if cart_checkout:
                     raise ValueError("Choose COD or UPI QR for V-Cart checkout.")
@@ -4571,7 +4700,85 @@ class AadiHandler(BaseHTTPRequestHandler):
             elif payment_method != "COD" and not (cart_checkout and payment_method == "UPI_QR"):
                 raise ValueError("Choose a supported payment method.")
             with connect_database() as connection:
+                connection.execute("BEGIN IMMEDIATE")
+                if cart_checkout:
+                    existing = connection.execute(
+                        """
+                        SELECT * FROM shop_orders
+                        WHERE checkout_reference = ?
+                        ORDER BY created_at, id
+                        """,
+                        (checkout_reference,),
+                    ).fetchall()
+                    if existing:
+                        expected_items = quantities
+                        existing_items = {
+                            row["product_id"]: row["quantity"] for row in existing
+                        }
+                        matches_existing = (
+                            existing_items == expected_items
+                            and sum(row["total_paise"] for row in existing) == expected_total_paise
+                            and all(
+                                row["buyer_uid"] == uid
+                                and row["buyer_username"] == buyer_username
+                                and row["buyer_name"] == buyer_name.strip()
+                                and row["buyer_phone"] == buyer_phone.strip()
+                                and row["drop_address"] == drop_address.strip()
+                                and row["payment_method"] == payment_method
+                                and row["upi_reference"] == (
+                                    upi_reference.strip() if payment_method == "UPI_QR" else ""
+                                )
+                                for row in existing
+                            )
+                        )
+                        if not matches_existing:
+                            return self.send_json(
+                                409,
+                                {"error": "This checkout reference was already used. Reopen checkout to try again."},
+                            )
+                        orders = [self.shop_order_record(row) for row in existing]
+                        return self.send_json(200, {
+                            "orders": orders,
+                            "totalPaise": sum(order["totalPaise"] for order in orders),
+                        })
+                    reference_collision = connection.execute(
+                        "SELECT 1 FROM shop_orders WHERE id = ?",
+                        (checkout_reference,),
+                    ).fetchone()
+                    if reference_collision:
+                        return self.send_json(
+                            409,
+                            {"error": "This order reference is unavailable. Reopen checkout to try again."},
+                        )
+                now_seconds = int(time.time())
+                connection.execute(
+                    "DELETE FROM shop_checkout_rate_limits WHERE created_at < ?",
+                    (now_seconds - SHOP_CHECKOUT_RATE_WINDOW_SECONDS,),
+                )
+                phone_key = (
+                    hashlib.sha256(buyer_phone.strip().encode("utf-8")).hexdigest()
+                    if cart_checkout else ""
+                )
+                recent_checkouts = connection.execute(
+                    """
+                    SELECT COUNT(*) FROM shop_checkout_rate_limits
+                    WHERE created_at >= ?
+                      AND (buyer_uid = ? OR (? != '' AND phone_key = ?))
+                    """,
+                    (
+                        now_seconds - SHOP_CHECKOUT_RATE_WINDOW_SECONDS,
+                        uid,
+                        phone_key,
+                        phone_key,
+                    ),
+                ).fetchone()[0]
+                if recent_checkouts >= SHOP_CHECKOUT_RATE_LIMIT:
+                    return self.send_json(
+                        429,
+                        {"error": "Too many recent checkout attempts for this account or phone. Please wait a few minutes and retry."},
+                    )
                 products = []
+                self_order_allowed = None
                 for product_id in product_ids:
                     product = connection.execute(
                         "SELECT * FROM shop_products WHERE id = ? AND active = 1",
@@ -4580,7 +4787,10 @@ class AadiHandler(BaseHTTPRequestHandler):
                     if not product:
                         raise ValueError("One or more V-Shop listings are no longer available.")
                     if product["seller_uid"] == uid:
-                        raise ValueError("You cannot order your own listing.")
+                        if self_order_allowed is None:
+                            self_order_allowed = self.can_place_shop_self_order(connection, uid)
+                        if not self_order_allowed:
+                            raise ValueError("You cannot order your own listing.")
                     if product["pickup_pin"] != config["pinCode"]:
                         raise ValueError("One or more sellers are outside the local delivery area.")
                     products.append(product)
@@ -4597,6 +4807,8 @@ class AadiHandler(BaseHTTPRequestHandler):
                         product["price_paise"] + config["deliveryFeePaise"]
                         for product in products
                     )
+                if cart_checkout and total != expected_total_paise:
+                    raise ValueError("Product prices changed. Reopen checkout to review the updated total.")
                 if payment_method == "RAZORPAY":
                     remote_order = self.razorpay_api_request("GET", f"orders/{payment_order_id}")
                     if remote_order.get("amount") != total or remote_order.get("currency") != "INR":
@@ -4604,7 +4816,11 @@ class AadiHandler(BaseHTTPRequestHandler):
                 created_at = int(time.time() * 1000)
                 orders = []
                 for index, product in enumerate(products):
-                    order_id = f"VS-{time.strftime('%y%m%d')}-{secrets.token_hex(4).upper()}"
+                    order_id = (
+                        checkout_reference
+                        if cart_checkout and index == 0
+                        else f"VS-{time.strftime('%y%m%d')}-{secrets.token_hex(4).upper()}"
+                    )
                     quantity = quantities[product["id"]]
                     delivery_fee = (
                         cart_delivery_fee if index == 0 else 0
@@ -4615,10 +4831,11 @@ class AadiHandler(BaseHTTPRequestHandler):
                             id, product_id, title, seller_uid, seller_username, buyer_uid,
                             buyer_username, price_paise, delivery_fee_paise, total_paise,
                             pickup_address, pickup_pin, seller_phone, drop_address, drop_city,
-                            drop_pin, delivery_lat, delivery_lng, area_zone, payment_method,
-                            payment_id, payment_order_id, payment_status, quantity, buyer_name,
-                            buyer_phone, created_at
-                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                            drop_pin, delivery_lat, delivery_lng, area_zone, delivery_slots,
+                            payment_method,
+                            payment_id, payment_order_id, payment_status, upi_reference,
+                            checkout_reference, quantity, buyer_name, buyer_phone, created_at
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                         """,
                         (
                             order_id, product["id"], product["title"], product["seller_uid"],
@@ -4627,8 +4844,10 @@ class AadiHandler(BaseHTTPRequestHandler):
                             product["price_paise"] * quantity + delivery_fee,
                             product["pickup_address"], product["pickup_pin"], product["seller_phone"],
                             drop_address.strip(), config["city"], config["pinCode"],
-                            delivery_lat, delivery_lng, area_zone, payment_method,
-                            payment_id, payment_order_id, payment_status, quantity,
+                            delivery_lat, delivery_lng, area_zone, "12 PM & 6 PM", payment_method,
+                            payment_id, payment_order_id, payment_status,
+                            upi_reference.strip() if payment_method == "UPI_QR" else "",
+                            checkout_reference if cart_checkout else "", quantity,
                             buyer_name.strip() if cart_checkout else "",
                             buyer_phone.strip() if cart_checkout else "", created_at,
                         ),
@@ -4636,6 +4855,13 @@ class AadiHandler(BaseHTTPRequestHandler):
                     orders.append(self.shop_order_record(connection.execute(
                         "SELECT * FROM shop_orders WHERE id = ?", (order_id,)
                     ).fetchone()))
+                connection.execute(
+                    """
+                    INSERT INTO shop_checkout_rate_limits (buyer_uid, phone_key, created_at)
+                    VALUES (?, ?, ?)
+                    """,
+                    (uid, phone_key, now_seconds),
+                )
             return self.send_json(201, {"orders": orders, "totalPaise": total})
         except (json.JSONDecodeError, UnicodeDecodeError) as error:
             return self.send_json(400, {"error": f"Invalid checkout JSON: {error}"})
@@ -5470,13 +5696,13 @@ class AadiHandler(BaseHTTPRequestHandler):
                 remaining -= len(chunk)
 
     def do_GET(self):
-        if self.aadi_embed_path() is not None:
-            return self.proxy_aadi_embed()
         request_path = urllib.parse.urlsplit(self.path).path
-        if request_path == "/api/shop/config":
-            return self.send_json(200, self.shop_config())
         if request_path == "/api/shop/products":
             return self.get_shop_products()
+        if request_path == "/api/shop/config":
+            return self.send_json(200, self.shop_config())
+        if self.aadi_embed_path() is not None:
+            return self.proxy_aadi_embed()
         if request_path == "/api/shop/dashboard":
             return self.get_shop_dashboard()
         if request_path == "/api/vortex-owner/seller-access":

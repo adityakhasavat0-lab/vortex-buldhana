@@ -141,10 +141,31 @@
     state.orders.forEach((order) => {
       const row = document.createElement("div");
       row.className = "order-row";
+      const paymentMethod = order.paymentMethod === "UPI_QR" ? "UPI QR" : (order.paymentMethod || "COD");
+      const paymentStatus = order.paymentStatus === "PAYMENT_PENDING_VERIFICATION"
+        ? "PAYMENT PENDING VERIFICATION"
+        : (order.paymentStatus || "pending");
+      const amount = new Intl.NumberFormat("en-IN", {
+        style: "currency",
+        currency: "INR",
+        maximumFractionDigits: 2,
+      }).format((Number(order.totalPaise) || 0) / 100);
+      const upiReference = order.upiReference
+        ? ` · UTR/reference ${escapeHtml(order.upiReference)}`
+        : "";
+      const checkoutReference = order.checkoutReference && order.checkoutReference !== order.id
+        ? ` · Checkout ${escapeHtml(order.checkoutReference)}`
+        : "";
+      const paymentStatusClass = order.paymentStatus === "PAYMENT_PENDING_VERIFICATION"
+        ? "payment-pending-verification"
+        : "";
+      const deliverySlots = order.deliverySlots || "12 PM & 6 PM";
       row.innerHTML = `
         <div>
           <strong>${escapeHtml(order.title)}</strong>
-          <small>Order ${escapeHtml(order.id)} · Buyer @${escapeHtml(order.buyerUsername)} · ${escapeHtml(order.status)}</small>
+          <small>Order ${escapeHtml(order.id)}${checkoutReference} · Buyer @${escapeHtml(order.buyerUsername)} · ${escapeHtml(order.status)}</small>
+          <small class="${paymentStatusClass}">${escapeHtml(amount)} · ${escapeHtml(paymentMethod)} · ${escapeHtml(paymentStatus)}${upiReference}</small>
+          <small>Buldhana delivery slots: ${escapeHtml(deliverySlots)}</small>
         </div>
         <div class="row-actions">
           <button type="button" class="accept" data-order-action="accept" data-order-id="${order.id}" data-buyer-uid="${order.buyerUid}" data-buyer-username="${order.buyerUsername}">Accept</button>

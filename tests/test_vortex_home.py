@@ -28,9 +28,21 @@ class VortexHomePageTests(unittest.TestCase):
 
     def test_home_loads_approved_trending_products_and_adds_to_cart(self):
         self.assertIn("/api/shop/products?featured=1&trending=1&limit=4&offset=0", self.index)
+        self.assertIn('readVortexApiJson(response, "Trending products")', self.index)
         self.assertIn('add.dataset.homeAdd = product.id;', self.index)
         self.assertIn("if (product) guestAddToCart(product);", self.index)
         self.assertIn('if (name === "home") void loadHomeProducts();', self.index)
+        self.assertIn('target.closest("#home-products-retry")', self.index)
+
+    def test_api_errors_are_safe_and_file_protocol_shows_a_server_hint(self):
+        self.assertIn("async function readVortexApiJson(response, action)", self.index)
+        helper = self.index.split("async function readVortexApiJson(response, action)", 1)[1]
+        helper = helper.split("function resolveVortexApiResponse", 1)[0]
+        self.assertIn("body = await response.text();", helper)
+        self.assertLess(helper.index("if (!response.ok)"), helper.index("result = JSON.parse(body);"))
+        self.assertIn("Public catalog browsing should work without seller approval.", self.index)
+        self.assertIn('window.location.protocol === "file:"', self.index)
+        self.assertIn("Open VORTEX through a local server or its Railway/Firebase URL.", self.index)
 
     def test_home_feed_is_compact_and_saves_posts_to_guest_lists(self):
         self.assertIn(

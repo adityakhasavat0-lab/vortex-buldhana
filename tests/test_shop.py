@@ -115,6 +115,62 @@ class VortexShopTests(unittest.TestCase):
         self.assertNotIn("sellerPhone", response["products"][0])
         self.assertNotIn("pickupAddress", response["products"][0])
 
+    def test_guest_can_read_product_and_trending_feeds_without_firebase_auth(self):
+        self.create_product()
+        for path in (
+            "/api/shop/products?limit=24&offset=0",
+            "/api/shop/products?trending=1&limit=24&offset=0",
+            "/api/shop/products?featured=1&trending=1&limit=4&offset=0",
+        ):
+            with self.subTest(path=path):
+                handler = self.request_handler(path=path)
+                handler._firebase_user = {}
+                handler.require_firebase_auth = lambda: self.fail(
+                    "Public catalog reads must not require Firebase authentication."
+                )
+                handler.do_GET()
+
+                self.assertEqual(handler.responses[-1][0], 200)
+                self.assertTrue(handler.responses[-1][1]["products"])
+
+    def test_guest_can_read_shop_checkout_config_without_auth_or_embed_proxy(self):
+        handler = self.request_handler(path="/api/shop/config")
+        handler.aadi_embed_path = lambda: self.fail("Shop config should be handled as a public route.")
+        with patch.dict(
+            "os.environ",
+            {"VORTEX_UPI_QR_IMAGE_URL": "", "VORTEX_UPI_QR_LABEL": ""},
+        ):
+            handler.do_GET()
+
+        self.assertEqual(handler.responses[-1][0], 200)
+        self.assertTrue(handler.responses[-1][1]["upiQrIsDemo"])
+
+    def test_catalog_accepts_a_bounded_batch_of_current_cart_products(self):
+        first = self.create_product()
+        second = self.create_product(seller_uid="second-seller")
+        handler = self.request_handler(
+            path=f"/api/shop/products?productIds={first['id']},{second['id']}&limit=48"
+        )
+        handler.get_shop_products()
+
+        status, response = handler.responses[-1]
+        self.assertEqual(status, 200)
+        self.assertEqual({item["id"] for item in response["products"]}, {first["id"], second["id"]})
+
+    def test_public_runtime_config_points_to_the_railway_api_origin(self):
+        handler = self.request_handler(path="/vortex-config.json")
+        handler.serve_fixed_asset = lambda path, _content_type, **_kwargs: handler.send_json(
+            200, json.loads(path.read_text(encoding="utf-8"))
+        )
+        with patch.dict("os.environ", {"VORTEX_API_BASE_URL": ""}):
+            handler.do_GET()
+
+        self.assertEqual(handler.responses[-1][0], 200)
+        self.assertEqual(
+            handler.responses[-1][1]["apiBaseUrl"],
+            "https://vortex-buldhana-production-3578eef3.up.railway.app",
+        )
+
     def test_normal_user_cannot_create_or_edit_products(self):
         request = {
             "sellerUsername": "local.seller",
@@ -189,6 +245,8 @@ class VortexShopTests(unittest.TestCase):
         below_threshold = self.request_handler(
             {
                 "items": [{"productId": product["id"], "quantity": 1}],
+                "checkoutReference": "VS-250101-00000001",
+                "expectedTotalPaise": 14000,
                 "buyerUsername": "buyer.user",
                 "buyerName": "Buyer Example",
                 "buyerPhone": "9876543210",
@@ -196,6 +254,7 @@ class VortexShopTests(unittest.TestCase):
                 "dropCity": "Buldhana",
                 "dropPin": "443001",
                 "paymentMethod": "UPI_QR",
+                "upiReference": "ABCD123456789",
             },
             uid="buyer-uid",
         )
@@ -209,6 +268,29 @@ class VortexShopTests(unittest.TestCase):
         self.assertEqual(order["buyerName"], "Buyer Example")
         self.assertEqual(order["buyerPhone"], "9876543210")
         self.assertEqual(order["paymentMethod"], "UPI_QR")
+        self.assertEqual(order["paymentStatus"], "PAYMENT_PENDING_VERIFICATION")
+        self.assertEqual(order["upiReference"], "ABCD123456789")
+        self.assertEqual(order["id"], "VS-250101-00000001")
+
+        duplicate = self.request_handler(
+            {
+                "items": [{"productId": product["id"], "quantity": 1}],
+                "checkoutReference": "VS-250101-00000001",
+                "expectedTotalPaise": 14000,
+                "buyerUsername": "buyer.user",
+                "buyerName": "Buyer Example",
+                "buyerPhone": "9876543210",
+                "dropAddress": "12 Ganesh Nagar, Buldhana",
+                "dropCity": "Buldhana",
+                "dropPin": "443001",
+                "paymentMethod": "UPI_QR",
+                "upiReference": "ABCD123456789",
+            },
+            uid="buyer-uid",
+        )
+        duplicate.create_marketplace_checkout()
+        self.assertEqual(duplicate.responses[-1][0], 200)
+        self.assertEqual(duplicate.responses[-1][1]["orders"][0]["id"], order["id"])
 
         buyer_dashboard = self.request_handler(uid="buyer-uid")
         buyer_dashboard.get_shop_dashboard()
@@ -226,6 +308,8 @@ class VortexShopTests(unittest.TestCase):
         above_threshold = self.request_handler(
             {
                 "items": [{"productId": product["id"], "quantity": 2}],
+                "checkoutReference": "VS-250101-00000002",
+                "expectedTotalPaise": 25000,
                 "buyerUsername": "buyer.user",
                 "buyerName": "Buyer Example",
                 "buyerPhone": "9876543210",
@@ -242,6 +326,8 @@ class VortexShopTests(unittest.TestCase):
         self.assertEqual(response["orders"][0]["quantity"], 2)
         self.assertEqual(response["orders"][0]["deliveryFeePaise"], 0)
         self.assertEqual(response["orders"][0]["totalPaise"], 25000)
+        self.assertEqual(response["orders"][0]["paymentStatus"], "pending")
+        self.assertEqual(response["orders"][0]["upiReference"], "")
 
         threshold_product = self.create_product(
             seller_uid="threshold-seller",
@@ -250,6 +336,8 @@ class VortexShopTests(unittest.TestCase):
         at_threshold = self.request_handler(
             {
                 "items": [{"productId": threshold_product["id"], "quantity": 1}],
+                "checkoutReference": "VS-250101-00000003",
+                "expectedTotalPaise": 19900,
                 "buyerUsername": "buyer.user",
                 "buyerName": "Buyer Example",
                 "buyerPhone": "9876543210",
@@ -265,6 +353,138 @@ class VortexShopTests(unittest.TestCase):
         self.assertEqual(status, 201)
         self.assertEqual(response["orders"][0]["deliveryFeePaise"], 0)
         self.assertEqual(response["orders"][0]["totalPaise"], 19900)
+
+    def test_cart_checkout_rate_limits_user_and_phone(self):
+        product = self.create_product()
+        status = 0
+        for index in range(agent.SHOP_CHECKOUT_RATE_LIMIT + 1):
+            checkout = self.request_handler(
+                {
+                    "items": [{"productId": product["id"], "quantity": 1}],
+                    "checkoutReference": f"VS-250101-{index + 1:08X}",
+                    "expectedTotalPaise": 14000,
+                    "buyerUsername": "buyer.user",
+                    "buyerName": "Buyer Example",
+                    "buyerPhone": "9876543210",
+                    "dropAddress": "12 Ganesh Nagar, Buldhana",
+                    "dropCity": "Buldhana",
+                    "dropPin": "443001",
+                    "paymentMethod": "COD",
+                },
+                uid="buyer-uid",
+            )
+            checkout.create_marketplace_checkout()
+            status = checkout.responses[-1][0]
+        self.assertEqual(status, 429)
+
+    def test_cart_checkout_requires_buyer_details_and_current_total(self):
+        product = self.create_product()
+        valid = {
+            "items": [{"productId": product["id"], "quantity": 1}],
+            "checkoutReference": "VS-250101-00000001",
+            "expectedTotalPaise": 14000,
+            "buyerUsername": "buyer.user",
+            "buyerName": "Buyer Example",
+            "buyerPhone": "9876543210",
+            "dropAddress": "12 Ganesh Nagar, Buldhana",
+            "dropCity": "Buldhana",
+            "dropPin": "443001",
+            "paymentMethod": "COD",
+        }
+        invalid_cases = (
+            {"buyerName": "  "},
+            {"buyerPhone": "123"},
+            {"dropAddress": ""},
+            {"expectedTotalPaise": 15000},
+        )
+        for overrides in invalid_cases:
+            with self.subTest(overrides=overrides):
+                request = {**valid, **overrides}
+                checkout = self.request_handler(request, uid="buyer-uid")
+                checkout.create_marketplace_checkout()
+                self.assertEqual(checkout.responses[-1][0], 400)
+
+    def test_owner_and_approved_unblocked_partner_can_place_self_orders(self):
+        cases = (
+            (agent.VORTEX_OWNER_UID, "admin", False),
+            ("approved-partner", "approved_seller", True),
+        )
+        for index, (uid, role, approved) in enumerate(cases, start=1):
+            with self.subTest(uid=uid):
+                product = self.create_product(seller_uid=uid)
+                checkout = self.request_handler(
+                    {
+                        "items": [{"productId": product["id"], "quantity": 1}],
+                        "checkoutReference": f"VS-250101-{index:08X}",
+                        "expectedTotalPaise": 14000,
+                        "buyerUsername": "buyer.user",
+                        "buyerName": "Buyer Example",
+                        "buyerPhone": "9876543210",
+                        "dropAddress": "12 Ganesh Nagar, Buldhana",
+                        "dropCity": "Buldhana",
+                        "dropPin": "443001",
+                        "paymentMethod": "COD",
+                    },
+                    uid=uid,
+                    username="buyer.user",
+                    role=role,
+                    approved=approved,
+                )
+                checkout.create_marketplace_checkout()
+
+                status, response = checkout.responses[-1]
+                self.assertEqual(status, 201)
+                self.assertEqual(response["orders"][0]["deliverySlots"], "12 PM & 6 PM")
+                if uid == agent.VORTEX_OWNER_UID:
+                    owner_queue = self.request_handler(
+                        uid=agent.VORTEX_OWNER_UID,
+                        username=agent.VORTEX_OWNER_USERNAME,
+                        role="admin",
+                        approved=False,
+                    )
+                    owner_queue.get_owner_order_queue()
+                    queued_orders = owner_queue.responses[-1][1]["orders"]
+                    self.assertIn(response["orders"][0]["id"], [order["id"] for order in queued_orders])
+
+    def test_normal_or_blocked_seller_cannot_self_order(self):
+        for index, (uid, role, approved, blocked) in enumerate(
+            (
+                ("normal-user", "user", False, False),
+                ("blocked-partner", "approved_seller", True, True),
+            ),
+            start=1,
+        ):
+            with self.subTest(uid=uid):
+                product = self.create_product(seller_uid=uid)
+                if blocked:
+                    with agent.connect_database() as connection:
+                        connection.execute(
+                            "INSERT INTO blocked_sellers (user_id, blocked_by, blocked_at) VALUES (?, ?, ?)",
+                            (uid, "owner", 1),
+                        )
+                checkout = self.request_handler(
+                    {
+                        "items": [{"productId": product["id"], "quantity": 1}],
+                        "checkoutReference": f"VS-250101-{index:08X}",
+                        "expectedTotalPaise": 14000,
+                        "buyerUsername": "buyer.user",
+                        "buyerName": "Buyer Example",
+                        "buyerPhone": "9876543210",
+                        "dropAddress": "12 Ganesh Nagar, Buldhana",
+                        "dropCity": "Buldhana",
+                        "dropPin": "443001",
+                        "paymentMethod": "COD",
+                    },
+                    uid=uid,
+                    username="buyer.user",
+                    role=role,
+                    approved=approved,
+                )
+                checkout.create_marketplace_checkout()
+
+                status, response = checkout.responses[-1]
+                self.assertEqual(status, 400)
+                self.assertIn("own listing", response["error"])
 
     def test_cart_checkout_rejects_invalid_quantity_and_buyer_phone(self):
         product = self.create_product()
@@ -327,6 +547,28 @@ class VortexShopTests(unittest.TestCase):
         self.assertEqual(status, 201)
         self.assertEqual(response["orders"][0]["paymentMethod"], "RAZORPAY")
         self.assertEqual(response["orders"][0]["paymentStatus"], "paid")
+
+    def test_upi_qr_configuration_defaults_to_demo_and_accepts_owner_environment(self):
+        with patch.dict(
+            "os.environ",
+            {"VORTEX_UPI_QR_IMAGE_URL": "", "VORTEX_UPI_QR_LABEL": ""},
+        ):
+            preview = agent.AadiHandler.shop_config()
+        self.assertTrue(preview["upiQrIsDemo"])
+        self.assertEqual(preview["upiQrImageUrl"], "/vortex-upi-qr-preview.svg")
+        self.assertIn("DEMO / PREVIEW", preview["upiQrLabel"])
+
+        with patch.dict(
+            "os.environ",
+            {
+                "VORTEX_UPI_QR_IMAGE_URL": "https://payments.example/upi.png",
+                "VORTEX_UPI_QR_LABEL": "VORTEX official UPI",
+            },
+        ):
+            live = agent.AadiHandler.shop_config()
+        self.assertFalse(live["upiQrIsDemo"])
+        self.assertEqual(live["upiQrImageUrl"], "https://payments.example/upi.png")
+        self.assertEqual(live["upiQrLabel"], "VORTEX official UPI")
 
     def test_product_mrp_is_returned_and_cannot_be_lower_than_selling_price(self):
         product = self.create_product(mrp_paise=25000)
@@ -904,6 +1146,9 @@ class VortexShopTests(unittest.TestCase):
         self.assertIn("payment_id", order_columns)
         self.assertIn("payment_order_id", order_columns)
         self.assertIn("payment_status", order_columns)
+        self.assertIn("delivery_slots", order_columns)
+        self.assertIn("upi_reference", order_columns)
+        self.assertIn("checkout_reference", order_columns)
         market_tier_column = next(row for row in product_info if row["name"] == "market_tier")
         self.assertEqual(market_tier_column["dflt_value"], "'local'")
 

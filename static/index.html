@@ -3072,11 +3072,25 @@
     .cart-nav-count { position: absolute; top: -2px; right: calc(50% - 24px); display: grid; min-width: 16px; height: 16px; place-items: center; padding: 0 4px; border: 1px solid #000; border-radius: 99px; background: #ed344f; color: #fff; font-size: 8px; font-weight: 850; line-height: 1; }
     .cart-nav-count[hidden] { display: none; }
     .cart-checkout-modal { z-index: 120; }
+    #cart-checkout-form[hidden], #cart-checkout-confirmation[hidden] { display: none; }
     .cart-checkout-summary { display: grid; gap: 5px; padding: 11px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-raised); color: var(--muted); font-size: 10px; }
     .cart-checkout-summary strong { color: var(--text); }
     .cart-payment-options { display: grid; gap: 8px; }
     .cart-payment-options label { display: flex; align-items: center; gap: 8px; padding: 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-raised); color: var(--text); }
     .cart-payment-options input { width: auto; min-height: 0; accent-color: var(--accent); }
+    .cart-upi-qr-panel { display: grid; grid-template-columns: minmax(100px, 150px) minmax(0, 1fr); align-items: center; gap: 12px; padding: 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-raised); }
+    .cart-upi-qr-panel[hidden], .cart-upi-reference[hidden], .cart-upi-demo-warning[hidden] { display: none; }
+    .cart-upi-qr-panel img { display: block; width: 100%; aspect-ratio: 1; object-fit: contain; border-radius: 8px; background: #fff; }
+    .cart-upi-qr-copy { display: grid; gap: 6px; min-width: 0; color: var(--muted); font-size: 11px; line-height: 1.4; }
+    .cart-upi-qr-copy strong, .cart-upi-qr-copy code { color: var(--text); overflow-wrap: anywhere; }
+    .cart-upi-demo-warning { margin: 0; color: #ffca7a; font-size: 10px; line-height: 1.4; }
+    .cart-order-confirmation { display: grid; gap: 10px; padding-top: 6px; color: var(--text); }
+    .cart-order-confirmation[hidden] { display: none; }
+    .cart-order-confirmation h3, .cart-order-confirmation p { margin: 0; }
+    .cart-order-confirmation code { overflow-wrap: anywhere; color: var(--accent); }
+    .cart-order-confirmation-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .cart-order-confirmation-actions button { min-height: 40px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-raised); color: var(--text); font-weight: 750; }
+    .guest-order-payment-status { display: inline-flex; width: fit-content; margin-top: 5px; padding: 3px 7px; border: 1px solid var(--border); border-radius: 99px; color: var(--text); font-size: 9px; font-weight: 800; }
     .cart-checkout-help { margin: 0; color: var(--muted); font-size: 9px; line-height: 1.45; }
     body.cart-mode #app-content { width: min(100%, 960px); }
     @media (max-width: 620px) {
@@ -4262,10 +4276,36 @@
               <label><input type="radio" name="cart-payment" value="COD" checked> Cash on Delivery (COD)</label>
               <label><input type="radio" name="cart-payment" value="UPI_QR"> UPI QR</label>
             </div>
-            <p class="cart-checkout-help">UPI QR orders are recorded as pending; payment verification is not processed in VORTEX yet. Delivery is limited to Buldhana PIN 443001.</p>
+            <section class="cart-upi-qr-panel" id="cart-upi-qr-panel" aria-label="UPI payment QR" hidden>
+              <img id="cart-upi-qr-image" alt="Owner-configured UPI payment QR">
+              <div class="cart-upi-qr-copy">
+                <strong id="cart-upi-qr-label"></strong>
+                <span>Order total: <strong id="cart-upi-order-total"></strong></span>
+                <span>Order ID: <code id="cart-upi-order-id"></code></span>
+                <span>Buldhana Delivery · 12 PM &amp; 6 PM</span>
+                <p class="cart-upi-demo-warning" id="cart-upi-demo-warning" hidden>Preview only — this is not a payment QR. Do not send money until the owner configures the real bank QR.</p>
+              </div>
+            </section>
+            <label class="cart-upi-reference" id="cart-upi-reference-label" for="cart-upi-reference" hidden>Optional UTR / payment reference
+              <input id="cart-upi-reference" maxlength="50" pattern="[A-Za-z0-9/-]{1,50}" autocomplete="off" placeholder="Enter UTR after paying">
+            </label>
+            <p class="cart-checkout-help">UPI orders remain PAYMENT_PENDING_VERIFICATION until checked by the owner; never marked paid automatically. You can switch back to COD before placing your order. Delivery is limited to Buldhana PIN 443001.</p>
             <p id="cart-checkout-status" role="status" aria-live="polite"></p>
             <button type="submit" id="cart-checkout-submit">Place order</button>
           </form>
+          <section class="cart-order-confirmation" id="cart-checkout-confirmation" aria-live="polite" hidden>
+            <h3>Order confirmed</h3>
+            <p>Order ID: <code id="cart-confirmation-order-id"></code></p>
+            <p id="cart-confirmation-total"></p>
+            <p id="cart-confirmation-delivery-status"></p>
+            <p id="cart-confirmation-payment-status"></p>
+            <p id="cart-confirmation-slots"></p>
+            <p id="cart-confirmation-order-items" hidden></p>
+            <div class="cart-order-confirmation-actions">
+              <button type="button" id="cart-confirmation-view-orders">View Orders</button>
+              <button type="button" id="cart-confirmation-continue">Continue Shopping</button>
+            </div>
+          </section>
         </div>
       </section>
 
@@ -4904,7 +4944,9 @@
         }
       });
       let vortexApiBaseOrigin = window.location.origin;
-      const vortexApiBaseUrlPromise = vortexNativeFetch("/vortex-config.json", { cache: "no-store" })
+      const vortexApiBaseUrlPromise = window.location.protocol === "file:"
+        ? Promise.resolve("")
+        : vortexNativeFetch("/vortex-config.json", { cache: "no-store" })
         .then((response) => response.ok ? response.json() : null)
         .then((config) => {
           if (!config?.apiBaseUrl) return "";
@@ -4912,6 +4954,7 @@
           if (apiUrl.protocol !== "https:" || apiUrl.username || apiUrl.password) {
             throw new Error("The cloud API base URL must use HTTPS.");
           }
+          if (["localhost", "127.0.0.1", "[::1]"].includes(window.location.hostname)) return "";
           vortexApiBaseOrigin = apiUrl.origin;
           return apiUrl.origin;
         })
@@ -4919,6 +4962,43 @@
           console.error("Could not load the Vortex cloud API configuration.", error);
           return "";
         });
+      async function readVortexApiJson(response, action) {
+        let body;
+        try {
+          body = await response.text();
+        } catch {
+          throw new Error(`${action} response could not be read.`);
+        }
+        if (!response.ok) {
+          let serverMessage = "";
+          try {
+            const payload = JSON.parse(body);
+            if (typeof payload?.error === "string") serverMessage = payload.error;
+          } catch {
+            serverMessage = "";
+          }
+          const hint = response.status === 401
+            ? "Please sign in if prompted; public product browsing should not require seller access."
+            : response.status === 403
+              ? "Public catalog browsing should work without seller approval. Retry, or contact support if it continues."
+              : response.status >= 500
+                ? "The service may be temporarily unavailable. Please retry."
+                : "";
+          throw new Error(
+            `${action} failed (HTTP ${response.status})${serverMessage ? `: ${serverMessage}` : "."} ${hint}`.trim(),
+          );
+        }
+        let result;
+        try {
+          result = JSON.parse(body);
+        } catch {
+          throw new Error(`${action} returned a non-JSON response. Check that the VORTEX API server is running.`);
+        }
+        if (!result || typeof result !== "object" || Array.isArray(result)) {
+          throw new Error(`${action} returned an invalid response.`);
+        }
+        return result;
+      }
       function resolveVortexApiResponse(value, apiBaseUrl) {
         if (typeof value === "string" && /^\/media\//.test(value)) {
           return new URL(value, apiBaseUrl).href;
@@ -4931,6 +5011,10 @@
           ]));
         }
         return value;
+      }
+      function isPublicCatalogRead(url, method) {
+        return method === "GET"
+          && ["/api/shop/products", "/api/shop/config"].includes(url.pathname);
       }
       function isVortexMediaUrl(source, pathPattern) {
         try {
@@ -4979,8 +5063,14 @@
         const requestTarget = typeof input === "string" || input instanceof URL ? input : input.url;
         const requestUrl = new URL(requestTarget, window.location.href);
         const requestMethod = String(init.method || (input instanceof Request ? input.method : "GET")).toUpperCase();
+        if (window.location.protocol === "file:" && requestUrl.pathname.startsWith("/api/")) {
+          throw new Error(
+            "VORTEX APIs cannot be reached from file://. Open VORTEX through a local server or its Railway/Firebase URL.",
+          );
+        }
         const isVortexApiCall = requestUrl.origin === window.location.origin && requestUrl.pathname.startsWith("/api/");
-        if (isVortexApiCall && !["HEAD", "OPTIONS"].includes(requestMethod)) {
+        if (isVortexApiCall && !["HEAD", "OPTIONS"].includes(requestMethod)
+            && !isPublicCatalogRead(requestUrl, requestMethod)) {
           try {
             const token = await window.VortexFirebaseAuth.getIdToken();
             const headers = new Headers(input instanceof Request ? input.headers : undefined);
@@ -18941,6 +19031,9 @@
           city: "Buldhana",
           pinCode: "443001",
           deliveryFeePaise: 5000,
+          upiQrImageUrl: "/vortex-upi-qr-preview.svg",
+          upiQrLabel: "DEMO / PREVIEW — replace with the real bank QR before accepting UPI",
+          upiQrIsDemo: true,
           mapCenter: DEFAULT_SHOP_MAP_CENTER,
           mapBounds: DEFAULT_SHOP_MAP_BOUNDS,
           areaZones: DEFAULT_SHOP_AREA_ZONES
@@ -19711,8 +19804,7 @@
           }
           try {
             const response = await fetch(`/api/shop/products?${query}`, { cache: "no-store" });
-            const result = await response.json();
-            if (!response.ok) throw new Error(result.error || `Related listings could not load (${response.status}).`);
+            const result = await readVortexApiJson(response, "Related V-Shop listings");
             if (!Array.isArray(result.products)) throw new Error("The related listings response is invalid.");
             if (requestId !== productDetailRequestId) return;
             const showDemoProducts = ["localhost", "127.0.0.1"].includes(window.location.hostname);
@@ -19925,8 +20017,7 @@
               cache: "no-store",
               signal: shopAbortController?.signal
             });
-            const result = await response.json();
-            if (!response.ok) throw new Error(result.error || `V-Shop could not load (${response.status}).`);
+            const result = await readVortexApiJson(response, "V-Shop products");
             if (requestId !== shopRequestId) return;
             const mapCenter = result.mapCenter || DEFAULT_SHOP_MAP_CENTER;
             const mapBounds = result.mapBounds || DEFAULT_SHOP_MAP_BOUNDS;
@@ -19979,7 +20070,7 @@
               : `No ${marketLabel} listings match these filters.`;
           } catch (error) {
             if (error.name === "AbortError" || requestId !== shopRequestId) return;
-            console.error("Could not load V-Shop products.", error);
+            console.warn("Could not load V-Shop products; showing a retry state.", error);
             shopEmptyState.hidden = true;
             shopFeedStatus.textContent = error instanceof TypeError
               ? "Could not connect to the Vortex shop server. Restart the server and try again."
@@ -20067,8 +20158,7 @@
               "/api/shop/products?featured=1&trending=1&limit=4&offset=0",
               { cache: "no-store" },
             );
-            const result = await response.json();
-            if (!response.ok) throw new Error(result.error || `Trending products could not load (${response.status}).`);
+            const result = await readVortexApiJson(response, "Trending products");
             if (!Array.isArray(result.products)) throw new Error("The trending products response is invalid.");
             if (requestId !== homeProductRequestId) return;
             const products = result.products.filter((product) =>
@@ -20087,7 +20177,7 @@
             status.hidden = true;
           } catch (error) {
             if (requestId !== homeProductRequestId) return;
-            console.error("Could not load VORTEX Home trending products.", error);
+            console.warn("Could not load VORTEX Home trending products; showing a retry state.", error);
             status.textContent = `Trending products could not load: ${error.message}`;
             retry.hidden = false;
           }
@@ -20155,8 +20245,7 @@
           shopDashboardStatus.textContent = "Loading your local listings and orders…";
           try {
             const response = await fetch("/api/shop/dashboard", { cache: "no-store" });
-            const result = await response.json();
-            if (!response.ok) throw new Error(result.error || `Seller dashboard could not load (${response.status}).`);
+            const result = await readVortexApiJson(response, "Seller dashboard");
             if (!Array.isArray(result.products) || !Array.isArray(result.orders)) {
               throw new Error("The seller dashboard response is invalid.");
             }
@@ -20260,6 +20349,7 @@
           loadingCartProducts: false,
           addressEditingIndex: -1,
         };
+        let cartCheckoutSubmitting = false;
         const guestFallbackProducts = [
           {
             id: "guest-fallback-kirana",
@@ -20470,19 +20560,15 @@
 
         async function guestApiFetch(path, options = {}) {
           const headers = new Headers(options.headers || {});
+          const method = String(options.method || "GET").toUpperCase();
+          const requestUrl = new URL(path, window.location.href);
           if (options.body && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
-          if (firebaseUserId && window.VortexFirebaseAuth) {
+          if (firebaseUserId && window.VortexFirebaseAuth
+              && !isPublicCatalogRead(requestUrl, method)) {
             headers.set("Authorization", `Bearer ${await window.VortexFirebaseAuth.getIdToken()}`);
           }
           const response = await fetch(path, { ...options, headers, cache: "no-store" });
-          let result;
-          try {
-            result = await response.json();
-          } catch {
-            throw new Error(`Vortex server returned invalid JSON (${response.status}).`);
-          }
-          if (!response.ok) throw new Error(result.error || `Request failed (${response.status}).`);
-          return result;
+          return readVortexApiJson(response, "VORTEX request");
         }
 
         function guestProductImage(product) {
@@ -20588,11 +20674,28 @@
             title.textContent = order.title;
             const detail = document.createElement("small");
             const paymentLabel = order.paymentMethod === "UPI_QR" ? "UPI QR" : (order.paymentMethod || "COD");
-            detail.textContent = `${order.status} · ${order.quantity > 1 ? `${order.quantity} × ` : ""}${formatShopPrice(order.totalPaise)} · ${paymentLabel} · ${order.id}`;
+            const checkoutReference = order.checkoutReference && order.checkoutReference !== order.id
+              ? ` · Checkout ${order.checkoutReference}`
+              : "";
+            detail.textContent = `${order.status} · ${order.quantity > 1 ? `${order.quantity} × ` : ""}${formatShopPrice(order.totalPaise)} · ${paymentLabel} · ${order.id}${checkoutReference}`;
             copy.append(title, detail);
+            const paymentStatus = document.createElement("small");
+            paymentStatus.className = "guest-order-payment-status";
+            paymentStatus.textContent = order.paymentStatus === "PAYMENT_PENDING_VERIFICATION"
+              ? "PAYMENT PENDING VERIFICATION"
+              : `Payment: ${order.paymentStatus || "pending"}`;
+            copy.append(paymentStatus);
+            if (order.upiReference) {
+              const reference = document.createElement("small");
+              reference.textContent = `UTR/reference: ${order.upiReference}`;
+              copy.append(reference);
+            }
             const status = document.createElement("strong");
             status.textContent = order.status;
             row.append(copy, status);
+            const delivery = document.createElement("small");
+            delivery.textContent = `Buldhana delivery slots: ${order.deliverySlots || "12 PM & 6 PM"}`;
+            copy.append(delivery);
             container.append(row);
           });
         }
@@ -20600,8 +20703,7 @@
         async function loadGuestPopular() {
           try {
             const response = await fetch("/api/shop/products?limit=24&offset=0", { cache: "no-store" });
-            const result = await response.json();
-            if (!response.ok) throw new Error(result.error || `Product request failed (${response.status}).`);
+            const result = await readVortexApiJson(response, "V-Shop products");
             const products = new Map(guestState.products.map((product) => [product.id, product]));
             (Array.isArray(result.products) ? result.products : [])
               .forEach((product) => products.set(product.id, product));
@@ -20941,7 +21043,38 @@
           try {
             const buyer = await ensureFirebaseProfile();
             if (!buyer) return;
+            const config = await guestApiFetch("/api/shop/config");
+            if (typeof config.city !== "string" || !/^\d{6}$/.test(config.pinCode)
+                || typeof config.upiQrImageUrl !== "string"
+                || typeof config.upiQrLabel !== "string"
+                || typeof config.upiQrIsDemo !== "boolean") {
+              throw new Error("The Buldhana checkout configuration is invalid.");
+            }
+            shopConfig = {
+              ...shopConfig,
+              ...config,
+              upiQrImageUrl: new URL(config.upiQrImageUrl, vortexApiBaseOrigin).href
+            };
+            const productIds = selected.map((item) => item.id);
+            const productResult = await guestApiFetch(
+              `/api/shop/products?productIds=${encodeURIComponent(productIds.join(","))}&limit=48&offset=0`,
+            );
+            if (!Array.isArray(productResult.products)) {
+              throw new Error("Current product prices could not be verified. Please retry checkout.");
+            }
+            const refreshedProducts = new Map(
+              productResult.products.map((product) => [product.id, product]),
+            );
+            if (selected.some((item) => !refreshedProducts.has(item.id))) {
+              throw new Error("One or more cart listings are no longer available. Refresh your cart.");
+            }
+            const productMap = guestCartProductMap();
+            refreshedProducts.forEach((product, id) => productMap.set(id, product));
+            guestState.products = [...productMap.values()];
             const form = document.querySelector("#cart-checkout-form");
+            form.hidden = false;
+            document.querySelector("#cart-checkout-confirmation").hidden = true;
+            document.querySelector("#cart-checkout-heading").textContent = "Buldhana Checkout";
             form.reset();
             document.querySelector("#cart-buyer-name").value =
               currentUser?.name || profile.displayName || buyer.name || "";
@@ -20955,16 +21088,16 @@
               `input[name="cart-payment"][value="${guestState.payment === "UPI" ? "UPI_QR" : "COD"}"]`,
             );
             if (payment) payment.checked = true;
-            const productMap = guestCartProductMap();
             const subtotal = selected.reduce((total, item) =>
               total + (Number(guestCartResolvedProduct(item, productMap)?.pricePaise) || 0) * item.quantity, 0);
             const fee = subtotal > 0 && subtotal < 19_900 ? 1_500 : 0;
+            const total = subtotal + fee;
             const summary = document.querySelector("#cart-checkout-summary");
             summary.replaceChildren();
             [
               [`${selected.reduce((count, item) => count + item.quantity, 0)} selected item(s)`, formatShopPrice(subtotal)],
               ["Delivery", fee ? formatShopPrice(fee) : "Free"],
-              ["Total", formatShopPrice(subtotal + fee)],
+              ["Total", formatShopPrice(total)],
             ].forEach(([label, value], index) => {
               const row = document.createElement("div");
               row.className = "cart-delivery-copy";
@@ -20975,6 +21108,17 @@
               row.append(name, amount);
               summary.append(row);
             });
+            form.dataset.expectedTotalPaise = String(total);
+            form.dataset.checkoutReference = createShopCheckoutReference();
+            document.querySelector("#cart-upi-qr-image").src = shopConfig.upiQrImageUrl;
+            document.querySelector("#cart-upi-qr-image").alt = shopConfig.upiQrIsDemo
+              ? "Demo preview UPI QR placeholder"
+              : shopConfig.upiQrLabel;
+            document.querySelector("#cart-upi-qr-label").textContent = shopConfig.upiQrLabel;
+            document.querySelector("#cart-upi-order-total").textContent = formatShopPrice(total);
+            document.querySelector("#cart-upi-order-id").textContent = form.dataset.checkoutReference;
+            document.querySelector("#cart-upi-demo-warning").hidden = !shopConfig.upiQrIsDemo;
+            updateCartCheckoutPaymentMode();
             document.querySelector("#cart-checkout-status").textContent = "";
             document.querySelector("#cart-checkout-modal").hidden = false;
             document.querySelector("#cart-buyer-name").focus();
@@ -20982,6 +21126,28 @@
             console.error("Could not prepare V-Cart checkout.", error);
             guestToast(`Could not open checkout: ${error.message}`);
           }
+        }
+
+        function createShopCheckoutReference() {
+          if (!window.crypto?.getRandomValues) {
+            throw new Error("Secure order references are unavailable in this browser. Refresh VORTEX and retry.");
+          }
+          const bytes = new Uint8Array(4);
+          window.crypto.getRandomValues(bytes);
+          const suffix = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0"))
+            .join("").toUpperCase();
+          const date = new Date().toISOString().slice(2, 10).replace(/-/g, "");
+          return `VS-${date}-${suffix}`;
+        }
+
+        function updateCartCheckoutPaymentMode() {
+          const form = document.querySelector("#cart-checkout-form");
+          const isUpi = new FormData(form).get("cart-payment") === "UPI_QR";
+          document.querySelector("#cart-upi-qr-panel").hidden = !isUpi;
+          document.querySelector("#cart-upi-reference-label").hidden = !isUpi;
+          if (!isUpi) document.querySelector("#cart-upi-reference").value = "";
+          guestState.payment = isUpi ? "UPI" : "COD";
+          localStorage.setItem(guestStorageKeys.payment, guestState.payment);
         }
 
         function guestToggleWishlist(productId) {
@@ -21441,8 +21607,11 @@
           });
           document.querySelector("#cart-proceed").addEventListener("click", openGuestCartCheckout);
           document.querySelector("#cart-continue-shopping").addEventListener("click", () => showView("shop"));
+          document.querySelectorAll('input[name="cart-payment"]').forEach((input) =>
+            input.addEventListener("change", updateCartCheckoutPaymentMode));
           document.querySelector("#cart-checkout-form").addEventListener("submit", async (event) => {
             event.preventDefault();
+            if (cartCheckoutSubmitting) return;
             const form = event.currentTarget;
             const submit = document.querySelector("#cart-checkout-submit");
             const status = document.querySelector("#cart-checkout-status");
@@ -21453,14 +21622,20 @@
                 : "Select at least one item to place an order.";
               return;
             }
+            cartCheckoutSubmitting = true;
             submit.disabled = true;
+            submit.textContent = "Placing order…";
+            submit.setAttribute("aria-busy", "true");
             status.textContent = "Saving your Buldhana order…";
             try {
               const buyer = await ensureFirebaseProfile();
               if (!buyer) throw new Error("Sign in to place your V-Cart order.");
+              const paymentMethod = new FormData(form).get("cart-payment");
               const response = await guestApiFetch("/api/marketplace/checkout", {
                 method: "POST",
                 body: JSON.stringify({
+                  checkoutReference: form.dataset.checkoutReference,
+                  expectedTotalPaise: Number(form.dataset.expectedTotalPaise),
                   items: selected.map((item) => ({ productId: item.id, quantity: item.quantity })),
                   buyerUsername: buyer.username,
                   buyerName: document.querySelector("#cart-buyer-name").value.trim(),
@@ -21468,7 +21643,10 @@
                   dropAddress: document.querySelector("#cart-delivery-address").value.trim(),
                   dropCity: shopConfig.city,
                   dropPin: shopConfig.pinCode,
-                  paymentMethod: new FormData(form).get("cart-payment"),
+                  paymentMethod,
+                  upiReference: paymentMethod === "UPI_QR"
+                    ? document.querySelector("#cart-upi-reference").value.trim()
+                    : "",
                 }),
               });
               if (!Array.isArray(response.orders) || response.orders.length !== selected.length) {
@@ -21477,17 +21655,51 @@
               const purchasedIds = new Set(selected.map((item) => item.id));
               guestState.cart = guestState.cart.filter((item) => !purchasedIds.has(item.id));
               guestWriteJson(guestStorageKeys.cart, guestState.cart);
-              document.querySelector("#cart-checkout-modal").hidden = true;
               renderGuestCart();
               await loadGuestOrders();
-              const orderIds = response.orders.map((order) => order.id).join(", ");
-              guestToast(`Order placed: ${orderIds}. It is now in Your Orders.`);
+              const firstOrder = response.orders[0];
+              const orderIds = response.orders.map((order) => order.id);
+              document.querySelector("#cart-confirmation-order-id").textContent =
+                firstOrder.checkoutReference || firstOrder.id;
+              document.querySelector("#cart-confirmation-total").textContent =
+                `Order total: ${formatShopPrice(response.totalPaise)}`;
+              document.querySelector("#cart-confirmation-delivery-status").textContent =
+                `Delivery status: ${firstOrder.status}`;
+              document.querySelector("#cart-confirmation-payment-status").textContent =
+                paymentMethod === "UPI_QR"
+                  ? `Payment status: ${firstOrder.paymentStatus}`
+                  : `Payment status: COD · ${firstOrder.paymentStatus || "pending"}`;
+              document.querySelector("#cart-confirmation-slots").textContent =
+                `Buldhana delivery slots: ${firstOrder.deliverySlots || "12 PM & 6 PM"}`;
+              const itemIds = document.querySelector("#cart-confirmation-order-items");
+              itemIds.hidden = orderIds.length < 2;
+              itemIds.textContent = orderIds.length > 1
+                ? `Item order IDs: ${orderIds.join(", ")}`
+                : "";
+              form.hidden = true;
+              document.querySelector("#cart-checkout-heading").textContent = "Order Confirmation";
+              document.querySelector("#cart-checkout-confirmation").hidden = false;
+              document.querySelector("#cart-confirmation-view-orders").focus();
+              guestToast("Your order was saved and is available in V-Guest Orders.");
             } catch (error) {
               console.error("Could not place the V-Cart order.", error);
               status.textContent = error.message;
             } finally {
+              cartCheckoutSubmitting = false;
               submit.disabled = false;
+              submit.textContent = "Place order";
+              submit.removeAttribute("aria-busy");
             }
+          });
+          document.querySelector("#cart-confirmation-view-orders").addEventListener("click", () => {
+            document.querySelector("#cart-checkout-modal").hidden = true;
+            showView("guest");
+            window.requestAnimationFrame(() =>
+              document.querySelector("#guest-orders").scrollIntoView({ behavior: "smooth", block: "start" }));
+          });
+          document.querySelector("#cart-confirmation-continue").addEventListener("click", () => {
+            document.querySelector("#cart-checkout-modal").hidden = true;
+            showView("shop");
           });
           document.querySelectorAll("[data-cart-close]").forEach((button) =>
             button.addEventListener("click", () => {
@@ -21921,8 +22133,7 @@
                 imageData: shopProductImageData
               })
             });
-            const result = await response.json();
-            if (!response.ok) throw new Error(result.error || `Product could not be published (${response.status}).`);
+            const result = await readVortexApiJson(response, "Product listing");
             document.querySelector("#shop-sell-modal").hidden = true;
             showReelFeedback(seller.temporary
               ? `Your item is listed as @${seller.username}; you can update your profile username later.`
@@ -21960,8 +22171,7 @@
                 areaZone: shopSelectedDeliveryLocation?.areaZone ?? ""
               })
             });
-            const result = await response.json();
-            if (!response.ok) throw new Error(result.error || `Order could not be created (${response.status}).`);
+            const result = await readVortexApiJson(response, "Order");
             document.querySelector("#shop-checkout-modal").hidden = true;
             activeShopProduct = null;
             showReelFeedback(`Order ${result.order.id} saved · awaiting local delivery assignment.`);

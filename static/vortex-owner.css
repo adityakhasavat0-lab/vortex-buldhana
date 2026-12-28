@@ -32,6 +32,8 @@ main { width: min(1060px, calc(100% - 32px)); margin: 24px auto 60px; }
 .request-row, .seller-row, .order-row { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; padding: 12px; border: 1px solid var(--border); border-radius: 11px; background: var(--surface-2); }
 .request-row strong, .seller-row strong, .order-row strong { display: block; }
 .request-row small, .seller-row small, .order-row small { color: var(--muted); font-size: 10px; }
+.order-row > div:first-child small { display: block; margin-top: 5px; }
+.order-row .payment-pending-verification { color: var(--gold); font-weight: 800; }
 .row-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 7px; }
 .row-actions button { min-height: 34px; padding: 7px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); font-size: 10px; font-weight: 750; }
 .row-actions .accept { border-color: #4ade8055; background: #4ade8017; color: #86efac; }
