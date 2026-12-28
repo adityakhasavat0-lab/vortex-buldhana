@@ -737,6 +737,95 @@
       .shop-quick-view-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; margin-top: 14px; }
       .shop-quick-view-actions button { min-width: 0; min-height: 38px; padding: 7px 8px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface-raised); color: var(--text); cursor: pointer; font-size: 10px; font-weight: 750; }
       .shop-quick-view-actions [data-shop-quick-add] { border-color: var(--accent); background: var(--accent); color: #fff; }
+      .product-detail[hidden] { display: none; }
+      .product-detail { position: fixed; z-index: 24; inset: calc(62px + env(safe-area-inset-top, 0px)) 0 calc(66px + env(safe-area-inset-bottom, 0px)); overflow: hidden; background: var(--background); color: var(--text); }
+      .product-detail-shell { display: flex; width: min(100%, 760px); height: 100%; flex-direction: column; margin: 0 auto; border-right: 1px solid var(--border); border-left: 1px solid var(--border); background: var(--background); }
+      .product-detail-header { position: sticky; z-index: 2; top: 0; display: flex; min-height: 48px; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 12px; border-bottom: 1px solid var(--border); background: color-mix(in srgb, var(--surface) 92%, transparent); backdrop-filter: blur(16px); }
+      .product-detail-header-copy { min-width: 0; overflow: hidden; color: var(--muted); font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+      .product-detail-header-actions { display: flex; flex: 0 0 auto; gap: 6px; }
+      .product-detail-header button, .product-detail-gallery-action { display: grid; width: 35px; height: 35px; place-items: center; border: 1px solid var(--border); border-radius: 50%; background: var(--surface-raised); color: var(--text); cursor: pointer; font-size: 16px; }
+      .product-detail-back { display: flex !important; width: auto !important; min-width: 35px; grid-auto-flow: column; gap: 5px; padding: 0 9px; border-radius: 11px !important; font-size: 10px !important; font-weight: 750; }
+      .product-detail-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 10px 12px 18px; scrollbar-gutter: stable; }
+      .product-detail-gallery { position: relative; overflow: hidden; border: 1px solid var(--border); border-radius: 17px; background: var(--surface); }
+      .product-detail-gallery-track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+      .product-detail-gallery-track::-webkit-scrollbar { display: none; }
+      .product-detail-slide { display: grid; flex: 0 0 100%; min-width: 0; aspect-ratio: 1.1; max-height: 430px; place-items: center; overflow: hidden; scroll-snap-align: center; background: radial-gradient(circle at 50% 40%, var(--surface-raised), var(--surface)); }
+      .product-detail-slide img { width: 100%; height: 100%; object-fit: contain; }
+      .product-detail-placeholder { color: var(--accent); font-size: 48px; }
+      .product-detail-discount { position: absolute; top: 12px; left: 12px; display: grid; width: 48px; height: 48px; place-items: center; border: 1px solid #50e4a688; border-radius: 50%; background: #071b14eF; color: #b7f7d1; font-size: 11px; font-weight: 850; box-shadow: 0 5px 18px #0005; }
+      .product-detail-gallery-tools { position: absolute; top: 12px; right: 12px; display: grid; gap: 7px; }
+      .product-detail-gallery-action[aria-pressed="true"] { border-color: #e58aa2; background: #fff0f3; color: #ad3154; }
+      .product-detail-gallery-dots { position: absolute; right: 10px; bottom: 10px; left: 10px; display: flex; justify-content: center; gap: 6px; pointer-events: none; }
+      .product-detail-gallery-dots button { width: 7px; height: 7px; padding: 0; border: 0; border-radius: 50%; background: #fff9; pointer-events: auto; }
+      .product-detail-gallery-dots button[aria-current="true"] { width: 18px; border-radius: 8px; background: var(--accent); }
+      .product-detail-seller-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; margin: 12px 1px 5px; color: var(--muted); font-size: 10px; }
+      .product-detail-seller-row strong { color: var(--text); font-size: 11px; }
+      .product-detail-bought { padding: 4px 7px; border: 1px solid #50e4a655; border-radius: 20px; background: #50e4a611; color: #83e9b5; font-size: 9px; font-weight: 750; }
+      .product-detail-title { margin: 5px 0 8px; font-size: clamp(19px, 5vw, 25px); line-height: 1.22; overflow-wrap: anywhere; }
+      .product-detail-rating { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--muted); font-size: 10px; }
+      .product-detail-rating-stars { color: #e8ad42; letter-spacing: .05em; }
+      .product-detail-price-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; margin: 11px 0 4px; }
+      .product-detail-price { color: #ffd48c; font-size: 24px; font-weight: 850; }
+      .product-detail-mrp { color: var(--muted); font-size: 12px; }
+      .product-detail-discount-copy { color: #83e9b5; font-size: 10px; font-weight: 800; }
+      .product-detail-stock { margin: 5px 0 0; color: #83e9b5; font-size: 10px; font-weight: 750; }
+      .product-detail-variants { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+      .product-detail-variants:empty { display: none; }
+      .product-detail-variant { padding: 5px 8px; border: 1px solid var(--border); border-radius: 20px; background: var(--surface-raised); color: var(--text); font-size: 9px; }
+      .product-detail-offers, .product-detail-trust, .product-detail-delivery { margin-top: 11px; padding: 11px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+      .product-detail-offers { display: flex; flex-wrap: wrap; gap: 6px; background: linear-gradient(110deg, var(--accent-soft), var(--surface)); }
+      .product-detail-offers span, .product-detail-trust span { color: var(--muted); font-size: 9px; line-height: 1.45; }
+      .product-detail-offers strong { color: var(--text); font-size: 10px; }
+      .product-detail-trust { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      .product-detail-delivery { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+      .product-detail-delivery-copy { display: grid; gap: 3px; min-width: 0; }
+      .product-detail-delivery-copy strong { font-size: 10px; }
+      .product-detail-delivery-copy small { color: var(--muted); font-size: 9px; }
+      .product-detail-delivery button { flex: 0 0 auto; min-height: 31px; padding: 5px 9px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface-raised); color: var(--accent); cursor: pointer; font-size: 9px; font-weight: 750; }
+      .product-detail-main-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0; }
+      .product-detail-quantity { display: flex; align-items: center; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+      .product-detail-quantity button { width: 34px; height: 38px; border: 0; background: transparent; color: var(--text); cursor: pointer; font-size: 16px; }
+      .product-detail-quantity output { min-width: 24px; text-align: center; font-size: 11px; font-weight: 800; }
+      .product-detail-add, .product-detail-buy, .product-detail-sticky-add { min-height: 40px; padding: 8px 12px; border: 1px solid var(--accent); border-radius: 10px; background: var(--accent-gradient); color: #fff; cursor: pointer; font-size: 10px; font-weight: 800; }
+      .product-detail-add { flex: 1 1 135px; }
+      .product-detail-buy { flex: 1 1 105px; border-color: var(--border); background: var(--surface-raised); color: var(--text); }
+      .product-detail-section { margin-top: 10px; padding: 12px; border: 1px solid var(--border); border-radius: 13px; background: var(--surface); }
+      .product-detail-section > summary { cursor: pointer; font-size: 12px; font-weight: 800; }
+      .product-detail-description { margin: 10px 0 0; color: var(--muted); font-size: 10px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+      .product-detail-specs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 10px 0 0; }
+      .product-detail-specs div { min-width: 0; padding: 8px; border-radius: 9px; background: var(--surface-raised); }
+      .product-detail-specs dt { color: var(--muted); font-size: 8px; }
+      .product-detail-specs dd { margin: 3px 0 0; font-size: 10px; font-weight: 700; overflow-wrap: anywhere; }
+      .product-detail-related { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+      .product-detail-related-card { min-width: 0; padding: 0; overflow: hidden; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-raised); color: var(--text); cursor: pointer; text-align: left; }
+      .product-detail-related-card img { display: block; width: 100%; aspect-ratio: 1.25; object-fit: cover; background: var(--surface); }
+      .product-detail-related-card span { display: block; padding: 7px; overflow: hidden; font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
+      .product-detail-related-empty, .product-detail-reviews-empty { margin: 10px 0 0; color: var(--muted); font-size: 10px; line-height: 1.5; }
+      .product-detail-review-list { display: grid; gap: 8px; margin-top: 10px; }
+      .product-detail-review { padding: 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-raised); }
+      .product-detail-review header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+      .product-detail-review header strong { font-size: 10px; }
+      .product-detail-review header span { color: #b47a00; font-size: 10px; }
+      .product-detail-review p { margin: 7px 0; color: var(--text); font-size: 10px; line-height: 1.45; overflow-wrap: anywhere; }
+      .product-detail-review-actions { display: flex; gap: 8px; }
+      .product-detail-review-actions button { min-height: 27px; padding: 4px 7px; border: 1px solid var(--border); border-radius: 7px; background: var(--surface); color: var(--muted); cursor: pointer; font-size: 8px; }
+      .product-detail-review-form { display: grid; gap: 8px; margin-top: 11px; }
+      .product-detail-review-form label { display: grid; gap: 4px; color: var(--muted); font-size: 9px; }
+      .product-detail-review-form select, .product-detail-review-form textarea { width: 100%; min-height: 36px; padding: 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-raised); color: var(--text); font: inherit; font-size: 10px; }
+      .product-detail-review-form textarea { min-height: 74px; resize: vertical; }
+      .product-detail-review-form button { min-height: 36px; border: 0; border-radius: 9px; background: var(--accent); color: #fff; cursor: pointer; font-size: 10px; font-weight: 800; }
+      .product-detail-review-note { margin: 0; color: var(--muted); font-size: 8px; }
+      .product-detail-sticky { display: flex; flex: 0 0 auto; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px max(8px, env(safe-area-inset-bottom)); border-top: 1px solid var(--border); background: color-mix(in srgb, var(--surface) 94%, transparent); box-shadow: 0 -7px 22px #0002; backdrop-filter: blur(16px); }
+      .product-detail-sticky[hidden] { display: none; }
+      .product-detail-sticky-price { min-width: 0; overflow: hidden; font-size: 13px; font-weight: 850; text-overflow: ellipsis; white-space: nowrap; }
+      .product-detail-sticky-add { flex: 0 0 auto; min-width: 135px; }
+      :root[data-vortex-theme="white"] .product-detail { background: var(--background); }
+      :root[data-vortex-theme="white"] .product-detail-discount { border-color: #a3d1b5; background: #e8f6ee; color: #175b3f; }
+      :root[data-vortex-theme="white"] .product-detail-bought, :root[data-vortex-theme="white"] .product-detail-stock { border-color: #a3d1b5; color: #1f6a45; }
+      :root[data-vortex-theme="white"] .product-detail-price { color: #795000; }
+      :root[data-vortex-theme="white"] .product-detail-discount-copy { color: #1f6a45; }
+      :root[data-vortex-theme="white"] .product-detail-gallery { box-shadow: var(--card-glow); }
+      :root[data-theme="cyber-glow"] .product-detail-shell, :root[data-theme="cyber-glow"] .product-detail-gallery, :root[data-theme="cyber-glow"] .product-detail-section { border-color: var(--glass-border); box-shadow: var(--card-glow); }
       #view-shop .shop-product-card { border-color: var(--glass-border); }
       body.shop-mode #app-content { width: min(100%, 1120px); }
       @media (min-width: 700px) {
@@ -3591,6 +3680,110 @@
               </div>
             </article>
           </section>
+        </section>
+
+        <section class="product-detail" id="product-detail" role="dialog" aria-modal="true" aria-labelledby="product-detail-title" aria-hidden="true" hidden>
+          <div class="product-detail-shell">
+            <header class="product-detail-header">
+              <button type="button" class="product-detail-back" id="product-detail-back" aria-label="Back to previous screen">← <span>Back</span></button>
+              <span class="product-detail-header-copy" id="product-detail-header-seller">VORTEX Marketplace</span>
+              <div class="product-detail-header-actions">
+                <button type="button" id="product-detail-search" aria-label="Search VORTEX" title="Search">⌕</button>
+                <button type="button" id="product-detail-cart" aria-label="Open V-Cart" title="V-Cart">🛒</button>
+              </div>
+            </header>
+            <div class="product-detail-scroll" id="product-detail-scroll" tabindex="0">
+              <section class="product-detail-gallery" aria-label="Product images">
+                <div class="product-detail-gallery-track" id="product-detail-gallery-track"></div>
+                <span class="product-detail-discount" id="product-detail-discount" hidden></span>
+                <div class="product-detail-gallery-tools">
+                  <button type="button" class="product-detail-gallery-action" id="product-detail-save" aria-label="Save to V-Guest Lists" aria-pressed="false">♡</button>
+                  <button type="button" class="product-detail-gallery-action" id="product-detail-share" aria-label="Share product">↗</button>
+                </div>
+                <div class="product-detail-gallery-dots" id="product-detail-gallery-dots" aria-label="Product image pages"></div>
+              </section>
+              <div class="product-detail-seller-row">
+                <div><strong id="product-detail-seller"></strong><span id="product-detail-seller-line"></span></div>
+                <span class="product-detail-bought">Bought in Buldhana</span>
+              </div>
+              <h1 class="product-detail-title" id="product-detail-title"></h1>
+              <div class="product-detail-rating" id="product-detail-rating" aria-label="Customer rating">
+                <span class="product-detail-rating-stars" id="product-detail-rating-stars">☆☆☆☆☆</span>
+                <span id="product-detail-rating-copy">No ratings yet · Be the first to review</span>
+              </div>
+              <div class="product-detail-price-row">
+                <strong class="product-detail-price" id="product-detail-price"></strong>
+                <del class="product-detail-mrp" id="product-detail-mrp" hidden></del>
+                <span class="product-detail-discount-copy" id="product-detail-discount-copy" hidden></span>
+              </div>
+              <p class="product-detail-stock" id="product-detail-stock">Available for order</p>
+              <div class="product-detail-variants" id="product-detail-variants"></div>
+              <section class="product-detail-offers" aria-label="Payment offers">
+                <strong>Payment options</strong>
+                <span>Cash on Delivery available</span>
+                <span>UPI QR available at checkout</span>
+              </section>
+              <section class="product-detail-trust" aria-label="VORTEX delivery and shopping policies">
+                <span>Free Delivery ₹199+</span><span>₹15 delivery below ₹199</span>
+                <span>COD available in Buldhana</span><span>Ask seller about return or replacement before checkout</span>
+              </section>
+              <section class="product-detail-delivery" aria-label="Buldhana delivery">
+                <div class="product-detail-delivery-copy">
+                  <strong>Buldhana Delivery · 2 Slots (12 PM &amp; 6 PM)</strong>
+                  <small id="product-detail-delivery-area">Buldhana · PIN 443001</small>
+                </div>
+                <button type="button" id="product-detail-edit-area">Edit area</button>
+              </section>
+              <div class="product-detail-main-actions">
+                <div class="product-detail-quantity" role="group" aria-label="Product quantity">
+                  <button type="button" id="product-detail-quantity-decrease" aria-label="Decrease quantity">−</button>
+                  <output id="product-detail-quantity">1</output>
+                  <button type="button" id="product-detail-quantity-increase" aria-label="Increase quantity">+</button>
+                </div>
+                <button type="button" class="product-detail-add" id="product-detail-add">Add to V-Cart</button>
+                <button type="button" class="product-detail-buy" id="product-detail-buy">Buy Now</button>
+              </div>
+              <details class="product-detail-section" open>
+                <summary>Features &amp; Description</summary>
+                <p class="product-detail-description" id="product-detail-description"></p>
+              </details>
+              <details class="product-detail-section">
+                <summary>Specs &amp; Key Details</summary>
+                <dl class="product-detail-specs" id="product-detail-specs"></dl>
+              </details>
+              <section class="product-detail-section" aria-labelledby="product-detail-related-heading">
+                <h2 class="product-detail-section-heading" id="product-detail-related-heading">Customers Also Viewed</h2>
+                <div class="product-detail-related" id="product-detail-related"></div>
+                <p class="product-detail-related-empty" id="product-detail-related-empty" hidden>No related listings yet.</p>
+              </section>
+              <section class="product-detail-section" aria-labelledby="product-detail-reviews-heading">
+                <h2 class="product-detail-section-heading" id="product-detail-reviews-heading">Customer Reviews</h2>
+                <div id="product-detail-review-summary"></div>
+                <div class="product-detail-review-list" id="product-detail-review-list"></div>
+                <p class="product-detail-reviews-empty" id="product-detail-reviews-empty">No ratings yet. Share an honest review after your experience.</p>
+                <form class="product-detail-review-form" id="product-detail-review-form">
+                  <label for="product-detail-review-rating">Your rating
+                    <select id="product-detail-review-rating" required>
+                      <option value="5">★★★★★ · Excellent</option>
+                      <option value="4">★★★★☆ · Good</option>
+                      <option value="3">★★★☆☆ · Okay</option>
+                      <option value="2">★★☆☆☆ · Poor</option>
+                      <option value="1">★☆☆☆☆ · Very poor</option>
+                    </select>
+                  </label>
+                  <label for="product-detail-review-copy">Write a Review
+                    <textarea id="product-detail-review-copy" maxlength="800" placeholder="Share a helpful, honest review…" required></textarea>
+                  </label>
+                  <p class="product-detail-review-note">Reviews are saved on this device only and are not verified or shared with sellers.</p>
+                  <button type="submit">Save review on this device</button>
+                </form>
+              </section>
+            </div>
+            <footer class="product-detail-sticky" id="product-detail-sticky" hidden>
+              <strong class="product-detail-sticky-price" id="product-detail-sticky-price"></strong>
+              <button type="button" class="product-detail-sticky-add" id="product-detail-sticky-add">Add to V-Cart</button>
+            </footer>
+          </div>
         </section>
 
         <section class="view cart-view" id="view-cart" data-view="cart" aria-label="V-Cart">
@@ -18724,6 +18917,14 @@
         const shopQuickView = document.querySelector("#shop-quick-view");
         let shopQuickViewTrigger = null;
         let shopQuickViewProductId = "";
+        const productDetail = document.querySelector("#product-detail");
+        let productDetailProductId = "";
+        let productDetailTrigger = null;
+        let productDetailQuantity = 1;
+        let productDetailRequestId = 0;
+        let productDetailPreviousScrollTop = 0;
+        let productDetailPreviousWindowScrollY = 0;
+        let productDetailHistoryEntry = false;
         const shopDashboardStatus = document.querySelector("#shop-dashboard-status");
         const shopDashboardProducts = document.querySelector("#shop-dashboard-products");
         const shopDashboardOrders = document.querySelector("#shop-dashboard-orders");
@@ -19222,7 +19423,7 @@
           main.type = "button";
           main.className = "shop-product-main";
           main.dataset.shopQuickView = product.id;
-          main.setAttribute("aria-label", `Quick view ${product.title}`);
+          main.setAttribute("aria-label", `View details for ${product.title}`);
           const media = document.createElement("span");
           media.className = "shop-product-media";
           const { image, fallback } = createShopProductImage(product, "shop-product-image");
@@ -19326,6 +19527,374 @@
           if (trigger?.isConnected) trigger.focus();
         }
 
+        function productDetailReviews(productId) {
+          const key = `vortex.product-reviews.v1:${productId}`;
+          try {
+            const value = JSON.parse(localStorage.getItem(key) || "[]");
+            if (!Array.isArray(value)) {
+              console.error("Saved product reviews must be an array.");
+              return [];
+            }
+            return value.filter((review) =>
+              review && typeof review.id === "string"
+              && typeof review.author === "string"
+              && typeof review.text === "string"
+              && Number.isInteger(review.rating) && review.rating >= 1 && review.rating <= 5
+            ).slice(0, 50);
+          } catch (error) {
+            if (!(error instanceof SyntaxError)) throw error;
+            console.error("Could not parse saved product reviews.", error);
+            return [];
+          }
+        }
+
+        function saveProductDetailReviews(productId, reviews) {
+          localStorage.setItem(
+            `vortex.product-reviews.v1:${productId}`,
+            JSON.stringify(reviews.slice(0, 50)),
+          );
+        }
+
+        function renderProductDetailReviews() {
+          const productId = productDetailProductId;
+          if (!productId) return;
+          const reviews = productDetailReviews(productId);
+          const average = reviews.length
+            ? reviews.reduce((total, review) => total + review.rating, 0) / reviews.length
+            : 0;
+          const stars = document.querySelector("#product-detail-rating-stars");
+          stars.textContent = average
+            ? `${"★".repeat(Math.round(average))}${"☆".repeat(5 - Math.round(average))}`
+            : "☆☆☆☆☆";
+          document.querySelector("#product-detail-rating-copy").textContent = reviews.length
+            ? `${average.toFixed(1)} · ${reviews.length} review${reviews.length === 1 ? "" : "s"} on this device`
+            : "No ratings yet · Be the first to review";
+          const container = document.querySelector("#product-detail-review-list");
+          const empty = document.querySelector("#product-detail-reviews-empty");
+          container.replaceChildren();
+          empty.hidden = reviews.length > 0;
+          reviews.slice().reverse().forEach((review) => {
+            const article = document.createElement("article");
+            article.className = "product-detail-review";
+            article.dataset.productReviewId = review.id;
+            const header = document.createElement("header");
+            const author = document.createElement("strong");
+            author.textContent = review.author;
+            const rating = document.createElement("span");
+            rating.textContent = `${"★".repeat(review.rating)}${"☆".repeat(5 - review.rating)}`;
+            header.append(author, rating);
+            const copy = document.createElement("p");
+            copy.textContent = review.text;
+            const actions = document.createElement("div");
+            actions.className = "product-detail-review-actions";
+            const helpful = document.createElement("button");
+            helpful.type = "button";
+            helpful.dataset.reviewAction = "helpful";
+            helpful.dataset.reviewId = review.id;
+            helpful.textContent = `Helpful · ${Number.isSafeInteger(review.helpful) ? review.helpful : 0}`;
+            const report = document.createElement("button");
+            report.type = "button";
+            report.dataset.reviewAction = "report";
+            report.dataset.reviewId = review.id;
+            report.textContent = review.reported ? "Reported on this device" : "Report";
+            report.disabled = Boolean(review.reported);
+            actions.append(helpful, report);
+            article.append(header, copy, actions);
+            container.append(article);
+          });
+        }
+
+        function productDetailImageSources(product) {
+          const candidates = Array.isArray(product.images)
+            ? product.images.map((image) =>
+              typeof image === "string" ? image : image?.imageData || image?.url || "")
+            : [];
+          const primary = guestProductImage(product);
+          if (primary) candidates.unshift(primary);
+          return [...new Set(candidates.filter((source) =>
+            typeof source === "string" && source.length > 0
+            && (source.startsWith("data:image/") || source.startsWith("/media/")
+              || source.startsWith("https://"))))].slice(0, 8);
+        }
+
+        function renderProductDetailGallery(product) {
+          const track = document.querySelector("#product-detail-gallery-track");
+          const dots = document.querySelector("#product-detail-gallery-dots");
+          const sources = productDetailImageSources(product);
+          if (!sources.length) sources.push("");
+          track.replaceChildren();
+          dots.replaceChildren();
+          sources.forEach((source, index) => {
+            const slide = document.createElement("div");
+            slide.className = "product-detail-slide";
+            if (source) {
+              const image = document.createElement("img");
+              image.src = source;
+              image.alt = `${product.title} image ${index + 1}`;
+              image.loading = index === 0 ? "eager" : "lazy";
+              image.addEventListener("error", () => {
+                const placeholder = document.createElement("span");
+                placeholder.className = "product-detail-placeholder";
+                placeholder.setAttribute("aria-hidden", "true");
+                placeholder.textContent = "✦";
+                slide.replaceChildren(placeholder);
+              }, { once: true });
+              slide.append(image);
+            } else {
+              const placeholder = document.createElement("span");
+              placeholder.className = "product-detail-placeholder";
+              placeholder.setAttribute("aria-hidden", "true");
+              placeholder.textContent = "✦";
+              slide.append(placeholder);
+            }
+            track.append(slide);
+            if (sources.length > 1) {
+              const dot = document.createElement("button");
+              dot.type = "button";
+              dot.setAttribute("aria-label", `Show product image ${index + 1}`);
+              dot.setAttribute("aria-current", String(index === 0));
+              dot.dataset.productDetailSlide = String(index);
+              dots.append(dot);
+            }
+          });
+          dots.hidden = sources.length < 2;
+          const discount = shopProductDiscount(product);
+          const discountBadge = document.querySelector("#product-detail-discount");
+          discountBadge.hidden = !discount;
+          discountBadge.textContent = discount ? `-${discount}%` : "";
+        }
+
+        function renderProductDetailRelated(product) {
+          const related = new Map();
+          [shopProductCache, homeProductsById, guestProductMap()].forEach((catalog) => {
+            catalog.forEach((candidate) => {
+              if (candidate.id !== product.id && candidate.isDemo !== true
+                  && (candidate.category === product.category
+                    || candidate.marketTier === product.marketTier)) {
+                related.set(candidate.id, candidate);
+              }
+            });
+          });
+          const container = document.querySelector("#product-detail-related");
+          container.replaceChildren();
+          [...related.values()].slice(0, 4).forEach((candidate) => {
+            container.append(createProductDetailRelatedCard(candidate));
+          });
+          document.querySelector("#product-detail-related-empty").hidden = related.size > 0;
+        }
+
+        function createProductDetailRelatedCard(product) {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "product-detail-related-card";
+          button.dataset.productDetailRelated = product.id;
+          const source = guestProductImage(product);
+          const image = document.createElement("img");
+          image.src = source || "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 90'%3E%3Crect width='120' height='90' fill='%23141426'/%3E%3Ctext x='60' y='52' fill='%23b85cff' text-anchor='middle' font-size='24'%3E✦%3C/text%3E%3C/svg%3E";
+          image.alt = "";
+          image.loading = "lazy";
+          image.addEventListener("error", () => image.remove(), { once: true });
+          const title = document.createElement("span");
+          title.textContent = `${product.title} · ${formatShopPrice(product.pricePaise)}`;
+          button.append(image, title);
+          return button;
+        }
+
+        async function loadProductDetailRelated(product, requestId) {
+          const query = new URLSearchParams({
+            marketTier: product.marketTier === "premium" ? "premium" : "local",
+            limit: "12",
+            offset: "0",
+          });
+          if (typeof product.category === "string" && SHOP_CATEGORIES.includes(product.category)) {
+            query.set("category", product.category);
+          }
+          try {
+            const response = await fetch(`/api/shop/products?${query}`, { cache: "no-store" });
+            const result = await response.json();
+            if (!response.ok) throw new Error(result.error || `Related listings could not load (${response.status}).`);
+            if (!Array.isArray(result.products)) throw new Error("The related listings response is invalid.");
+            if (requestId !== productDetailRequestId) return;
+            const showDemoProducts = ["localhost", "127.0.0.1"].includes(window.location.hostname);
+            result.products.filter((candidate) =>
+              candidate && (showDemoProducts || candidate.isDemo !== true)).forEach((candidate) => {
+              shopProductCache.set(candidate.id, candidate);
+              cacheShopProductForGuest(candidate);
+            });
+            renderProductDetailRelated(product);
+          } catch (error) {
+            if (requestId !== productDetailRequestId) return;
+            console.error("Could not load related V-Shop products.", error);
+            const empty = document.querySelector("#product-detail-related-empty");
+            empty.hidden = false;
+            empty.textContent = "Related listings could not load right now.";
+          }
+        }
+
+        function renderProductDetail(product) {
+          productDetailProductId = product.id;
+          productDetailQuantity = 1;
+          shopProductCache.set(product.id, product);
+          cacheShopProductForGuest(product);
+          recordGuestViewedProduct(product);
+          document.querySelector("#product-detail-header-seller").textContent =
+            shopSellerLabel(product);
+          document.querySelector("#product-detail-seller").textContent =
+            product.sellerUid === vortexOwnerUid
+              || String(product.sellerUsername || "").toLowerCase() === vortexOwnerUsername
+              ? "Sold by VORTEX Official"
+              : "Sold by VORTEX approved partner";
+          document.querySelector("#product-detail-seller-line").textContent =
+            ` · ${shopSellerLabel(product)}`;
+          document.querySelector("#product-detail-title").textContent =
+            String(product.title || "VORTEX product");
+          document.querySelector("#product-detail-price").textContent =
+            formatShopPrice(product.pricePaise);
+          document.querySelector("#product-detail-sticky-price").textContent =
+            formatShopPrice(product.pricePaise);
+          document.querySelector("#product-detail-description").textContent =
+            String(product.description || "").trim() || "No extra description provided.";
+          document.querySelector("#product-detail-stock").textContent =
+            product.active === false ? "Currently unavailable" : "Available for order";
+          const discount = shopProductDiscount(product);
+          const mrp = document.querySelector("#product-detail-mrp");
+          mrp.hidden = !discount;
+          mrp.textContent = discount ? formatShopPrice(product.mrpPaise) : "";
+          const discountCopy = document.querySelector("#product-detail-discount-copy");
+          discountCopy.hidden = !discount;
+          discountCopy.textContent = discount ? `Save ${discount}%` : "";
+          const saved = guestState.wishlist.includes(product.id);
+          const saveButton = document.querySelector("#product-detail-save");
+          saveButton.setAttribute("aria-pressed", String(saved));
+          saveButton.setAttribute("aria-label", `${saved ? "Remove" : "Save"} ${product.title} ${saved ? "from" : "to"} V-Guest Lists`);
+          saveButton.textContent = saved ? "♥" : "♡";
+          document.querySelector("#product-detail-quantity").textContent =
+            String(productDetailQuantity);
+          const area = guestState.addresses[0]?.text
+            || shopSelectedDeliveryLocation?.addressLabel
+            || `${shopConfig.city} · PIN ${shopConfig.pinCode}`;
+          document.querySelector("#product-detail-delivery-area").textContent = area;
+          const variants = document.querySelector("#product-detail-variants");
+          variants.replaceChildren();
+          [["Variant", product.variant], ["Size", product.size], ["Color", product.color]]
+            .filter(([, value]) => typeof value === "string" && value.trim())
+            .forEach(([label, value]) => {
+              const chip = document.createElement("span");
+              chip.className = "product-detail-variant";
+              chip.textContent = `${label}: ${value.trim()}`;
+              variants.append(chip);
+            });
+          const specs = document.querySelector("#product-detail-specs");
+          specs.replaceChildren();
+          [
+            ["Category", product.category || "General"],
+            ["Market", product.marketTier === "premium" ? "Premium Market" : "Local Market"],
+            ["Seller", shopSellerLabel(product)],
+            ["Delivery", "Buldhana · PIN 443001"],
+            ["Orders", `${Number.isSafeInteger(product.salesCount) ? product.salesCount : 0} accepted orders`],
+            ["Availability", product.active === false ? "Unavailable" : "Available for order"],
+          ].forEach(([label, value]) => {
+            const item = document.createElement("div");
+            const term = document.createElement("dt");
+            term.textContent = label;
+            const description = document.createElement("dd");
+            description.textContent = String(value);
+            item.append(term, description);
+            specs.append(item);
+          });
+          renderProductDetailGallery(product);
+          renderProductDetailRelated(product);
+          renderProductDetailReviews();
+          document.querySelector("#product-detail-scroll").scrollTop = 0;
+          document.querySelector("#product-detail-sticky").hidden = true;
+        }
+
+        function openProductDetail(product, trigger) {
+          if (!product || !/^shop-[a-f0-9]{32}$/.test(product.id)
+              || (product.isDemo === true && !["localhost", "127.0.0.1"].includes(window.location.hostname))) {
+            guestToast("This product is not available.");
+            return;
+          }
+          if (!productDetailHistoryEntry) {
+            productDetailPreviousScrollTop = content.scrollTop;
+            productDetailPreviousWindowScrollY = window.scrollY;
+            productDetailTrigger = trigger instanceof HTMLElement ? trigger : null;
+            const state = history.state && typeof history.state === "object" ? history.state : {};
+            history.pushState({ ...state, productDetailId: product.id }, "", location.href);
+            productDetailHistoryEntry = true;
+          } else {
+            const state = history.state && typeof history.state === "object" ? history.state : {};
+            history.replaceState({ ...state, productDetailId: product.id }, "", location.href);
+          }
+          productDetail.hidden = false;
+          productDetail.setAttribute("aria-hidden", "false");
+          document.body.classList.add("product-detail-open");
+          const requestId = ++productDetailRequestId;
+          renderProductDetail(product);
+          document.querySelector("#product-detail-back").focus();
+          void loadProductDetailRelated(product, requestId);
+        }
+
+        function closeProductDetail(fromHistory = true) {
+          if (productDetail.hidden) return;
+          if (fromHistory && history.state?.productDetailId) {
+            history.back();
+            return;
+          }
+          if (!fromHistory && history.state?.productDetailId) {
+            const state = { ...history.state };
+            delete state.productDetailId;
+            history.replaceState(state, "", location.href);
+          }
+          productDetail.hidden = true;
+          productDetail.setAttribute("aria-hidden", "true");
+          document.body.classList.remove("product-detail-open");
+          productDetailHistoryEntry = false;
+          productDetailProductId = "";
+          productDetailRequestId += 1;
+          const trigger = productDetailTrigger;
+          productDetailTrigger = null;
+          requestAnimationFrame(() => {
+            content.scrollTop = productDetailPreviousScrollTop;
+            window.scrollTo({ top: productDetailPreviousWindowScrollY, behavior: "auto" });
+            if (trigger?.isConnected) trigger.focus();
+          });
+        }
+
+        function addProductDetailToCart(buyNow = false) {
+          const product = shopProductCache.get(productDetailProductId);
+          if (!product || product.active === false) {
+            guestToast("This product is currently unavailable.");
+            return;
+          }
+          const quantity = productDetailQuantity;
+          const existing = guestState.cart.find((item) => item.id === product.id);
+          if (existing) existing.quantity = Math.min(99, existing.quantity + quantity);
+          else guestState.cart.push({
+            id: product.id,
+            quantity,
+            selected: true,
+            snapshot: guestCartSnapshot(product),
+          });
+          if (buyNow) {
+            guestState.cart.forEach((item) => { item.selected = item.id === product.id; });
+          }
+          cacheShopProductForGuest(product);
+          guestWriteJson(guestStorageKeys.cart, guestState.cart);
+          renderGuestCart();
+          if (buyNow) {
+            closeProductDetail();
+            void openGuestCartCheckout();
+          } else {
+            guestToast(`${quantity} × ${product.title} added to V-Cart.`);
+          }
+        }
+
+        async function openProductDetailCart() {
+          closeProductDetail();
+          showView("cart");
+        }
+
         async function loadShopProducts(reset = true) {
           if (shopLoading && !reset) return;
           if (reset) {
@@ -19425,6 +19994,7 @@
         function createHomeProductCard(product) {
           const card = document.createElement("article");
           card.className = "home-product-card";
+          card.dataset.homeProductId = product.id;
           const media = document.createElement("div");
           media.className = "home-product-media";
           const source = guestProductImage(product);
@@ -20087,16 +20657,17 @@
           });
         }
 
-        function guestAddToCart(product) {
-          if (!product || !/^shop-[a-f0-9]{32}$/.test(product.id)) {
+        function guestAddToCart(product, quantity = 1) {
+          if (!product || !/^shop-[a-f0-9]{32}$/.test(product.id)
+              || !Number.isInteger(quantity) || quantity < 1 || quantity > 99) {
             guestToast("This preview item is not available for checkout.");
             return;
           }
           const existing = guestState.cart.find((item) => item.id === product.id);
-          if (existing) existing.quantity = Math.min(99, existing.quantity + 1);
+          if (existing) existing.quantity = Math.min(99, existing.quantity + quantity);
           else guestState.cart.push({
             id: product.id,
-            quantity: 1,
+            quantity,
             selected: true,
             snapshot: guestCartSnapshot(product),
           });
@@ -20105,7 +20676,7 @@
           guestState.products = [...cached.values()];
           guestWriteJson(guestStorageKeys.cart, guestState.cart);
           renderGuestCart();
-          guestToast(`${product.title} added to cart.`);
+          guestToast(`${quantity} × ${product.title} added to cart.`);
         }
 
         function guestCartProductMap() {
@@ -20685,6 +21256,12 @@
               if (product) guestAddToCart(product);
               return;
             }
+            const productCard = target.closest("[data-home-product-id]");
+            if (productCard) {
+              const product = homeProductsById.get(productCard.dataset.homeProductId);
+              if (product) openProductDetail(product, productCard);
+              return;
+            }
             if (target.closest("[data-home-menu]")) {
               showView("menu");
               return;
@@ -21098,7 +21675,144 @@
           }
         });
         document.addEventListener("keydown", (event) => {
+          if (!productDetail.hidden) {
+            if (event.key === "Escape") {
+              event.preventDefault();
+              closeProductDetail();
+              return;
+            }
+            if (event.key === "Tab") {
+              const focusable = [...productDetail.querySelectorAll(
+                'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+              )].filter((element) => element.getClientRects().length);
+              const first = focusable[0];
+              const last = focusable[focusable.length - 1];
+              if (!first || !last) return;
+              if (event.shiftKey && document.activeElement === first) {
+                event.preventDefault();
+                last.focus();
+              } else if (!event.shiftKey && document.activeElement === last) {
+                event.preventDefault();
+                first.focus();
+              }
+            }
+            return;
+          }
           if (event.key === "Escape" && !shopQuickView.hidden) closeShopQuickView();
+        });
+        document.querySelector("#product-detail-back").addEventListener("click", () =>
+          closeProductDetail());
+        document.querySelector("#product-detail-search").addEventListener("click", () => {
+          closeProductDetail(false);
+          document.querySelector("#open-search").click();
+        });
+        document.querySelector("#product-detail-cart").addEventListener("click", () => {
+          closeProductDetail(false);
+          showView("cart");
+        });
+        document.querySelector("#product-detail-save").addEventListener("click", () => {
+          const product = shopProductCache.get(productDetailProductId);
+          if (!product) return;
+          cacheShopProductForGuest(product);
+          guestToggleWishlist(product.id);
+          const saved = guestState.wishlist.includes(product.id);
+          const button = document.querySelector("#product-detail-save");
+          button.setAttribute("aria-pressed", String(saved));
+          button.setAttribute("aria-label", `${saved ? "Remove" : "Save"} ${product.title} ${saved ? "from" : "to"} V-Guest Lists`);
+          button.textContent = saved ? "♥" : "♡";
+          syncShopSaveButtons(product.id);
+        });
+        document.querySelector("#product-detail-share").addEventListener("click", () => {
+          if (productDetailProductId) void shareGuestCartProduct(productDetailProductId);
+        });
+        document.querySelector("#product-detail-edit-area").addEventListener("click", () => {
+          void openShopLocationPicker();
+        });
+        document.querySelector("#product-detail-quantity-decrease").addEventListener("click", () => {
+          productDetailQuantity = Math.max(1, productDetailQuantity - 1);
+          document.querySelector("#product-detail-quantity").textContent = String(productDetailQuantity);
+        });
+        document.querySelector("#product-detail-quantity-increase").addEventListener("click", () => {
+          productDetailQuantity = Math.min(99, productDetailQuantity + 1);
+          document.querySelector("#product-detail-quantity").textContent = String(productDetailQuantity);
+        });
+        document.querySelector("#product-detail-add").addEventListener("click", () =>
+          addProductDetailToCart());
+        document.querySelector("#product-detail-sticky-add").addEventListener("click", () =>
+          addProductDetailToCart());
+        document.querySelector("#product-detail-buy").addEventListener("click", () =>
+          addProductDetailToCart(true));
+        document.querySelector("#product-detail-gallery-track").addEventListener("scroll", (event) => {
+          const track = event.currentTarget;
+          const activeIndex = Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
+          document.querySelectorAll("[data-product-detail-slide]").forEach((button) => {
+            button.setAttribute("aria-current", String(Number(button.dataset.productDetailSlide) === activeIndex));
+          });
+        }, { passive: true });
+        document.querySelector("#product-detail-scroll").addEventListener("scroll", (event) => {
+          const mainActions = document.querySelector(".product-detail-main-actions");
+          const scrollBounds = event.currentTarget.getBoundingClientRect();
+          document.querySelector("#product-detail-sticky").hidden =
+            mainActions.getBoundingClientRect().bottom > scrollBounds.top;
+        }, { passive: true });
+        document.querySelector("#product-detail-gallery-dots").addEventListener("click", (event) => {
+          const button = event.target instanceof Element
+            ? event.target.closest("[data-product-detail-slide]") : null;
+          if (!button) return;
+          document.querySelectorAll(".product-detail-slide")[Number(button.dataset.productDetailSlide)]
+            ?.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+        });
+        document.querySelector("#product-detail-related").addEventListener("click", (event) => {
+          const button = event.target instanceof Element
+            ? event.target.closest("[data-product-detail-related]") : null;
+          const product = button ? shopProductCache.get(button.dataset.productDetailRelated) : null;
+          if (product) openProductDetail(product, button);
+        });
+        document.querySelector("#product-detail-review-list").addEventListener("click", (event) => {
+          const button = event.target instanceof Element
+            ? event.target.closest("[data-review-action]") : null;
+          if (!button || !productDetailProductId) return;
+          const reviews = productDetailReviews(productDetailProductId);
+          const review = reviews.find((item) => item.id === button.dataset.reviewId);
+          if (!review) return;
+          if (button.dataset.reviewAction === "helpful") {
+            review.helpful = Math.min(9999, (Number.isSafeInteger(review.helpful) ? review.helpful : 0) + 1);
+            guestToast("Helpful feedback saved on this device.");
+          } else if (button.dataset.reviewAction === "report" && !review.reported) {
+            review.reported = true;
+            guestToast("Report saved on this device. It was not sent to VORTEX.");
+          }
+          try {
+            saveProductDetailReviews(productDetailProductId, reviews);
+            renderProductDetailReviews();
+          } catch (error) {
+            guestToast(`Could not save review feedback: ${error.message}`);
+          }
+        });
+        document.querySelector("#product-detail-review-form").addEventListener("submit", (event) => {
+          event.preventDefault();
+          const productId = productDetailProductId;
+          const text = document.querySelector("#product-detail-review-copy").value.trim();
+          const rating = Number(document.querySelector("#product-detail-review-rating").value);
+          if (!productId || !text || !Number.isInteger(rating) || rating < 1 || rating > 5) return;
+          const reviews = productDetailReviews(productId);
+          reviews.push({
+            id: crypto.randomUUID(),
+            author: String(currentUser?.name || profile.displayName || "VORTEX Guest").slice(0, 60),
+            rating,
+            text: text.slice(0, 800),
+            helpful: 0,
+            reported: false,
+            createdAt: new Date().toISOString(),
+          });
+          try {
+            saveProductDetailReviews(productId, reviews);
+            event.currentTarget.reset();
+            renderProductDetailReviews();
+            guestToast("Review saved on this device.");
+          } catch (error) {
+            guestToast(`Could not save your review: ${error.message}`);
+          }
         });
         document.querySelector("#shop-sell-open").addEventListener("click", () => void openShopSellModal());
         document.querySelector("#shop-dashboard-add").addEventListener("click", () => void openShopSellModal());
@@ -21145,7 +21859,7 @@
           const cachedProduct = shopProductCache.get(productId);
           if (!cachedProduct) return;
           if (quickView) {
-            openShopQuickView(cachedProduct, quickView);
+            openProductDetail(cachedProduct, quickView);
           } else if (save) {
             cacheShopProductForGuest(cachedProduct);
             guestToggleWishlist(productId);
@@ -22363,6 +23077,7 @@
 
         function showView(name, updateHistory = true) {
           const previousView = currentView;
+          if (!productDetail.hidden) closeProductDetail(false);
           let requestedReelId = "";
           let requestedStoryId = "";
           if (typeof name === "string" && name.startsWith("reels/")) {
@@ -22821,9 +23536,26 @@
         });
         window.addEventListener("popstate", (event) => {
           syncChatHistoryState(event.state);
+          if (event.state?.productDetailId) {
+            const product = shopProductCache.get(event.state.productDetailId)
+              || homeProductsById.get(event.state.productDetailId)
+              || guestProductMap().get(event.state.productDetailId);
+            if (product) {
+              productDetailHistoryEntry = true;
+              productDetail.hidden = false;
+              productDetail.setAttribute("aria-hidden", "false");
+              document.body.classList.add("product-detail-open");
+              const requestId = ++productDetailRequestId;
+              renderProductDetail(product);
+              void loadProductDetailRelated(product, requestId);
+            }
+          } else if (!productDetail.hidden) {
+            closeProductDetail(false);
+          }
         });
         window.addEventListener("hashchange", () => {
           syncChatHistoryState(history.state);
+          if (!history.state?.productDetailId && !productDetail.hidden) closeProductDetail(false);
         });
         document.addEventListener("click", (event) => {
           if (!(event.target instanceof Element)) return;
