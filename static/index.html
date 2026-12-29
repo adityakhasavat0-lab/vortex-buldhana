@@ -3108,6 +3108,21 @@
     .cart-order-confirmation-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
     .cart-order-confirmation-actions button { min-height: 40px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-raised); color: var(--text); font-weight: 750; }
     .guest-order-payment-status { display: inline-flex; width: fit-content; margin-top: 5px; padding: 3px 7px; border: 1px solid var(--border); border-radius: 99px; color: var(--text); font-size: 9px; font-weight: 800; }
+    .guest-order-notifications { display: grid; gap: 7px; margin-bottom: 10px; }
+    .guest-order-notification { display: flex; align-items: center; justify-content: space-between; gap: 9px; padding: 9px 10px; border: 1px solid #7c3aed55; border-radius: 10px; background: #7c3aed12; }
+    .guest-order-notification small { display: block; color: var(--muted); font-size: 9px; }
+    .guest-order-notification button, .guest-order-open { min-height: 32px; padding: 6px 9px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); cursor: pointer; font-size: 9px; font-weight: 750; }
+    .guest-order-row { grid-template-columns: minmax(0, 1fr) auto; cursor: pointer; }
+    .guest-order-tracker, .guest-order-detail-tracker { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin-top: 9px; }
+    .guest-order-tracker span, .guest-order-detail-tracker span { padding-top: 6px; border-top: 2px solid var(--border); color: var(--muted); font-size: 8px; line-height: 1.25; }
+    .guest-order-tracker span.is-complete, .guest-order-detail-tracker span.is-complete { border-color: var(--accent); color: var(--text); }
+    .guest-order-detail-modal { z-index: 125; }
+    .guest-order-detail-card { display: grid; gap: 12px; }
+    .guest-order-detail-card > header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .guest-order-detail-card h2, .guest-order-detail-card p { margin: 0; }
+    .guest-order-detail-copy { display: grid; gap: 7px; color: var(--muted); font-size: 11px; }
+    .guest-order-detail-copy strong { color: var(--text); }
+    .cart-delivery-schedule { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
     .cart-checkout-help { margin: 0; color: var(--muted); font-size: 9px; line-height: 1.45; }
     body.cart-mode #app-content { width: min(100%, 960px); }
     @media (max-width: 620px) {
@@ -4063,6 +4078,7 @@
 
           <section class="guest-card" id="guest-orders">
             <header><div><h2>Your Orders</h2><p>Recent purchases and delivery status.</p></div><button type="button" id="guest-orders-refresh">Refresh</button></header>
+            <div id="guest-order-notifications" class="guest-order-notifications" aria-live="polite"></div>
             <div id="guest-orders-list" class="guest-order-list" aria-live="polite"></div>
           </section>
 
@@ -4300,6 +4316,10 @@
             <label for="cart-buyer-name">Name<input id="cart-buyer-name" maxlength="100" autocomplete="name" required></label>
             <label for="cart-buyer-phone">Phone<input id="cart-buyer-phone" type="tel" inputmode="numeric" autocomplete="tel" pattern="[6-9][0-9]{9}" maxlength="10" required></label>
             <label for="cart-delivery-address">Buldhana Area / Landmark<textarea id="cart-delivery-address" minlength="10" maxlength="500" placeholder="House, area, nearby landmark" required></textarea></label>
+            <div class="cart-delivery-schedule">
+              <label for="cart-delivery-date">Delivery date<input id="cart-delivery-date" type="date" required></label>
+              <label for="cart-delivery-slot">Delivery slot<select id="cart-delivery-slot" required><option value="12 PM">12 PM</option><option value="6 PM">6 PM</option></select></label>
+            </div>
             <div class="cart-payment-options" role="group" aria-label="Payment mode">
               <label><input type="radio" name="cart-payment" value="COD" checked> Cash on Delivery (COD)</label>
               <label><input type="radio" name="cart-payment" value="UPI_QR"> UPI QR</label>
@@ -4310,7 +4330,7 @@
                 <strong id="cart-upi-qr-label"></strong>
                 <span>Order total: <strong id="cart-upi-order-total"></strong></span>
                 <span>Order ID: <code id="cart-upi-order-id"></code></span>
-                <span>Buldhana Delivery · 12 PM &amp; 6 PM</span>
+                <span id="cart-upi-delivery-window">Buldhana Delivery · 12 PM</span>
                 <p class="cart-upi-demo-warning" id="cart-upi-demo-warning" hidden>Preview only — this is not a payment QR. Do not send money until the owner configures the real bank QR.</p>
               </div>
             </section>
@@ -4334,6 +4354,12 @@
               <button type="button" id="cart-confirmation-continue">Continue Shopping</button>
             </div>
           </section>
+        </div>
+      </section>
+      <section class="guest-modal guest-order-detail-modal" id="guest-order-detail-modal" role="dialog" aria-modal="true" aria-labelledby="guest-order-detail-heading" hidden>
+        <div class="guest-modal-card guest-order-detail-card">
+          <header><h2 id="guest-order-detail-heading">Order tracking</h2><button type="button" data-order-detail-close aria-label="Close order details">×</button></header>
+          <div id="guest-order-detail-content"></div>
         </div>
       </section>
 
@@ -17228,6 +17254,11 @@
               return;
             }
           }
+          if (notification.targetType === "shop_order") {
+            showView("guest");
+            void loadGuestOrders().then(() => openGuestOrderDetail(notification.targetId));
+            return;
+          }
           const targetId = notification.targetId;
           if (targetId) {
             const post = posts.find((item) => item.id === targetId) || seedPosts.find((item) => item.id === targetId);
@@ -20491,6 +20522,7 @@
         }
         const guestState = {
           orders: [],
+          orderNotifications: [],
           products: [],
           recent: readLocalState(guestStorageKeys.recent, {}),
           wishlist: readLocalState(guestStorageKeys.wishlist, []),
@@ -20794,11 +20826,13 @@
           try {
             if (!firebaseUserId || !isLoggedIn) {
               guestState.orders = [];
+              guestState.orderNotifications = [];
               renderGuestOrders();
               return;
             }
             const result = await guestApiFetch("/api/shop/dashboard");
             guestState.orders = Array.isArray(result.orders) ? result.orders : [];
+            guestState.orderNotifications = Array.isArray(result.notifications) ? result.notifications : [];
             renderGuestOrders();
           } catch (error) {
             guestCreateEmpty(container, `Could not load your orders: ${error.message}`);
@@ -20811,6 +20845,7 @@
 
         function renderGuestOrders() {
           const container = document.querySelector("#guest-orders-list");
+          renderGuestOrderNotifications();
           container.replaceChildren();
           if (!guestState.orders.length) {
             guestCreateEmpty(
@@ -20821,18 +20856,18 @@
             );
             return;
           }
-          guestState.orders.slice(0, 20).forEach((order) => {
+          groupGuestOrders(guestState.orders).slice(0, 20).forEach((order) => {
             const row = document.createElement("article");
             row.className = "guest-order-row";
+            row.tabIndex = 0;
+            row.setAttribute("role", "button");
+            row.dataset.guestOrderDetail = order.id;
             const copy = document.createElement("div");
             const title = document.createElement("strong");
-            title.textContent = order.title;
+            title.textContent = `${order.itemCount} item${order.itemCount === 1 ? "" : "s"} · ${order.id}`;
             const detail = document.createElement("small");
             const paymentLabel = order.paymentMethod === "UPI_QR" ? "UPI QR" : (order.paymentMethod || "COD");
-            const checkoutReference = order.checkoutReference && order.checkoutReference !== order.id
-              ? ` · Checkout ${order.checkoutReference}`
-              : "";
-            detail.textContent = `${order.status} · ${order.quantity > 1 ? `${order.quantity} × ` : ""}${formatShopPrice(order.totalPaise)} · ${paymentLabel} · ${order.id}${checkoutReference}`;
+            detail.textContent = `${order.status} · ${formatShopPrice(order.totalPaise)} · ${paymentLabel}`;
             copy.append(title, detail);
             const paymentStatus = document.createElement("small");
             paymentStatus.className = "guest-order-payment-status";
@@ -20845,14 +20880,144 @@
               reference.textContent = `UTR/reference: ${order.upiReference}`;
               copy.append(reference);
             }
-            const status = document.createElement("strong");
-            status.textContent = order.status;
-            row.append(copy, status);
             const delivery = document.createElement("small");
-            delivery.textContent = `Buldhana delivery slots: ${order.deliverySlots || "12 PM & 6 PM"}`;
+            delivery.textContent = `Delivery ETA: ${formatGuestOrderEta(order.deliveryDate, order.deliverySlot)}`;
             copy.append(delivery);
+            copy.append(createGuestOrderTracker(order.status, false));
+            const open = document.createElement("button");
+            open.type = "button";
+            open.className = "guest-order-open";
+            open.dataset.guestOrderDetail = order.id;
+            open.textContent = "Track";
+            row.append(copy, open);
             container.append(row);
           });
+        }
+
+        function groupGuestOrders(orders) {
+          const groups = new Map();
+          orders.forEach((order) => {
+            const id = order.checkoutReference || order.id;
+            let group = groups.get(id);
+            if (!group) {
+              group = { ...order, id, items: [], itemCount: 0, totalPaise: 0 };
+              groups.set(id, group);
+            }
+            group.items.push({ title: order.title, quantity: Number(order.quantity) || 1 });
+            group.itemCount += Number(order.quantity) || 1;
+            group.totalPaise += Number(order.totalPaise) || 0;
+            if (order.paymentStatus === "PAYMENT_PENDING_VERIFICATION") {
+              group.paymentStatus = order.paymentStatus;
+            }
+            if (order.upiReference) group.upiReference = order.upiReference;
+          });
+          return [...groups.values()];
+        }
+
+        function formatGuestOrderEta(deliveryDate, deliverySlot) {
+          if (!deliveryDate) return `Buldhana · ${deliverySlot || "12 PM"}`;
+          const date = new Date(`${deliveryDate}T00:00:00+05:30`);
+          const dateLabel = Number.isNaN(date.getTime())
+            ? deliveryDate
+            : new Intl.DateTimeFormat("en-IN", {
+              timeZone: "Asia/Kolkata",
+              weekday: "short",
+              day: "2-digit",
+              month: "short",
+              year: "numeric",
+            }).format(date);
+          return `${dateLabel} · ${deliverySlot || "12 PM"}`;
+        }
+
+        function guestOrderProgress(status) {
+          return status === "Rejected" ? -1
+            : status === "Delivered" ? 3
+            : status === "Out for Delivery" ? 2
+              : status === "Packed" ? 1 : 0;
+        }
+
+        function createGuestOrderTracker(status, detailed) {
+          const tracker = document.createElement("div");
+          tracker.className = detailed ? "guest-order-detail-tracker" : "guest-order-tracker";
+          tracker.setAttribute("aria-label", `Order progress: ${status}`);
+          ["Order Placed", "Packed", "Out for Delivery", "Delivered"].forEach((label, index) => {
+            const step = document.createElement("span");
+            step.textContent = label;
+            if (index <= guestOrderProgress(status)) step.classList.add("is-complete");
+            tracker.append(step);
+          });
+          return tracker;
+        }
+
+        function renderGuestOrderNotifications() {
+          const container = document.querySelector("#guest-order-notifications");
+          container.replaceChildren();
+          guestState.orderNotifications.filter((item) => !item.readAt).slice(0, 8).forEach((item) => {
+            const row = document.createElement("div");
+            row.className = "guest-order-notification";
+            const copy = document.createElement("div");
+            const title = document.createElement("strong");
+            title.textContent = `Order ${item.status || "updated"}`;
+            const detail = document.createElement("small");
+            detail.textContent = `${item.eta || ""} · ${formatShopPrice(item.totalPaise)} · ${item.paymentStatus || "Payment pending"}`;
+            copy.append(title, detail);
+            const button = document.createElement("button");
+            button.type = "button";
+            button.dataset.orderNotificationRead = item.id;
+            button.textContent = "Mark read";
+            row.append(copy, button);
+            container.append(row);
+          });
+        }
+
+        function openGuestOrderDetail(orderId) {
+          const order = groupGuestOrders(guestState.orders).find((entry) => entry.id === orderId);
+          if (!order) return;
+          const container = document.querySelector("#guest-order-detail-content");
+          container.replaceChildren();
+          const copy = document.createElement("div");
+          copy.className = "guest-order-detail-copy";
+          const status = document.createElement("strong");
+          status.textContent = order.status === "Rejected" ? "Order Rejected" : order.status;
+          const eta = document.createElement("p");
+          eta.textContent = `Buldhana delivery ETA: ${formatGuestOrderEta(order.deliveryDate, order.deliverySlot)}`;
+          const total = document.createElement("p");
+          total.textContent = `Order total: ${formatShopPrice(order.totalPaise)}`;
+          const payment = document.createElement("p");
+          payment.textContent = order.paymentStatus === "PAYMENT_PENDING_VERIFICATION"
+            ? "UPI payment: PAYMENT_PENDING_VERIFICATION"
+            : `Payment: ${order.paymentMethod || "COD"} · ${order.paymentStatus || "pending"}`;
+          const address = document.createElement("p");
+          address.textContent = `Delivery address: ${order.dropAddress || "Buldhana 443001"}`;
+          const items = document.createElement("ul");
+          order.items.forEach((entry) => {
+            const line = document.createElement("li");
+            line.textContent = `${entry.title}${entry.quantity > 1 ? ` × ${entry.quantity}` : ""}`;
+            items.append(line);
+          });
+          copy.append(status, eta, total, payment);
+          if (order.upiReference) {
+            const utr = document.createElement("p");
+            utr.textContent = `UTR/reference: ${order.upiReference}`;
+            copy.append(utr);
+          }
+          copy.append(address, items, createGuestOrderTracker(order.status, true));
+          container.append(copy);
+          document.querySelector("#guest-order-detail-modal").hidden = false;
+        }
+
+        async function markGuestOrderNotificationRead(notificationId) {
+          try {
+            await guestApiFetch("/api/shop/dashboard/notifications/read", {
+              method: "POST",
+              body: JSON.stringify({ ids: [notificationId] }),
+            });
+            guestState.orderNotifications = guestState.orderNotifications.map((item) =>
+              item.id === notificationId ? { ...item, readAt: Date.now() } : item);
+            renderGuestOrderNotifications();
+          } catch (error) {
+            guestToast(`Could not update order notification: ${error.message}`);
+          }
         }
 
         async function loadGuestPopular() {
@@ -21231,6 +21396,12 @@
             document.querySelector("#cart-checkout-confirmation").hidden = true;
             document.querySelector("#cart-checkout-heading").textContent = "Buldhana Checkout";
             form.reset();
+            const deliveryDate = document.querySelector("#cart-delivery-date");
+            deliveryDate.min = buldhanaDateInputValue(0);
+            const deliverySelection = defaultBuldhanaDeliverySelection();
+            deliveryDate.value = deliverySelection.date;
+            document.querySelector("#cart-delivery-slot").value = deliverySelection.slot;
+            updateCartDeliveryWindow();
             document.querySelector("#cart-buyer-name").value =
               currentUser?.name || profile.displayName || buyer.name || "";
             document.querySelector("#cart-buyer-phone").value =
@@ -21293,6 +21464,71 @@
             .join("").toUpperCase();
           const date = new Date().toISOString().slice(2, 10).replace(/-/g, "");
           return `VS-${date}-${suffix}`;
+        }
+
+        function buldhanaDateInputValue(daysAhead) {
+          const parts = new Intl.DateTimeFormat("en-CA", {
+            timeZone: "Asia/Kolkata",
+            year: "numeric",
+            month: "2-digit",
+            day: "2-digit",
+          }).formatToParts(new Date());
+          const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+          const date = new Date(Date.UTC(
+            Number(values.year),
+            Number(values.month) - 1,
+            Number(values.day) + daysAhead,
+          ));
+          return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}-${String(date.getUTCDate()).padStart(2, "0")}`;
+        }
+
+        function defaultBuldhanaDeliverySelection() {
+          const parts = new Intl.DateTimeFormat("en-GB", {
+            timeZone: "Asia/Kolkata",
+            hour: "2-digit",
+            minute: "2-digit",
+            hourCycle: "h23",
+          }).formatToParts(new Date());
+          const values = Object.fromEntries(parts.map((part) => [part.type, Number(part.value)]));
+          const minutes = values.hour * 60 + values.minute;
+          if (minutes >= 18 * 60) {
+            return { date: buldhanaDateInputValue(1), slot: "12 PM" };
+          }
+          return {
+            date: buldhanaDateInputValue(0),
+            slot: minutes >= 12 * 60 ? "6 PM" : "12 PM",
+          };
+        }
+
+        function updateCartDeliveryWindow() {
+          const dateInput = document.querySelector("#cart-delivery-date");
+          const slotSelect = document.querySelector("#cart-delivery-slot");
+          const date = dateInput.value;
+          const today = buldhanaDateInputValue(0);
+          const parts = new Intl.DateTimeFormat("en-GB", {
+            timeZone: "Asia/Kolkata",
+            hour: "2-digit",
+            minute: "2-digit",
+            hourCycle: "h23",
+          }).formatToParts(new Date());
+          const values = Object.fromEntries(parts.map((part) => [part.type, Number(part.value)]));
+          const nowMinutes = values.hour * 60 + values.minute;
+          const todaySelected = date === today;
+          const noonOption = slotSelect.querySelector('option[value="12 PM"]');
+          const eveningOption = slotSelect.querySelector('option[value="6 PM"]');
+          noonOption.disabled = todaySelected && nowMinutes >= 12 * 60;
+          eveningOption.disabled = todaySelected && nowMinutes >= 18 * 60;
+          if (noonOption.disabled && eveningOption.disabled) {
+            dateInput.value = buldhanaDateInputValue(1);
+            noonOption.disabled = false;
+            eveningOption.disabled = false;
+            slotSelect.value = "12 PM";
+          } else if (slotSelect.selectedOptions[0]?.disabled) {
+            slotSelect.value = noonOption.disabled ? "6 PM" : "12 PM";
+          }
+          const slot = slotSelect.value;
+          document.querySelector("#cart-upi-delivery-window").textContent =
+            `Buldhana Delivery · ${formatGuestOrderEta(dateInput.value, slot)}`;
         }
 
         function updateCartCheckoutPaymentMode() {
@@ -21676,6 +21912,32 @@
             guestToast(guestState.language === "HI" ? "Hindi selected." : "English selected.");
           });
           document.querySelector("#guest-orders-refresh").addEventListener("click", loadGuestOrders);
+          document.querySelector("#guest-order-notifications").addEventListener("click", (event) => {
+            const button = event.target instanceof Element
+              ? event.target.closest("[data-order-notification-read]") : null;
+            if (button) void markGuestOrderNotificationRead(button.dataset.orderNotificationRead);
+          });
+          document.querySelector("#guest-orders-list").addEventListener("click", (event) => {
+            const target = event.target instanceof Element
+              ? event.target.closest("[data-guest-order-detail]") : null;
+            if (target) openGuestOrderDetail(target.dataset.guestOrderDetail);
+          });
+          document.querySelector("#guest-orders-list").addEventListener("keydown", (event) => {
+            if (!["Enter", " "].includes(event.key) || !(event.target instanceof Element)) return;
+            const row = event.target.closest(".guest-order-row[data-guest-order-detail]");
+            if (!row || event.target.closest("button")) return;
+            event.preventDefault();
+            openGuestOrderDetail(row.dataset.guestOrderDetail);
+          });
+          document.querySelector("[data-order-detail-close]").addEventListener("click", () =>
+            document.querySelector("#guest-order-detail-modal").hidden = true);
+          document.querySelector("#guest-order-detail-modal").addEventListener("click", (event) => {
+            if (event.target === event.currentTarget) event.currentTarget.hidden = true;
+          });
+          document.addEventListener("keydown", (event) => {
+            const modal = document.querySelector("#guest-order-detail-modal");
+            if (event.key === "Escape" && !modal.hidden) modal.hidden = true;
+          });
           document.querySelector("#guest-buy-again-view").addEventListener("click", () =>
             document.querySelector("#guest-buy-again").scrollIntoView({ behavior: "smooth" }));
           document.querySelector("#guest-recent-more").addEventListener("click", () => {
@@ -21764,6 +22026,8 @@
           document.querySelector("#cart-continue-shopping").addEventListener("click", () => showView("shop"));
           document.querySelectorAll('input[name="cart-payment"]').forEach((input) =>
             input.addEventListener("change", updateCartCheckoutPaymentMode));
+          document.querySelector("#cart-delivery-date").addEventListener("change", updateCartDeliveryWindow);
+          document.querySelector("#cart-delivery-slot").addEventListener("change", updateCartDeliveryWindow);
           document.querySelector("#cart-checkout-form").addEventListener("submit", async (event) => {
             event.preventDefault();
             if (cartCheckoutSubmitting) return;
@@ -21796,6 +22060,8 @@
                   buyerName: document.querySelector("#cart-buyer-name").value.trim(),
                   buyerPhone: document.querySelector("#cart-buyer-phone").value.trim(),
                   dropAddress: document.querySelector("#cart-delivery-address").value.trim(),
+                  deliveryDate: document.querySelector("#cart-delivery-date").value,
+                  deliverySlot: document.querySelector("#cart-delivery-slot").value,
                   dropCity: shopConfig.city,
                   dropPin: shopConfig.pinCode,
                   paymentMethod,
@@ -21825,7 +22091,7 @@
                   ? `Payment status: ${firstOrder.paymentStatus}`
                   : `Payment status: COD · ${firstOrder.paymentStatus || "pending"}`;
               document.querySelector("#cart-confirmation-slots").textContent =
-                `Buldhana delivery slots: ${firstOrder.deliverySlots || "12 PM & 6 PM"}`;
+                `Buldhana delivery ETA: ${formatGuestOrderEta(firstOrder.deliveryDate, firstOrder.deliverySlot)}`;
               const itemIds = document.querySelector("#cart-confirmation-order-items");
               itemIds.hidden = orderIds.length < 2;
               itemIds.textContent = orderIds.length > 1

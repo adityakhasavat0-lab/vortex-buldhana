@@ -1,4 +1,5 @@
 import base64
+import datetime
 import hashlib
 import hmac
 import io
@@ -357,6 +358,8 @@ class VortexShopTests(unittest.TestCase):
                 "buyerName": "Buyer Example",
                 "buyerPhone": "9876543210",
                 "dropAddress": "12 Ganesh Nagar, Buldhana",
+                "deliveryDate": "2099-12-31",
+                "deliverySlot": "6 PM",
                 "dropCity": "Buldhana",
                 "dropPin": "443001",
                 "paymentMethod": "UPI_QR",
@@ -377,6 +380,8 @@ class VortexShopTests(unittest.TestCase):
         self.assertEqual(order["paymentStatus"], "PAYMENT_PENDING_VERIFICATION")
         self.assertEqual(order["upiReference"], "ABCD123456789")
         self.assertEqual(order["id"], "VS-250101-00000001")
+        self.assertEqual(order["deliveryDate"], "2099-12-31")
+        self.assertEqual(order["deliverySlot"], "6 PM")
 
         duplicate = self.request_handler(
             {
@@ -387,6 +392,8 @@ class VortexShopTests(unittest.TestCase):
                 "buyerName": "Buyer Example",
                 "buyerPhone": "9876543210",
                 "dropAddress": "12 Ganesh Nagar, Buldhana",
+                "deliveryDate": "2099-12-31",
+                "deliverySlot": "6 PM",
                 "dropCity": "Buldhana",
                 "dropPin": "443001",
                 "paymentMethod": "UPI_QR",
@@ -420,6 +427,8 @@ class VortexShopTests(unittest.TestCase):
                 "buyerName": "Buyer Example",
                 "buyerPhone": "9876543210",
                 "dropAddress": "12 Ganesh Nagar, Buldhana",
+                "deliveryDate": "2099-12-31",
+                "deliverySlot": "12 PM",
                 "dropCity": "Buldhana",
                 "dropPin": "443001",
                 "paymentMethod": "COD",
@@ -502,6 +511,9 @@ class VortexShopTests(unittest.TestCase):
             {"buyerPhone": "123"},
             {"dropAddress": ""},
             {"expectedTotalPaise": 15000},
+            {"deliveryDate": "2099-02-31"},
+            {"deliverySlot": "9 PM"},
+            {"deliveryDate": "2000-01-01"},
         )
         for overrides in invalid_cases:
             with self.subTest(overrides=overrides):
@@ -895,27 +907,123 @@ class VortexShopTests(unittest.TestCase):
         feed.get_shop_products()
         self.assertEqual(feed.responses[-1][0], 400)
 
-    def test_owner_order_resolution_sends_exact_buyer_message(self):
+    def test_owner_dispatch_transitions_group_checkout_and_keeps_upi_unverified(self):
         product = self.create_product()
+        second_product = self.create_product(price_paise=12500)
         buyer = self.request_handler(
             {
-                "productId": product["id"],
+                "items": [
+                    {"productId": product["id"], "quantity": 1},
+                    {"productId": second_product["id"], "quantity": 1},
+                ],
+                "checkoutReference": "VS-250101-00000001",
+                "expectedTotalPaise": 25000,
                 "buyerUsername": "buyer.user",
+                "buyerName": "Buyer Example",
+                "buyerPhone": "9876543210",
                 "dropAddress": "12 Ganesh Nagar, Buldhana",
                 "dropCity": "Buldhana",
                 "dropPin": "443001",
+                "deliveryDate": "2099-12-31",
+                "deliverySlot": "6 PM",
+                "paymentMethod": "UPI_QR",
             },
             uid="buyer-uid",
         )
-        buyer.create_shop_order()
-        order_id = buyer.responses[-1][1]["order"]["id"]
+        buyer.create_marketplace_checkout()
+        self.assertEqual(buyer.responses[-1][0], 201)
+        order_ids = [order["id"] for order in buyer.responses[-1][1]["orders"]]
         owner = self.request_handler(uid="owner-uid", role="admin", approved=False)
-        owner.resolve_owner_order(order_id, "accept")
+        owner.resolve_owner_order(order_ids[0], "accept")
         self.assertEqual(owner.responses[-1][0], 200)
         self.assertEqual(owner.responses[-1][1]["message"], "your order comming soon")
-        owner.resolve_owner_order(order_id, "reject")
+        self.assertEqual(owner.responses[-1][1]["itemCount"], 2)
+        self.assertEqual(owner.responses[-1][1]["totalPaise"], 25000)
+        self.assertEqual(owner.responses[-1][1]["paymentStatus"], "PAYMENT_PENDING_VERIFICATION")
+        owner.resolve_owner_order(order_ids[0], "reject")
+        self.assertEqual(owner.responses[-1][0], 409)
+        owner.resolve_owner_order(order_ids[0], "packed")
         self.assertEqual(owner.responses[-1][0], 200)
-        self.assertEqual(owner.responses[-1][1]["message"], "this product is not available 😢")
+        owner.resolve_owner_order(order_ids[0], "delivered")
+        self.assertEqual(owner.responses[-1][0], 409)
+        owner.resolve_owner_order(order_ids[0], "out-for-delivery")
+        self.assertEqual(owner.responses[-1][0], 200)
+        owner.resolve_owner_order(order_ids[0], "delivered")
+        self.assertEqual(owner.responses[-1][0], 200)
+        with agent.connect_database() as connection:
+            statuses = {
+                row["status"] for row in connection.execute(
+                    "SELECT status FROM shop_orders WHERE checkout_reference = ?",
+                    ("VS-250101-00000001",),
+                )
+            }
+            self.assertEqual(statuses, {"Delivered"})
+            self.assertEqual(
+                connection.execute(
+                    "SELECT COUNT(*) FROM owner_notifications WHERE recipient_uid = ? AND kind = 'shop_order_status'",
+                    ("buyer-uid",),
+                ).fetchone()[0],
+                4,
+            )
+        dashboard = self.request_handler(uid="buyer-uid")
+        dashboard.get_shop_dashboard()
+        notifications = dashboard.responses[-1][1]["notifications"]
+        self.assertEqual(
+            {item["status"] for item in notifications},
+            {"Delivered", "Out for Delivery", "Packed", "Accepted"},
+        )
+        read = self.request_handler({"ids": [notifications[0]["id"]]}, uid="buyer-uid")
+        read.mark_shop_order_notifications_read()
+        self.assertEqual(read.responses[-1][0], 200)
+        with agent.connect_database() as connection:
+            self.assertIsNotNone(connection.execute(
+                "SELECT read_at FROM owner_notifications WHERE id = ?",
+                (notifications[0]["id"],),
+            ).fetchone()["read_at"])
+
+    def test_owner_order_queue_groups_by_selected_delivery_date_and_slot(self):
+        product = self.create_product()
+        for index, slot in enumerate(("6 PM", "12 PM"), start=1):
+            checkout = self.request_handler(
+                {
+                    "items": [{"productId": product["id"], "quantity": 1}],
+                    "checkoutReference": f"VS-250101-{index:08X}",
+                    "expectedTotalPaise": 14000,
+                    "buyerUsername": "buyer.user",
+                    "buyerName": "Buyer Example",
+                    "buyerPhone": "9876543210",
+                    "dropAddress": "12 Ganesh Nagar, Buldhana",
+                    "dropCity": "Buldhana",
+                    "dropPin": "443001",
+                    "deliveryDate": "2099-12-31",
+                    "deliverySlot": slot,
+                },
+                uid=f"buyer-{index}",
+            )
+            checkout.create_marketplace_checkout()
+            self.assertEqual(checkout.responses[-1][0], 201)
+        owner = self.request_handler(uid=agent.VORTEX_OWNER_UID, role="admin")
+        owner.get_owner_order_queue()
+        slots = [
+            (order["deliveryDate"], order["deliverySlot"])
+            for order in owner.responses[-1][1]["orders"]
+        ]
+        self.assertEqual(slots, [("2099-12-31", "12 PM"), ("2099-12-31", "6 PM")])
+        self.assertIn("6 PM", agent.AadiHandler.shop_order_eta("2099-12-31", "6 PM"))
+
+    def test_delivery_schedule_rejects_slots_that_have_already_passed_today(self):
+        fixed_now = datetime.datetime(2025, 6, 10, 12, 1, tzinfo=datetime.timezone.utc) + datetime.timedelta(hours=5, minutes=30)
+        with patch.object(agent.AadiHandler, "buldhana_now", return_value=fixed_now):
+            with self.assertRaisesRegex(ValueError, "slot has passed"):
+                agent.AadiHandler.normalize_shop_delivery_schedule("2025-06-10", "12 PM")
+            self.assertEqual(
+                agent.AadiHandler.normalize_shop_delivery_schedule("2025-06-10", "6 PM"),
+                ("2025-06-10", "6 PM"),
+            )
+            self.assertEqual(
+                agent.AadiHandler.normalize_shop_delivery_schedule(None, None),
+                ("2025-06-10", "6 PM"),
+            )
 
     def test_shops_table_has_required_market_fields(self):
         with agent.connect_database() as connection:
@@ -1255,6 +1363,8 @@ class VortexShopTests(unittest.TestCase):
         self.assertIn("payment_order_id", order_columns)
         self.assertIn("payment_status", order_columns)
         self.assertIn("delivery_slots", order_columns)
+        self.assertIn("delivery_date", order_columns)
+        self.assertIn("delivery_slot", order_columns)
         self.assertIn("upi_reference", order_columns)
         self.assertIn("checkout_reference", order_columns)
         market_tier_column = next(row for row in product_info if row["name"] == "market_tier")

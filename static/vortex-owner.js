@@ -9,6 +9,7 @@
     pendingRequestId: "",
     sellerState: { requests: [], approved: [], blocked: [], notifications: [] },
     orders: [],
+    orderFilter: "all",
     isOwner: false,
   };
   const $ = (selector) => document.querySelector(selector);
@@ -134,45 +135,216 @@
   function renderOrders() {
     const container = $("#order-queue");
     container.replaceChildren();
-    if (!state.orders.length) {
+    const orders = groupCheckoutOrders(state.orders);
+    const today = buldhanaDateKey(0);
+    const tomorrow = buldhanaDateKey(1);
+    const filtered = orders.filter((order) => {
+      if (state.orderFilter === "today") return order.deliveryDate === today;
+      if (state.orderFilter === "tomorrow") return order.deliveryDate === tomorrow;
+      if (state.orderFilter === "pending-upi") {
+        return order.paymentMethod === "UPI_QR"
+          && order.paymentStatus === "PAYMENT_PENDING_VERIFICATION";
+      }
+      if (state.orderFilter === "packed") return order.status === "Packed";
+      if (state.orderFilter === "out-for-delivery") return order.status === "Out for Delivery";
+      return true;
+    });
+    if (!filtered.length) {
       empty(container, "No incoming orders.");
       return;
     }
-    state.orders.forEach((order) => {
-      const row = document.createElement("div");
-      row.className = "order-row";
-      const paymentMethod = order.paymentMethod === "UPI_QR" ? "UPI QR" : (order.paymentMethod || "COD");
-      const paymentStatus = order.paymentStatus === "PAYMENT_PENDING_VERIFICATION"
-        ? "PAYMENT PENDING VERIFICATION"
-        : (order.paymentStatus || "pending");
-      const amount = new Intl.NumberFormat("en-IN", {
-        style: "currency",
-        currency: "INR",
-        maximumFractionDigits: 2,
-      }).format((Number(order.totalPaise) || 0) / 100);
-      const upiReference = order.upiReference
-        ? ` · UTR/reference ${escapeHtml(order.upiReference)}`
-        : "";
-      const checkoutReference = order.checkoutReference && order.checkoutReference !== order.id
-        ? ` · Checkout ${escapeHtml(order.checkoutReference)}`
-        : "";
-      const paymentStatusClass = order.paymentStatus === "PAYMENT_PENDING_VERIFICATION"
-        ? "payment-pending-verification"
-        : "";
-      const deliverySlots = order.deliverySlots || "12 PM & 6 PM";
-      row.innerHTML = `
-        <div>
-          <strong>${escapeHtml(order.title)}</strong>
-          <small>Order ${escapeHtml(order.id)}${checkoutReference} · Buyer @${escapeHtml(order.buyerUsername)} · ${escapeHtml(order.status)}</small>
-          <small class="${paymentStatusClass}">${escapeHtml(amount)} · ${escapeHtml(paymentMethod)} · ${escapeHtml(paymentStatus)}${upiReference}</small>
-          <small>Buldhana delivery slots: ${escapeHtml(deliverySlots)}</small>
-        </div>
-        <div class="row-actions">
-          <button type="button" class="accept" data-order-action="accept" data-order-id="${order.id}" data-buyer-uid="${order.buyerUid}" data-buyer-username="${order.buyerUsername}">Accept</button>
-          <button type="button" class="reject" data-order-action="reject" data-order-id="${order.id}" data-buyer-uid="${order.buyerUid}" data-buyer-username="${order.buyerUsername}">Reject</button>
-        </div>`;
-      container.append(row);
+    const groups = new Map();
+    filtered.forEach((order) => {
+      const location = String(order.areaZone || order.dropAddress || "Buldhana").trim();
+      const key = `${order.deliveryDate || "Unscheduled"}|${order.deliverySlot || "12 PM"}|${location.toLowerCase()}`;
+      if (!groups.has(key)) {
+        groups.set(key, { date: order.deliveryDate, slot: order.deliverySlot, location, orders: [] });
+      }
+      groups.get(key).orders.push(order);
     });
+    [...groups.values()].forEach((group) => {
+      const section = document.createElement("section");
+      section.className = "order-group";
+      const heading = document.createElement("div");
+      heading.className = "order-group-heading";
+      const dateLabel = group.date ? formatDeliveryDate(group.date) : "Date not set";
+      heading.innerHTML = `<strong>${escapeHtml(dateLabel)} · ${escapeHtml(group.slot || "12 PM")}</strong><small>${escapeHtml(group.location)}</small>`;
+      section.append(heading);
+      group.orders.forEach((order) => section.append(renderOrderCard(order)));
+      container.append(section);
+    });
+  }
+
+  function groupCheckoutOrders(orders) {
+    const groups = new Map();
+    orders.forEach((order) => {
+      const groupId = order.checkoutReference || order.id;
+      let group = groups.get(groupId);
+      if (!group) {
+        group = {
+          ...order,
+          id: groupId,
+          orderIds: [],
+          items: [],
+          itemCount: 0,
+          totalPaise: 0,
+        };
+        groups.set(groupId, group);
+      }
+      group.orderIds.push(order.id);
+      group.items.push({ title: order.title, quantity: Number(order.quantity) || 1 });
+      group.itemCount += Number(order.quantity) || 1;
+      group.totalPaise += Number(order.totalPaise) || 0;
+      if (order.paymentStatus === "PAYMENT_PENDING_VERIFICATION") {
+        group.paymentStatus = order.paymentStatus;
+      }
+      if (order.upiReference) group.upiReference = order.upiReference;
+    });
+    return [...groups.values()];
+  }
+
+  function buldhanaDateKey(daysAhead) {
+    const parts = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Kolkata",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).formatToParts(new Date());
+    const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+    const date = new Date(Date.UTC(Number(values.year), Number(values.month) - 1, Number(values.day) + daysAhead));
+    return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}-${String(date.getUTCDate()).padStart(2, "0")}`;
+  }
+
+  function formatDeliveryDate(value) {
+    const date = new Date(`${value}T00:00:00+05:30`);
+    if (Number.isNaN(date.getTime())) return value || "Date not set";
+    return new Intl.DateTimeFormat("en-IN", {
+      timeZone: "Asia/Kolkata",
+      weekday: "short",
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    }).format(date);
+  }
+
+  function orderEta(order) {
+    return `${formatDeliveryDate(order.deliveryDate)} · ${order.deliverySlot || "12 PM"}`;
+  }
+
+  function formatOrderAmount(paise) {
+    return new Intl.NumberFormat("en-IN", {
+      style: "currency",
+      currency: "INR",
+      maximumFractionDigits: 2,
+    }).format((Number(paise) || 0) / 100);
+  }
+
+  function orderActionButtons(order) {
+    const actions = {
+      "Awaiting local delivery assignment": [
+        ["accept", "Accept", "accept"],
+        ["reject", "Reject", "reject"],
+      ],
+      Accepted: [["packed", "Mark Packed", ""]],
+      Packed: [["out-for-delivery", "Out for Delivery", "accept"]],
+      "Out for Delivery": [["delivered", "Delivered", "accept"]],
+    }[order.status] || [];
+    return actions.map(([action, label, style]) => `
+      <button type="button" class="${style}" data-order-action="${action}"
+        data-order-id="${escapeHtml(order.id)}" data-buyer-uid="${escapeHtml(order.buyerUid)}"
+        data-buyer-username="${escapeHtml(order.buyerUsername)}">${label}</button>`).join("");
+  }
+
+  function renderOrderCard(order) {
+    const row = document.createElement("article");
+    row.className = "order-row";
+    const method = order.paymentMethod === "UPI_QR" ? "UPI QR" : (order.paymentMethod || "COD");
+    const paymentStatus = order.paymentStatus === "PAYMENT_PENDING_VERIFICATION"
+      ? "PAYMENT PENDING VERIFICATION"
+      : (order.paymentStatus || "pending");
+    const phone = String(order.buyerPhone || "").replace(/\D/g, "");
+    const whatsappPhone = phone.length === 10 ? `91${phone}` : phone;
+    const contact = phone
+      ? `<a href="tel:${phone}">${escapeHtml(order.buyerPhone)}</a>`
+      : "Phone not provided";
+    const whatsappText = `VORTEX order ${order.id} · ${orderEta(order)} · ${formatOrderAmount(order.totalPaise)} · ${method}: ${paymentStatus}`;
+    const whatsapp = phone
+      ? `<a href="https://wa.me/${whatsappPhone}?text=${encodeURIComponent(whatsappText)}" target="_blank" rel="noopener noreferrer">WhatsApp update</a>`
+      : "";
+    const items = order.items.map((item) =>
+      `<li>${escapeHtml(item.title)}${item.quantity > 1 ? ` × ${item.quantity}` : ""}</li>`).join("");
+    const reference = order.upiReference ? ` · UTR ${escapeHtml(order.upiReference)}` : "";
+    const paymentClass = order.paymentStatus === "PAYMENT_PENDING_VERIFICATION"
+      ? "payment-pending-verification" : "";
+    row.innerHTML = `
+      <div>
+        <strong>${escapeHtml(order.buyerName || order.buyerUsername || "VORTEX buyer")}</strong>
+        <small>Order ${escapeHtml(order.id)} · @${escapeHtml(order.buyerUsername)} · ${escapeHtml(order.status)}</small>
+        <small>Call: ${contact} · ${escapeHtml(order.dropAddress || "Buldhana 443001")}</small>
+        <small>${order.itemCount} item(s) · ${formatOrderAmount(order.totalPaise)} · ${escapeHtml(method)}</small>
+        <small class="${paymentClass}">${escapeHtml(paymentStatus)}${reference}</small>
+        <small>Delivery ETA: ${escapeHtml(orderEta(order))}</small>
+        <ul class="order-items">${items}</ul>
+        <small>${whatsapp}</small>
+      </div>
+      <div class="row-actions">${orderActionButtons(order)}</div>`;
+    return row;
+  }
+
+  function tomorrowPackingList() {
+    const deliveryDate = buldhanaDateKey(1);
+    const orders = groupCheckoutOrders(state.orders).filter((order) => order.deliveryDate === deliveryDate);
+    const stops = new Map();
+    const itemTotals = new Map();
+    orders.forEach((order) => {
+      const address = String(order.dropAddress || "Buldhana 443001").trim();
+      const stopKey = `${order.deliverySlot || "12 PM"}|${address.toLowerCase()}`;
+      if (!stops.has(stopKey)) {
+        stops.set(stopKey, { name: order.buyerName || order.buyerUsername, address, slot: order.deliverySlot || "12 PM" });
+      }
+      order.items.forEach((item) => {
+        itemTotals.set(item.title, (itemTotals.get(item.title) || 0) + item.quantity);
+      });
+    });
+    const lines = [
+      `VORTEX Buldhana Packing List — ${deliveryDate}`,
+      `Stops: ${stops.size} · Items: ${[...itemTotals.values()].reduce((total, count) => total + count, 0)}`,
+      "",
+      "ITEM TOTALS",
+      ...(itemTotals.size ? [...itemTotals.entries()].map(([title, count]) => `- ${title} × ${count}`) : ["- No orders scheduled"]),
+      "",
+      "DELIVERY STOPS",
+      ...(stops.size
+        ? [...stops.values()].map((stop, index) => `${index + 1}. ${stop.slot} · ${stop.name} · ${stop.address}`)
+        : ["- No stops scheduled"]),
+    ];
+    return { deliveryDate, orders, stops, itemTotals, text: lines.join("\n") };
+  }
+
+  function showTomorrowPackingList() {
+    const summary = tomorrowPackingList();
+    const container = $("#packing-list-print");
+    container.replaceChildren();
+    const heading = document.createElement("h2");
+    heading.textContent = `VORTEX Buldhana Packing List — ${summary.deliveryDate}`;
+    const totals = document.createElement("p");
+    totals.textContent = `Stops: ${summary.stops.size} · Items: ${[...summary.itemTotals.values()].reduce((count, value) => count + value, 0)}`;
+    const list = document.createElement("ul");
+    const entries = summary.itemTotals.size ? [...summary.itemTotals.entries()] : [["No orders scheduled", 0]];
+    entries.forEach(([title, count]) => {
+      const item = document.createElement("li");
+      item.textContent = count ? `${title} × ${count}` : title;
+      list.append(item);
+    });
+    const stops = document.createElement("ul");
+    summary.stops.forEach((stop) => {
+      const item = document.createElement("li");
+      item.textContent = `${stop.slot} · ${stop.name} · ${stop.address}`;
+      stops.append(item);
+    });
+    container.append(heading, totals, document.createTextNode("Item totals"), list);
+    if (summary.stops.size) container.append(document.createTextNode("Delivery stops"), stops);
+    return summary;
   }
 
   async function refreshSellerAccess() {
@@ -196,7 +368,8 @@
       const result = await apiFetch("/api/vortex-owner/orders");
       state.orders = result.orders;
       renderOrders();
-      status.textContent = `${state.orders.length} incoming order${state.orders.length === 1 ? "" : "s"}`;
+      const count = groupCheckoutOrders(state.orders).length;
+      status.textContent = `${count} active checkout${count === 1 ? "" : "s"}`;
     } catch (error) {
       status.textContent = `Could not refresh live orders: ${error.message}`;
     } finally {
@@ -267,19 +440,44 @@
   async function resolveOrder(button) {
     const action = button.dataset.orderAction;
     const orderId = button.dataset.orderId;
-    const buyerUid = button.dataset.buyerUid;
-    const buyerUsername = button.dataset.buyerUsername;
     try {
       const result = await apiFetch(
         `/api/vortex-owner/orders/${orderId}/${action}`,
         { method: "POST", body: "{}" },
       );
-      if (realtime && state.ownerUid && buyerUid) {
-        const conversationId = await realtime.ensureConversation(state.ownerUid, buyerUid);
-        await realtime.sendMessage(state.ownerUid, conversationId, result.message);
+      const deliveryUpdates = [];
+      if (realtime && state.ownerUid && result.buyerUid && result.buyerUid !== state.ownerUid) {
+        try {
+          const conversationId = await realtime.ensureConversation(state.ownerUid, result.buyerUid);
+          await realtime.sendMessage(state.ownerUid, conversationId, result.message);
+        } catch (error) {
+          deliveryUpdates.push(`Direct message was not sent: ${error.message}`);
+        }
+        try {
+          await realtime.sendNotification(state.ownerUid, result.buyerUid, {
+            id: `${result.orderId}-${result.status}-${Date.now()}`,
+            actionType: "shop_order_status",
+            actionText: `VORTEX order ${result.status.toLowerCase()}`,
+            senderUsername: "adityaking.000001",
+            senderName: "VORTEX Owner",
+            detail: `${result.eta} · ${formatOrderAmount(result.totalPaise)} · ${result.paymentStatus}`,
+            targetType: "shop_order",
+            targetId: result.orderId,
+            createdAt: new Date().toISOString(),
+          });
+        } catch (error) {
+          deliveryUpdates.push(`In-app notification could not sync: ${error.message}`);
+        }
       }
-      toast(action === "accept" ? "Order accepted and buyer messaged." : "Order rejected and buyer messaged.");
       await refreshOrders();
+      const label = {
+        accept: "accepted",
+        reject: "rejected",
+        packed: "marked packed",
+        "out-for-delivery": "marked out for delivery",
+        delivered: "marked delivered",
+      }[action] || "updated";
+      toast(`Order ${label}.${deliveryUpdates.length ? ` ${deliveryUpdates.join(" ")}` : ""}`);
     } catch (error) {
       toast(error.message);
     }
@@ -289,6 +487,31 @@
     $("#request-button").addEventListener("click", requestSellerAccess);
     $("#followers-button").addEventListener("click", () => toast("Followers: 0"));
     $("#refresh-orders").addEventListener("click", refreshOrders);
+    $("#order-filters").addEventListener("click", (event) => {
+      const filterButton = event.target instanceof Element
+        ? event.target.closest("[data-order-filter]") : null;
+      if (!filterButton) return;
+      state.orderFilter = filterButton.dataset.orderFilter;
+      $("#order-filters").querySelectorAll("[data-order-filter]").forEach((button) => {
+        button.setAttribute("aria-pressed", String(button === filterButton));
+      });
+      renderOrders();
+    });
+    $("#copy-tomorrow-packing-list").addEventListener("click", async () => {
+      try {
+        const summary = tomorrowPackingList();
+        await navigator.clipboard.writeText(summary.text);
+        toast("Tomorrow's packing list copied.");
+      } catch (error) {
+        toast(`Could not copy tomorrow's packing list: ${error.message}`);
+      }
+    });
+    $("#print-tomorrow-packing-list").addEventListener("click", () => {
+      showTomorrowPackingList();
+      $("#packing-list-print").hidden = false;
+      window.print();
+      $("#packing-list-print").hidden = true;
+    });
     $("#confirm-access").addEventListener("click", () => resolveRequest("confirm"));
     $("#block-access").addEventListener("click", () => resolveRequest("block"));
     $("#google-sign-in").addEventListener("click", async () => {

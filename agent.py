@@ -4,6 +4,7 @@ import hashlib
 import base64
 import errno
 import difflib
+import datetime
 from email.message import EmailMessage
 import gzip
 from html.parser import HTMLParser
@@ -735,6 +736,8 @@ def initialize_database():
                 delivery_lng REAL,
                 area_zone TEXT NOT NULL DEFAULT '',
                 delivery_slots TEXT NOT NULL DEFAULT '12 PM & 6 PM',
+                delivery_date TEXT NOT NULL DEFAULT '',
+                delivery_slot TEXT NOT NULL DEFAULT '',
                 payment_method TEXT NOT NULL DEFAULT 'COD',
                 payment_id TEXT NOT NULL DEFAULT '',
                 payment_order_id TEXT NOT NULL DEFAULT '',
@@ -790,6 +793,14 @@ def initialize_database():
             connection.execute(
                 "ALTER TABLE shop_orders ADD COLUMN delivery_slots TEXT NOT NULL DEFAULT '12 PM & 6 PM'"
             )
+        if "delivery_date" not in order_columns:
+            connection.execute(
+                "ALTER TABLE shop_orders ADD COLUMN delivery_date TEXT NOT NULL DEFAULT ''"
+            )
+        if "delivery_slot" not in order_columns:
+            connection.execute(
+                "ALTER TABLE shop_orders ADD COLUMN delivery_slot TEXT NOT NULL DEFAULT ''"
+            )
         if "payment_id" not in order_columns:
             connection.execute(
                 "ALTER TABLE shop_orders ADD COLUMN payment_id TEXT NOT NULL DEFAULT ''"
@@ -828,6 +839,12 @@ def initialize_database():
             connection.execute(
                 "ALTER TABLE shop_orders ADD COLUMN buyer_phone TEXT NOT NULL DEFAULT ''"
             )
+        connection.execute(
+            """
+            CREATE INDEX IF NOT EXISTS shop_orders_dispatch_schedule
+            ON shop_orders(delivery_date, delivery_slot, area_zone, status, created_at)
+            """
+        )
         product_columns = {
             row["name"] for row in connection.execute("PRAGMA table_info(shop_products)")
         }
@@ -3673,6 +3690,49 @@ class AadiHandler(BaseHTTPRequestHandler):
         )
 
     @staticmethod
+    def buldhana_now():
+        return datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=5, minutes=30)
+
+    @staticmethod
+    def normalize_shop_delivery_schedule(delivery_date, delivery_slot):
+        now = AadiHandler.buldhana_now()
+        if delivery_date in (None, "") and delivery_slot in (None, ""):
+            if now.hour < 12:
+                delivery_date, delivery_slot = now.date().isoformat(), "12 PM"
+            elif now.hour < 18:
+                delivery_date, delivery_slot = now.date().isoformat(), "6 PM"
+            else:
+                delivery_date, delivery_slot = (now.date() + datetime.timedelta(days=1)).isoformat(), "12 PM"
+        if (
+            not isinstance(delivery_date, str)
+            or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", delivery_date)
+        ):
+            raise ValueError("Choose a valid Buldhana delivery date.")
+        try:
+            selected_date = datetime.date.fromisoformat(delivery_date)
+        except ValueError as error:
+            raise ValueError("Choose a valid Buldhana delivery date.") from error
+        if selected_date.isoformat() != delivery_date or selected_date < now.date():
+            raise ValueError("Choose today or a future Buldhana delivery date.")
+        if delivery_slot not in {"12 PM", "6 PM"}:
+            raise ValueError("Choose the 12 PM or 6 PM Buldhana delivery slot.")
+        if selected_date == now.date():
+            slot_minutes = 12 * 60 if delivery_slot == "12 PM" else 18 * 60
+            if now.hour * 60 + now.minute >= slot_minutes:
+                raise ValueError("That Buldhana delivery slot has passed. Choose the next available slot.")
+        return delivery_date, delivery_slot
+
+    @staticmethod
+    def shop_order_eta(delivery_date, delivery_slot):
+        if not delivery_date or delivery_slot not in {"12 PM", "6 PM"}:
+            return "Delivery window will be confirmed by VORTEX."
+        try:
+            date_label = datetime.date.fromisoformat(delivery_date).strftime("%a, %d %b")
+        except ValueError:
+            return "Delivery window will be confirmed by VORTEX."
+        return f"{date_label} · {delivery_slot}"
+
+    @staticmethod
     def shop_order_record(row):
         return {
             "id": row["id"],
@@ -3698,6 +3758,8 @@ class AadiHandler(BaseHTTPRequestHandler):
             "deliveryLng": row["delivery_lng"],
             "areaZone": row["area_zone"],
             "deliverySlots": row["delivery_slots"] if "delivery_slots" in row.keys() else "12 PM & 6 PM",
+            "deliveryDate": row["delivery_date"] if "delivery_date" in row.keys() else "",
+            "deliverySlot": row["delivery_slot"] if "delivery_slot" in row.keys() else "",
             "paymentMethod": row["payment_method"],
             "paymentId": row["payment_id"],
             "paymentOrderId": row["payment_order_id"],
@@ -3834,6 +3896,15 @@ class AadiHandler(BaseHTTPRequestHandler):
                     """,
                     (uid, uid),
                 ).fetchall()
+                order_notifications = connection.execute(
+                    """
+                    SELECT id, payload_json, read_at, created_at
+                    FROM owner_notifications
+                    WHERE recipient_uid = ? AND kind = 'shop_order_status'
+                    ORDER BY created_at DESC LIMIT 25
+                    """,
+                    (uid,),
+                ).fetchall()
             return self.send_json(200, {
                 "products": [self.shop_public_product(row) | {
                     "pickupAddress": row["pickup_address"],
@@ -3841,10 +3912,52 @@ class AadiHandler(BaseHTTPRequestHandler):
                     "sellerPhone": row["seller_phone"],
                 } for row in products],
                 "orders": [self.shop_order_record(row) for row in orders],
+                "notifications": [{
+                    "id": row["id"],
+                    **json.loads(row["payload_json"]),
+                    "readAt": row["read_at"],
+                    "createdAt": row["created_at"],
+                } for row in order_notifications],
             })
         except sqlite3.Error as error:
             print(f"[Aadi] Could not load V-Shop dashboard for {uid}: {error}")
             return self.send_json(503, {"error": "Your V-Shop dashboard could not be loaded."})
+
+    def mark_shop_order_notifications_read(self):
+        if not self.firebase_authenticated():
+            return self.send_json(401, {"error": "Sign in to update your order notifications."})
+        uid = str(getattr(self, "_firebase_user", {}).get("uid", ""))
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            if not 1 <= length <= 4096:
+                raise ValueError("The notification request is invalid.")
+            request = json.loads(self.rfile.read(length))
+            ids = request.get("ids") if isinstance(request, dict) else None
+            if (
+                not isinstance(ids, list)
+                or not 1 <= len(ids) <= 25
+                or any(not isinstance(value, str) or not re.fullmatch(r"shop-order-[a-f0-9]{32}", value)
+                       for value in ids)
+            ):
+                raise ValueError("Choose valid order notifications to mark as read.")
+            now = int(time.time() * 1000)
+            with connect_database() as connection:
+                updated = connection.execute(
+                    f"""
+                    UPDATE owner_notifications SET read_at = ?
+                    WHERE recipient_uid = ? AND kind = 'shop_order_status'
+                      AND id IN ({', '.join('?' for _ in ids)})
+                    """,
+                    (now, uid, *ids),
+                ).rowcount
+            return self.send_json(200, {"updated": updated})
+        except (json.JSONDecodeError, UnicodeDecodeError) as error:
+            return self.send_json(400, {"error": f"Invalid notification JSON: {error}"})
+        except (ValueError, TypeError) as error:
+            return self.send_json(400, {"error": str(error)})
+        except sqlite3.Error as error:
+            print(f"[Aadi] Could not mark order notifications read for {uid}: {error}")
+            return self.send_json(503, {"error": "Order notifications could not be updated."})
 
     def get_admin_users(self):
         if not self.require_admin_access():
@@ -4449,6 +4562,9 @@ class AadiHandler(BaseHTTPRequestHandler):
             drop_address = request.get("dropAddress")
             drop_city = request.get("dropCity")
             drop_pin = request.get("dropPin")
+            delivery_date, delivery_slot = self.normalize_shop_delivery_schedule(
+                request.get("deliveryDate"), request.get("deliverySlot")
+            )
             delivery_lat = request.get("deliveryLat")
             delivery_lng = request.get("deliveryLng")
             if delivery_lat is None and delivery_lng is None:
@@ -4500,8 +4616,9 @@ class AadiHandler(BaseHTTPRequestHandler):
                         id, product_id, title, seller_uid, seller_username, buyer_uid,
                         buyer_username, price_paise, delivery_fee_paise, total_paise,
                         pickup_address, pickup_pin, seller_phone, drop_address, drop_city,
-                        drop_pin, delivery_lat, delivery_lng, area_zone, created_at
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        drop_pin, delivery_lat, delivery_lng, area_zone, created_at,
+                        delivery_date, delivery_slot
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     (
                         order_id, product_id, product["title"], product["seller_uid"],
@@ -4510,6 +4627,7 @@ class AadiHandler(BaseHTTPRequestHandler):
                         product["pickup_address"], product["pickup_pin"], product["seller_phone"],
                         drop_address.strip(), config["city"], config["pinCode"],
                         delivery_lat, delivery_lng, area_zone, created_at,
+                        delivery_date, delivery_slot,
                     ),
                 )
                 order = connection.execute(
@@ -4532,8 +4650,9 @@ class AadiHandler(BaseHTTPRequestHandler):
                 rows = connection.execute(
                     """
                     SELECT * FROM shop_orders
-                    WHERE status NOT IN ('Accepted', 'Rejected')
-                    ORDER BY created_at DESC LIMIT 100
+                    WHERE status NOT IN ('Rejected', 'Delivered')
+                    ORDER BY delivery_date, delivery_slot, area_zone, created_at
+                    DESC LIMIT 300
                     """
                 ).fetchall()
             return self.send_json(200, {
@@ -4546,27 +4665,68 @@ class AadiHandler(BaseHTTPRequestHandler):
     def resolve_owner_order(self, order_id, action):
         if not self.require_admin_access():
             return
-        if action not in {"accept", "reject"}:
-            return self.send_json(400, {"error": "Choose Accept or Reject."})
+        transitions = {
+            "accept": ("Awaiting local delivery assignment", "Accepted", "your order comming soon"),
+            "reject": ("Awaiting local delivery assignment", "Rejected", "this product is not available 😢"),
+            "packed": ("Accepted", "Packed", "Your VORTEX order is packed."),
+            "out-for-delivery": ("Packed", "Out for Delivery", "Your VORTEX order is out for delivery."),
+            "delivered": ("Out for Delivery", "Delivered", "Your VORTEX order has been delivered."),
+        }
+        if action not in transitions:
+            return self.send_json(400, {"error": "Choose a valid order status action."})
+        expected_status, status, message = transitions[action]
         now = int(time.time() * 1000)
-        message = (
-            "your order comming soon"
-            if action == "accept"
-            else "this product is not available 😢"
-        )
-        status = "Accepted" if action == "accept" else "Rejected"
         try:
             with connect_database() as connection:
-                order = connection.execute(
-                    "SELECT buyer_uid, buyer_username FROM shop_orders WHERE id = ?",
+                connection.execute("BEGIN IMMEDIATE")
+                selected = connection.execute(
+                    "SELECT checkout_reference FROM shop_orders WHERE id = ?",
                     (order_id,),
                 ).fetchone()
-                if order is None:
+                if selected is None:
                     return self.send_json(404, {"error": "This order was not found."})
+                checkout_reference = selected["checkout_reference"]
+                if checkout_reference:
+                    orders = connection.execute(
+                        """
+                        SELECT * FROM shop_orders WHERE checkout_reference = ?
+                        ORDER BY created_at, id
+                        """,
+                        (checkout_reference,),
+                    ).fetchall()
+                else:
+                    orders = connection.execute(
+                        "SELECT * FROM shop_orders WHERE id = ?", (order_id,)
+                    ).fetchall()
+                if not orders:
+                    return self.send_json(404, {"error": "This order was not found."})
+                if any(order["status"] != expected_status for order in orders):
+                    return self.send_json(
+                        409,
+                        {"error": f"This order cannot move to {status} from its current status."},
+                    )
+                group_id = checkout_reference or order_id
+                order_ids = [order["id"] for order in orders]
+                buyer_uid = orders[0]["buyer_uid"]
+                buyer_username = orders[0]["buyer_username"]
+                if any(
+                    order["buyer_uid"] != buyer_uid
+                    or order["checkout_reference"] != checkout_reference
+                    for order in orders
+                ):
+                    return self.send_json(409, {"error": "The checkout group is inconsistent and cannot be updated."})
                 connection.execute(
-                    "UPDATE shop_orders SET status = ? WHERE id = ?",
-                    (status, order_id),
+                    """
+                    UPDATE shop_orders SET status = ?
+                    WHERE checkout_reference = ? AND ? != ''
+                    """,
+                    (status, checkout_reference, checkout_reference),
                 )
+                if not checkout_reference:
+                    connection.execute(
+                        "UPDATE shop_orders SET status = ? WHERE id = ?",
+                        (status, order_id),
+                    )
                 connection.execute(
                     """
                     INSERT INTO owner_messages (
@@ -4575,18 +4735,62 @@ class AadiHandler(BaseHTTPRequestHandler):
                     """,
                     (
                         f"owner-message-{uuid.uuid4().hex}",
-                        order["buyer_uid"],
+                        buyer_uid,
                         self.firebase_uid(),
-                        order_id,
+                        group_id,
                         message,
                         now,
                     ),
                 )
+                total_paise = sum(order["total_paise"] for order in orders)
+                item_count = sum(order["quantity"] for order in orders)
+                payment_status = (
+                    "PAYMENT_PENDING_VERIFICATION"
+                    if any(order["payment_status"] == "PAYMENT_PENDING_VERIFICATION" for order in orders)
+                    else orders[0]["payment_status"]
+                )
+                delivery_date = orders[0]["delivery_date"]
+                delivery_slot = orders[0]["delivery_slot"]
+                eta = self.shop_order_eta(delivery_date, delivery_slot)
+                notification = {
+                    "orderId": group_id,
+                    "status": status,
+                    "message": message,
+                    "deliveryDate": delivery_date,
+                    "deliverySlot": delivery_slot,
+                    "eta": eta,
+                    "totalPaise": total_paise,
+                    "paymentMethod": orders[0]["payment_method"],
+                    "paymentStatus": payment_status,
+                }
+                connection.execute(
+                    """
+                    INSERT INTO owner_notifications (
+                        id, recipient_uid, kind, payload_json, created_at
+                    ) VALUES (?, ?, 'shop_order_status', ?, ?)
+                    """,
+                    (
+                        f"shop-order-{uuid.uuid4().hex}",
+                        buyer_uid,
+                        json.dumps(notification, ensure_ascii=False),
+                        now,
+                    ),
+                )
             return self.send_json(200, {
+                "orderId": group_id,
+                "orderIds": order_ids,
                 "status": status,
-                "buyerUid": order["buyer_uid"],
-                "buyerUsername": order["buyer_username"],
+                "buyerUid": buyer_uid,
+                "buyerUsername": buyer_username,
+                "buyerPhone": orders[0]["buyer_phone"],
                 "message": message,
+                "deliveryDate": delivery_date,
+                "deliverySlot": delivery_slot,
+                "eta": eta,
+                "itemCount": item_count,
+                "totalPaise": total_paise,
+                "paymentMethod": orders[0]["payment_method"],
+                "paymentStatus": payment_status,
             })
         except sqlite3.Error as error:
             print(f"[Aadi] Could not resolve owner order: {error}")
@@ -4745,6 +4949,9 @@ class AadiHandler(BaseHTTPRequestHandler):
             drop_address = request.get("dropAddress")
             drop_city = request.get("dropCity")
             drop_pin = request.get("dropPin")
+            delivery_date, delivery_slot = self.normalize_shop_delivery_schedule(
+                request.get("deliveryDate"), request.get("deliverySlot")
+            )
             payment_method = request.get("paymentMethod", "COD")
             expected_total_paise = request.get("expectedTotalPaise")
             if cart_checkout:
@@ -4837,6 +5044,8 @@ class AadiHandler(BaseHTTPRequestHandler):
                                 and row["buyer_phone"] == buyer_phone.strip()
                                 and row["drop_address"] == drop_address.strip()
                                 and row["payment_method"] == payment_method
+                                and row["delivery_date"] == delivery_date
+                                and row["delivery_slot"] == delivery_slot
                                 and row["upi_reference"] == (
                                     upi_reference.strip() if payment_method == "UPI_QR" else ""
                                 )
@@ -4944,10 +5153,10 @@ class AadiHandler(BaseHTTPRequestHandler):
                             buyer_username, price_paise, delivery_fee_paise, total_paise,
                             pickup_address, pickup_pin, seller_phone, drop_address, drop_city,
                             drop_pin, delivery_lat, delivery_lng, area_zone, delivery_slots,
-                            payment_method,
+                            delivery_date, delivery_slot, payment_method,
                             payment_id, payment_order_id, payment_status, upi_reference,
                             checkout_reference, quantity, buyer_name, buyer_phone, created_at
-                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                         """,
                         (
                             order_id, product["id"], product["title"], product["seller_uid"],
@@ -4956,7 +5165,8 @@ class AadiHandler(BaseHTTPRequestHandler):
                             product["price_paise"] * quantity + delivery_fee,
                             product["pickup_address"], product["pickup_pin"], product["seller_phone"],
                             drop_address.strip(), config["city"], config["pinCode"],
-                            delivery_lat, delivery_lng, area_zone, "12 PM & 6 PM", payment_method,
+                            delivery_lat, delivery_lng, area_zone, "12 PM & 6 PM",
+                            delivery_date, delivery_slot, payment_method,
                             payment_id, payment_order_id, payment_status,
                             upi_reference.strip() if payment_method == "UPI_QR" else "",
                             checkout_reference if cart_checkout else "", quantity,
@@ -6322,6 +6532,8 @@ class AadiHandler(BaseHTTPRequestHandler):
             return self.create_shop_product()
         if request_path == "/api/shop/orders":
             return self.create_shop_order()
+        if request_path == "/api/shop/dashboard/notifications/read":
+            return self.mark_shop_order_notifications_read()
         if request_path == "/api/vortex-owner/seller-access/request":
             return self.request_seller_access()
         seller_request = re.fullmatch(
@@ -6343,7 +6555,7 @@ class AadiHandler(BaseHTTPRequestHandler):
                 seller_block.group(2) == "block",
             )
         owner_order = re.fullmatch(
-            r"/api/vortex-owner/orders/(VS-[0-9]{6}-[A-F0-9]{8})/(accept|reject)",
+            r"/api/vortex-owner/orders/(VS-[0-9]{6}-[A-F0-9]{8})/(accept|reject|packed|out-for-delivery|delivered)",
             request_path,
         )
         if owner_order:

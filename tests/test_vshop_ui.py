@@ -11,6 +11,9 @@ class VShopPageTests(unittest.TestCase):
         cls.owner_js = (Path(__file__).resolve().parents[1] / "static" / "vortex-owner.js").read_text(
             encoding="utf-8"
         )
+        cls.owner_html = (Path(__file__).resolve().parents[1] / "static" / "vortex-owner.html").read_text(
+            encoding="utf-8"
+        )
 
     def test_shop_header_and_filter_bar_have_only_required_markets_and_categories(self):
         self.assertIn("V-Shop — <span id=\"shop-heading-location\">Buldhana 443001</span>", self.index)
@@ -94,6 +97,56 @@ class VShopPageTests(unittest.TestCase):
         self.assertIn("order.upiReference", self.index)
         self.assertIn('order.paymentStatus === "PAYMENT_PENDING_VERIFICATION"', self.owner_js)
         self.assertIn("order.upiReference", self.owner_js)
+
+    def test_checkout_collects_buyer_selected_buldhana_delivery_date_and_slot(self):
+        for marker in (
+            'id="cart-delivery-date"',
+            'id="cart-delivery-slot"',
+            'deliveryDate: document.querySelector("#cart-delivery-date").value',
+            'deliverySlot: document.querySelector("#cart-delivery-slot").value',
+            "Buldhana Delivery · ${formatGuestOrderEta(dateInput.value, slot)}",
+        ):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, self.index)
+        backend = (Path(__file__).resolve().parents[1] / "agent.py").read_text(encoding="utf-8")
+        self.assertIn("normalize_shop_delivery_schedule", backend)
+        self.assertIn("delivery_date, delivery_slot", backend)
+
+    def test_owner_dispatch_board_has_date_slot_filters_actions_and_packing_list(self):
+        for filter_name in ("today", "tomorrow", "pending-upi", "packed", "out-for-delivery"):
+            with self.subTest(filter_name=filter_name):
+                self.assertIn(f'data-order-filter="{filter_name}"', self.owner_html)
+        for marker in (
+            "groupCheckoutOrders(state.orders)",
+            "order.deliveryDate === today",
+            "order.deliveryDate === tomorrow",
+            "order.paymentStatus === \"PAYMENT_PENDING_VERIFICATION\"",
+            '["packed", "Mark Packed", ""]',
+            '["out-for-delivery", "Out for Delivery", "accept"]',
+            '["delivered", "Delivered", "accept"]',
+            "https://wa.me/",
+            "tomorrowPackingList()",
+            "navigator.clipboard.writeText(summary.text)",
+            "window.print()",
+        ):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, self.owner_js)
+        self.assertIn("packing-list-print", self.owner_html)
+
+    def test_buyer_order_detail_shows_four_step_eta_and_persisted_status_notifications(self):
+        for marker in (
+            'id="guest-order-detail-modal"',
+            'id="guest-order-notifications"',
+            "createGuestOrderTracker(order.status, false)",
+            "createGuestOrderTracker(order.status, true)",
+            "formatGuestOrderEta(order.deliveryDate, order.deliverySlot)",
+            '"/api/shop/dashboard/notifications/read"',
+            '"Order Placed", "Packed", "Out for Delivery", "Delivered"',
+            'notification.targetType === "shop_order"',
+            'void loadGuestOrders().then(() => openGuestOrderDetail(notification.targetId))',
+        ):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, self.index)
 
     def test_checkout_displays_receipt_and_navigation_actions_after_order_creation(self):
         for marker in (

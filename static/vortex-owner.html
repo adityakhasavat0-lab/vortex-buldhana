@@ -39,11 +39,25 @@
       </div>
     </section>
 
-    <section class="owner-box">
+    <section class="owner-box" id="dispatch-owner-box">
       <header>
         <div><h2>Live Orders Queue</h2><p>Incoming orders appear here immediately.</p></div>
         <button type="button" id="refresh-orders">Refresh</button>
       </header>
+      <nav class="order-filters" id="order-filters" aria-label="Filter dispatch orders">
+        <button type="button" data-order-filter="all" aria-pressed="true">All</button>
+        <button type="button" data-order-filter="today" aria-pressed="false">Today</button>
+        <button type="button" data-order-filter="tomorrow" aria-pressed="false">Tomorrow</button>
+        <button type="button" data-order-filter="pending-upi" aria-pressed="false">Pending UPI</button>
+        <button type="button" data-order-filter="packed" aria-pressed="false">Packed</button>
+        <button type="button" data-order-filter="out-for-delivery" aria-pressed="false">Out for Delivery</button>
+      </nav>
+      <div class="packing-list-actions">
+        <strong>Tomorrow's packing list</strong>
+        <button type="button" id="copy-tomorrow-packing-list">Copy</button>
+        <button type="button" id="print-tomorrow-packing-list">Print</button>
+      </div>
+      <section id="packing-list-print" class="packing-list-print" aria-label="Tomorrow's packing list" hidden></section>
       <div id="order-queue" class="order-list"></div>
       <p id="order-status" role="status"></p>
     </section>
