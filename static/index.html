@@ -682,6 +682,7 @@
       .shop-dashboard-row { display: grid; gap: 6px; padding: 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-raised); font-size: 10px; }
       .shop-dashboard-row strong { font-size: 11px; }
       .shop-dashboard-row small, .shop-dashboard-empty { color: var(--muted); font-size: 10px; line-height: 1.45; }
+      .shop-dashboard-row [data-shop-edit] { justify-self: start; min-height: 30px; padding: 5px 9px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); cursor: pointer; font-size: 10px; font-weight: 750; }
       .shop-modal[hidden] { display: none; }
       .shop-photo-step[hidden], .shop-form[hidden] { display: none; }
       .shop-modal { position: fixed; z-index: 230; inset: 0; display: grid; place-items: center; padding: 14px; background: #000c; }
@@ -750,14 +751,30 @@
       .product-detail-gallery-track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
       .product-detail-gallery-track::-webkit-scrollbar { display: none; }
       .product-detail-slide { display: grid; flex: 0 0 100%; min-width: 0; aspect-ratio: 1.1; max-height: 430px; place-items: center; overflow: hidden; scroll-snap-align: center; background: radial-gradient(circle at 50% 40%, var(--surface-raised), var(--surface)); }
-      .product-detail-slide img { width: 100%; height: 100%; object-fit: contain; }
+      .product-detail-slide img, .product-detail-slide video { width: 100%; height: 100%; object-fit: contain; }
+      .product-detail-slide video { background: #000; }
       .product-detail-placeholder { color: var(--accent); font-size: 48px; }
       .product-detail-discount { position: absolute; top: 12px; left: 12px; display: grid; width: 48px; height: 48px; place-items: center; border: 1px solid #50e4a688; border-radius: 50%; background: #071b14eF; color: #b7f7d1; font-size: 11px; font-weight: 850; box-shadow: 0 5px 18px #0005; }
       .product-detail-gallery-tools { position: absolute; top: 12px; right: 12px; display: grid; gap: 7px; }
       .product-detail-gallery-action[aria-pressed="true"] { border-color: #e58aa2; background: #fff0f3; color: #ad3154; }
-      .product-detail-gallery-dots { position: absolute; right: 10px; bottom: 10px; left: 10px; display: flex; justify-content: center; gap: 6px; pointer-events: none; }
+      .product-detail-gallery-dots { position: absolute; right: 10px; bottom: 78px; left: 10px; display: flex; justify-content: center; gap: 6px; pointer-events: none; }
       .product-detail-gallery-dots button { width: 7px; height: 7px; padding: 0; border: 0; border-radius: 50%; background: #fff9; pointer-events: auto; }
       .product-detail-gallery-dots button[aria-current="true"] { width: 18px; border-radius: 8px; background: var(--accent); }
+      .product-detail-thumbnails { display: flex; gap: 7px; overflow-x: auto; padding: 8px; scrollbar-width: thin; }
+      .product-detail-thumbnails[hidden] { display: none; }
+      .product-detail-thumbnail { position: relative; flex: 0 0 54px; width: 54px; height: 54px; overflow: hidden; padding: 0; border: 1px solid var(--border); border-radius: 9px; background: var(--surface-raised); cursor: pointer; }
+      .product-detail-thumbnail[aria-current="true"] { border: 2px solid var(--accent); box-shadow: var(--card-glow); }
+      .product-detail-thumbnail img { width: 100%; height: 100%; object-fit: cover; }
+      .product-detail-thumbnail-video { display: grid; height: 100%; place-items: center; color: var(--text); font-size: 18px; }
+      .product-detail-thumbnail-label { position: absolute; right: 2px; bottom: 2px; left: 2px; overflow: hidden; padding: 2px; border-radius: 4px; background: #000b; color: white; font-size: 7px; text-overflow: ellipsis; white-space: nowrap; }
+      .product-detail-video-badge { position: absolute; right: 8px; bottom: 78px; display: inline-flex; align-items: center; gap: 5px; padding: 6px 9px; border: 1px solid #ffffff77; border-radius: 20px; background: #000b; color: white; cursor: pointer; font-size: 10px; font-weight: 800; }
+      .product-detail-video-badge[hidden] { display: none; }
+      .product-detail-lightbox[hidden] { display: none; }
+      .product-detail-lightbox { position: fixed; z-index: 270; inset: 0; display: grid; grid-template-rows: auto 1fr; padding: max(10px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom)); background: #000f; }
+      .product-detail-lightbox-toolbar { display: flex; justify-content: flex-end; }
+      .product-detail-lightbox-close { width: 42px; height: 42px; border: 1px solid #ffffff55; border-radius: 50%; background: #171717; color: white; cursor: pointer; font-size: 23px; }
+      .product-detail-lightbox-media { display: grid; min-height: 0; place-items: center; }
+      .product-detail-lightbox-media img, .product-detail-lightbox-media video { display: block; width: min(100%, 1100px); height: 100%; max-height: calc(100dvh - 68px); object-fit: contain; background: #090909; }
       .product-detail-seller-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; margin: 12px 1px 5px; color: var(--muted); font-size: 10px; }
       .product-detail-seller-row strong { color: var(--text); font-size: 11px; }
       .product-detail-bought { padding: 4px 7px; border: 1px solid #50e4a655; border-radius: 20px; background: #50e4a611; color: #83e9b5; font-size: 9px; font-weight: 750; }
@@ -3715,6 +3732,8 @@
                   <button type="button" class="product-detail-gallery-action" id="product-detail-share" aria-label="Share product">↗</button>
                 </div>
                 <div class="product-detail-gallery-dots" id="product-detail-gallery-dots" aria-label="Product image pages"></div>
+                <button type="button" class="product-detail-video-badge" id="product-detail-video-preview" data-product-detail-preview hidden>▶ Product video · fullscreen</button>
+                <div class="product-detail-thumbnails" id="product-detail-thumbnails" aria-label="Product photo and video thumbnails" hidden></div>
               </section>
               <div class="product-detail-seller-row">
                 <div><strong id="product-detail-seller"></strong><span id="product-detail-seller-line"></span></div>
@@ -3798,6 +3817,12 @@
               <button type="button" class="product-detail-sticky-add" id="product-detail-sticky-add">Add to V-Cart</button>
             </footer>
           </div>
+        </section>
+        <section class="product-detail-lightbox" id="product-detail-lightbox" role="dialog" aria-modal="true" aria-label="Product media preview" hidden>
+          <div class="product-detail-lightbox-toolbar">
+            <button type="button" class="product-detail-lightbox-close" id="product-detail-lightbox-close" aria-label="Close media preview">×</button>
+          </div>
+          <div class="product-detail-lightbox-media" id="product-detail-lightbox-media"></div>
         </section>
 
         <section class="view cart-view" id="view-cart" data-view="cart" aria-label="V-Cart">
@@ -4161,21 +4186,23 @@
       <section class="shop-modal" id="shop-sell-modal" role="dialog" aria-modal="true" aria-labelledby="shop-sell-heading" hidden>
         <div class="shop-modal-card">
           <header class="shop-modal-heading">
-            <div><h2 id="shop-sell-heading">Choose a product photo</h2><p id="shop-sell-subheading">Select one photo from your gallery to continue. Local listings only · Buldhana 443001.</p></div>
+            <div><h2 id="shop-sell-heading">Choose product media</h2><p id="shop-sell-subheading">Add up to 8 photos and 2 short videos · Buldhana 443001.</p></div>
             <button type="button" class="shop-modal-close" data-shop-close aria-label="Close sell item form">×</button>
           </header>
           <section class="shop-photo-step" id="shop-photo-step" aria-label="Select product photo">
             <label class="shop-gallery-picker" for="shop-product-image-input">
-              <span class="shop-image-preview" id="shop-photo-picker-preview">Choose one product photo from your gallery</span>
-              <input id="shop-product-image-input" type="file" accept="image/jpeg,image/png,image/webp" required>
+              <span class="shop-image-preview" id="shop-photo-picker-preview">Choose up to 8 photos and 2 videos</span>
+              <input id="shop-product-image-input" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime" multiple>
             </label>
             <button type="button" class="shop-primary-button" id="shop-photo-continue" disabled>Continue</button>
+            <button type="button" class="shop-change-photo" id="shop-photo-keep" hidden>Keep current media</button>
           </section>
           <form class="shop-form" id="shop-sell-form" hidden>
             <div class="shop-selected-photo">
               <img id="shop-details-image" alt="Selected product photo preview">
-              <button type="button" class="shop-change-photo" id="shop-change-photo">Change photo</button>
+              <button type="button" class="shop-change-photo" id="shop-change-photo">Add / change media</button>
             </div>
+            <p class="shop-demo-disclosure">Photos: JPEG, PNG, or WebP (up to 8 MB each). Videos: MP4, WebM, or MOV (up to 30 MB and 60 seconds each). Media uploads are validated by VORTEX before publishing.</p>
             <label for="shop-product-title-input">Product title<input id="shop-product-title-input" maxlength="100" required autocomplete="off"></label>
             <div class="shop-form-row">
               <label for="shop-product-price-input">Price (₹)<input id="shop-product-price-input" type="number" min="1" max="1000000" step="0.01" required inputmode="decimal"></label>
@@ -4195,6 +4222,7 @@
               </select>
             </label>
             <label for="shop-product-description-input">Short description<textarea id="shop-product-description-input" maxlength="1200" rows="3"></textarea></label>
+            <label for="shop-product-compatibility-input">Specs / compatibility · optional<input id="shop-product-compatibility-input" maxlength="180" placeholder="e.g. Android 13+, 6.5-inch display"></label>
             <label for="shop-pickup-address-input">Seller pickup address<textarea id="shop-pickup-address-input" minlength="10" maxlength="500" rows="2" required></textarea></label>
             <div class="shop-form-row">
               <label for="shop-pickup-pin-input">Pickup PIN · Buldhana<input id="shop-pickup-pin-input" value="443001" readonly></label>
@@ -19052,6 +19080,12 @@
         let shopSearchTimer = 0;
         let activeShopProduct = null;
         let shopProductImageData = "";
+        let shopProductImageFiles = [];
+        let shopProductVideoFiles = [];
+        let shopProductImages = [];
+        let shopProductVideos = [];
+        let editingShopProduct = null;
+        let productDetailLightboxTrigger = null;
         let shopSelectedDeliveryLocation = null;
         let shopLocationMap = null;
         let shopLocationMarker = null;
@@ -19697,34 +19731,86 @@
           });
         }
 
-        function productDetailImageSources(product) {
-          const candidates = Array.isArray(product.images)
+        function productDetailMediaSources(product) {
+          const imageCandidates = Array.isArray(product.images)
             ? product.images.map((image) =>
               typeof image === "string" ? image : image?.imageData || image?.url || "")
             : [];
           const primary = guestProductImage(product);
-          if (primary) candidates.unshift(primary);
-          return [...new Set(candidates.filter((source) =>
+          if (primary) imageCandidates.unshift(primary);
+          const imageSources = [...new Set(imageCandidates.filter((source) =>
             typeof source === "string" && source.length > 0
             && (source.startsWith("data:image/") || source.startsWith("/media/")
               || source.startsWith("https://"))))].slice(0, 8);
+          const videoSources = Array.isArray(product.videos)
+            ? [...new Set(product.videos.map((video) =>
+              typeof video === "string" ? video : video?.url || "").filter((source) =>
+              typeof source === "string" && (source.startsWith("/media/")
+                || source.startsWith("https://"))))].slice(0, 2)
+            : [];
+          return [
+            ...imageSources.map((src) => ({ type: "image", src })),
+            ...videoSources.map((src) => ({ type: "video", src }))
+          ];
+        }
+
+        function productDetailMediaUrl(source) {
+          return source.startsWith("/media/")
+            ? new URL(source, `${vortexApiBaseOrigin}/`).href
+            : source;
+        }
+
+        function syncProductDetailActiveSlide(index) {
+          document.querySelectorAll("[data-product-detail-slide], [data-product-detail-thumbnail]")
+            .forEach((button) => {
+              const buttonIndex = Number(button.dataset.productDetailSlide
+                ?? button.dataset.productDetailThumbnail);
+              button.setAttribute("aria-current", String(buttonIndex === index));
+            });
+          document.querySelectorAll(".product-detail-slide video").forEach((video, videoIndex) => {
+            const slide = video.closest(".product-detail-slide");
+            if (slide && [...slide.parentElement.children].indexOf(slide) !== index) video.pause();
+          });
+          const activeSlide = document.querySelectorAll(".product-detail-slide")[index];
+          const activeVideo = activeSlide?.querySelector("video");
+          if (activeVideo && !activeVideo.getAttribute("src")) {
+            activeVideo.src = activeVideo.dataset.src;
+          }
+          const previewButton = document.querySelector("#product-detail-video-preview");
+          previewButton.hidden = !activeVideo;
         }
 
         function renderProductDetailGallery(product) {
           const track = document.querySelector("#product-detail-gallery-track");
           const dots = document.querySelector("#product-detail-gallery-dots");
-          const sources = productDetailImageSources(product);
+          const thumbnails = document.querySelector("#product-detail-thumbnails");
+          const sources = productDetailMediaSources(product);
           if (!sources.length) sources.push("");
           track.replaceChildren();
           dots.replaceChildren();
-          sources.forEach((source, index) => {
+          thumbnails.replaceChildren();
+          sources.forEach((media, index) => {
             const slide = document.createElement("div");
             slide.className = "product-detail-slide";
-            if (source) {
+            if (media?.type === "video") {
+              slide.dataset.mediaType = "video";
+              const video = document.createElement("video");
+              video.dataset.src = productDetailMediaUrl(media.src);
+              video.preload = "metadata";
+              video.controls = true;
+              video.playsInline = true;
+              video.setAttribute("aria-label", `${product.title} product video ${index + 1}`);
+              slide.append(video);
+            } else if (media?.src) {
+              slide.dataset.mediaType = "image";
               const image = document.createElement("img");
-              image.src = source;
-              image.alt = `${product.title} image ${index + 1}`;
+              image.src = productDetailMediaUrl(media.src);
+              image.alt = `${product.title} photo ${index + 1}`;
               image.loading = index === 0 ? "eager" : "lazy";
+              image.decoding = "async";
+              image.tabIndex = 0;
+              image.setAttribute("role", "button");
+              image.setAttribute("aria-label", `Preview ${product.title} photo ${index + 1}`);
               image.addEventListener("error", () => {
                 const placeholder = document.createElement("span");
                 placeholder.className = "product-detail-placeholder";
@@ -19744,17 +19830,79 @@
             if (sources.length > 1) {
               const dot = document.createElement("button");
               dot.type = "button";
-              dot.setAttribute("aria-label", `Show product image ${index + 1}`);
+              dot.setAttribute("aria-label", media?.type === "video"
+                ? `Show product video ${index - sources.filter((item) => item?.type === "image").length + 1}`
+                : `Show product photo ${index + 1}`);
               dot.setAttribute("aria-current", String(index === 0));
               dot.dataset.productDetailSlide = String(index);
               dots.append(dot);
+              const thumbnail = document.createElement("button");
+              thumbnail.type = "button";
+              thumbnail.className = "product-detail-thumbnail";
+              thumbnail.dataset.productDetailThumbnail = String(index);
+              thumbnail.setAttribute("aria-current", String(index === 0));
+              thumbnail.setAttribute("aria-label", dot.getAttribute("aria-label"));
+              if (media?.type === "video") {
+                const play = document.createElement("span");
+                play.className = "product-detail-thumbnail-video";
+                play.textContent = "▶";
+                const label = document.createElement("span");
+                label.className = "product-detail-thumbnail-label";
+                label.textContent = "Product video";
+                thumbnail.append(play, label);
+              } else if (media?.src) {
+                const thumbImage = document.createElement("img");
+                thumbImage.src = productDetailMediaUrl(media.src);
+                thumbImage.alt = "";
+                thumbImage.loading = "lazy";
+                thumbnail.append(thumbImage);
+              } else {
+                thumbnail.textContent = "✦";
+              }
+              thumbnails.append(thumbnail);
             }
           });
           dots.hidden = sources.length < 2;
+          thumbnails.hidden = sources.length < 2;
+          syncProductDetailActiveSlide(0);
           const discount = shopProductDiscount(product);
           const discountBadge = document.querySelector("#product-detail-discount");
           discountBadge.hidden = !discount;
           discountBadge.textContent = discount ? `-${discount}%` : "";
+        }
+
+        function openProductDetailLightbox(index) {
+          const media = productDetailMediaSources(shopProductCache.get(productDetailProductId) || {})
+            [index];
+          if (!media) return;
+          const container = document.querySelector("#product-detail-lightbox-media");
+          container.replaceChildren();
+          const preview = document.createElement(media.type === "video" ? "video" : "img");
+          preview.src = productDetailMediaUrl(media.src);
+          if (media.type === "video") {
+            preview.controls = true;
+            preview.preload = "metadata";
+            preview.playsInline = true;
+            preview.setAttribute("aria-label", "Product video preview");
+          } else {
+            preview.alt = "Full-screen product photo preview";
+          }
+          container.append(preview);
+          productDetailLightboxTrigger = document.activeElement instanceof HTMLElement
+            ? document.activeElement : null;
+          const lightbox = document.querySelector("#product-detail-lightbox");
+          lightbox.hidden = false;
+          document.querySelector("#product-detail-lightbox-close").focus();
+        }
+
+        function closeProductDetailLightbox() {
+          const lightbox = document.querySelector("#product-detail-lightbox");
+          if (lightbox.hidden) return;
+          lightbox.querySelectorAll("video").forEach((video) => video.pause());
+          lightbox.hidden = true;
+          const trigger = productDetailLightboxTrigger;
+          productDetailLightboxTrigger = null;
+          if (trigger?.isConnected && !trigger.closest("[hidden]")) trigger.focus();
         }
 
         function renderProductDetailRelated(product) {
@@ -19827,7 +19975,6 @@
           productDetailProductId = product.id;
           productDetailQuantity = 1;
           shopProductCache.set(product.id, product);
-          cacheShopProductForGuest(product);
           recordGuestViewedProduct(product);
           document.querySelector("#product-detail-header-seller").textContent =
             shopSellerLabel(product);
@@ -19868,7 +20015,8 @@
           document.querySelector("#product-detail-delivery-area").textContent = area;
           const variants = document.querySelector("#product-detail-variants");
           variants.replaceChildren();
-          [["Variant", product.variant], ["Size", product.size], ["Color", product.color]]
+          [["Variant", product.variant], ["Size", product.size], ["Color", product.color],
+            ["Works with", product.compatibility]]
             .filter(([, value]) => typeof value === "string" && value.trim())
             .forEach(([label, value]) => {
               const chip = document.createElement("span");
@@ -19929,6 +20077,7 @@
 
         function closeProductDetail(fromHistory = true) {
           if (productDetail.hidden) return;
+          closeProductDetailLightbox();
           if (fromHistory && history.state?.productDetailId) {
             history.back();
             return;
@@ -20188,6 +20337,8 @@
           shopDashboardOrders.replaceChildren();
           if (result.products.length) {
             result.products.forEach((product) => {
+              shopProductCache.set(product.id, product);
+              cacheShopProductForGuest(product);
               const row = document.createElement("article");
               row.className = "shop-dashboard-row";
               const title = document.createElement("strong");
@@ -20196,7 +20347,11 @@
               details.textContent = `${formatShopPrice(product.pricePaise)} · ${product.category} · ${product.city}`;
               const pickup = document.createElement("small");
               pickup.textContent = `Pickup: ${product.pickupAddress} · ${product.pickupPin}`;
-              row.append(title, details, pickup);
+              const edit = document.createElement("button");
+              edit.type = "button";
+              edit.dataset.shopEdit = product.id;
+              edit.textContent = "Edit listing";
+              row.append(title, details, pickup, edit);
               shopDashboardProducts.append(row);
             });
           } else {
@@ -21725,29 +21880,58 @@
           document.querySelector("#shop-photo-step").hidden = !selectingPhoto;
           document.querySelector("#shop-sell-form").hidden = selectingPhoto;
           document.querySelector("#shop-sell-heading").textContent =
-            selectingPhoto ? "Choose a product photo" : "Add product details";
+            selectingPhoto ? "Choose product media" : (editingShopProduct ? "Edit product listing" : "Add product details");
           document.querySelector("#shop-sell-subheading").textContent =
             selectingPhoto
-              ? "Select one photo from your gallery to continue. Local listings only · Buldhana 443001."
-              : "Complete the listing details. Pickup is limited to Buldhana PIN 443001.";
+              ? "Add up to 8 photos and 2 short videos · Buldhana 443001."
+              : "Add listing details and compatible devices or specifications. Pickup is limited to PIN 443001.";
           document.querySelector("#shop-sell-status").textContent = "";
+          document.querySelector("#shop-photo-keep").hidden = !(selectingPhoto && editingShopProduct);
         }
 
-        function openShopSellModal() {
+        function openShopSellModal(product = null) {
           if (!hasShopAccount("Sign in to list a local product.")) return;
+          editingShopProduct = product && typeof product.id === "string" ? product : null;
           document.querySelector("#shop-sell-form").reset();
           document.querySelector("#shop-product-image-input").value = "";
           document.querySelector("#shop-pickup-pin-input").value = shopConfig.pinCode;
           document.querySelector("#shop-seller-phone-input").value =
             currentUser?.phone?.replace(/\D/g, "").slice(-10) || "";
-          shopProductImageData = "";
+          shopProductImageData = editingShopProduct?.imageData || "";
+          shopProductImageFiles = [];
+          shopProductVideoFiles = [];
+          shopProductImages = Array.isArray(editingShopProduct?.images)
+            ? [...editingShopProduct.images] : [];
+          shopProductVideos = Array.isArray(editingShopProduct?.videos)
+            ? [...editingShopProduct.videos] : [];
+          document.querySelector("#shop-product-title-input").value = editingShopProduct?.title || "";
+          document.querySelector("#shop-product-price-input").value =
+            editingShopProduct ? (editingShopProduct.pricePaise / 100).toFixed(2) : "";
+          document.querySelector("#shop-product-mrp-input").value =
+            editingShopProduct?.mrpPaise ? (editingShopProduct.mrpPaise / 100).toFixed(2) : "";
+          document.querySelector("#shop-product-category-input").value = editingShopProduct?.category || "";
+          document.querySelector("#shop-product-market-tier-input").value =
+            editingShopProduct?.marketTier || "local";
+          document.querySelector("#shop-product-description-input").value =
+            editingShopProduct?.description || "";
+          document.querySelector("#shop-product-compatibility-input").value =
+            editingShopProduct?.compatibility || "";
+          document.querySelector("#shop-pickup-address-input").value =
+            editingShopProduct?.pickupAddress || "";
+          document.querySelector("#shop-seller-phone-input").value =
+            editingShopProduct?.sellerPhone || currentUser?.phone?.replace(/\D/g, "").slice(-10) || "";
           document.querySelector("#shop-photo-continue").disabled = true;
           document.querySelector("#shop-photo-picker-preview")
-            .replaceChildren(document.createTextNode("Choose one product photo from your gallery"));
-          document.querySelector("#shop-details-image").removeAttribute("src");
-          setShopSellStep("photo");
+            .replaceChildren(document.createTextNode("Choose up to 8 photos and 2 videos"));
+          const detailsImage = document.querySelector("#shop-details-image");
+          if (shopProductImageData) detailsImage.src = shopProductImageData;
+          else detailsImage.removeAttribute("src");
+          document.querySelector("#shop-sell-submit").textContent =
+            editingShopProduct ? "Save product changes" : "Publish / List Item";
+          setShopSellStep(editingShopProduct ? "details" : "photo");
           document.querySelector("#shop-sell-modal").hidden = false;
-          document.querySelector("#shop-product-image-input").focus();
+          if (editingShopProduct) document.querySelector("#shop-product-title-input").focus();
+          else document.querySelector("#shop-product-image-input").focus();
         }
 
         async function openShopCheckout(product) {
@@ -21840,6 +22024,28 @@
           }
         }
 
+        async function validateShopProductVideo(file) {
+          if (!/^video\/(?:mp4|webm|quicktime)$/.test(file.type)
+              || file.size < 1 || file.size > 30 * 1024 * 1024) {
+            throw new Error("Choose an MP4, WebM, or MOV product video smaller than 30 MB.");
+          }
+          const previewUrl = URL.createObjectURL(file);
+          try {
+            const duration = await new Promise((resolve, reject) => {
+              const video = document.createElement("video");
+              video.preload = "metadata";
+              video.onloadedmetadata = () => resolve(video.duration);
+              video.onerror = () => reject(new Error("This product video could not be opened."));
+              video.src = previewUrl;
+            });
+            if (!Number.isFinite(duration) || duration <= 0 || duration > 60) {
+              throw new Error("Product videos must be 60 seconds or shorter.");
+            }
+          } finally {
+            URL.revokeObjectURL(previewUrl);
+          }
+        }
+
         document.querySelector("#shop-market-tabs").addEventListener("click", (event) => {
           const button = event.target instanceof Element
             ? event.target.closest("[data-shop-tier]") : null;
@@ -21887,6 +22093,14 @@
           }
         });
         document.addEventListener("keydown", (event) => {
+          const lightbox = document.querySelector("#product-detail-lightbox");
+          if (!lightbox.hidden) {
+            if (event.key === "Escape") {
+              event.preventDefault();
+              closeProductDetailLightbox();
+            }
+            return;
+          }
           if (!productDetail.hidden) {
             if (event.key === "Escape") {
               event.preventDefault();
@@ -21957,9 +22171,7 @@
         document.querySelector("#product-detail-gallery-track").addEventListener("scroll", (event) => {
           const track = event.currentTarget;
           const activeIndex = Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
-          document.querySelectorAll("[data-product-detail-slide]").forEach((button) => {
-            button.setAttribute("aria-current", String(Number(button.dataset.productDetailSlide) === activeIndex));
-          });
+          syncProductDetailActiveSlide(activeIndex);
         }, { passive: true });
         document.querySelector("#product-detail-scroll").addEventListener("scroll", (event) => {
           const mainActions = document.querySelector(".product-detail-main-actions");
@@ -21967,12 +22179,40 @@
           document.querySelector("#product-detail-sticky").hidden =
             mainActions.getBoundingClientRect().bottom > scrollBounds.top;
         }, { passive: true });
-        document.querySelector("#product-detail-gallery-dots").addEventListener("click", (event) => {
+        function selectProductDetailSlide(event) {
           const button = event.target instanceof Element
-            ? event.target.closest("[data-product-detail-slide]") : null;
+            ? event.target.closest("[data-product-detail-slide], [data-product-detail-thumbnail]") : null;
           if (!button) return;
-          document.querySelectorAll(".product-detail-slide")[Number(button.dataset.productDetailSlide)]
+          const index = Number(button.dataset.productDetailSlide ?? button.dataset.productDetailThumbnail);
+          document.querySelectorAll(".product-detail-slide")[index]
             ?.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+        }
+        document.querySelector("#product-detail-gallery-dots").addEventListener("click", selectProductDetailSlide);
+        document.querySelector("#product-detail-thumbnails").addEventListener("click", selectProductDetailSlide);
+        document.querySelector("#product-detail-gallery-track").addEventListener("click", (event) => {
+          const image = event.target instanceof Element ? event.target.closest(".product-detail-slide img") : null;
+          if (!image) return;
+          const index = [...image.closest(".product-detail-gallery-track").children]
+            .indexOf(image.closest(".product-detail-slide"));
+          openProductDetailLightbox(index);
+        });
+        document.querySelector("#product-detail-gallery-track").addEventListener("keydown", (event) => {
+          if ((event.key !== "Enter" && event.key !== " ") || !(event.target instanceof HTMLImageElement)) return;
+          event.preventDefault();
+          const index = [...event.target.closest(".product-detail-gallery-track").children]
+            .indexOf(event.target.closest(".product-detail-slide"));
+          openProductDetailLightbox(index);
+        });
+        document.querySelector("#product-detail-video-preview").addEventListener("click", () => {
+          const activeIndex = Math.round(
+            document.querySelector("#product-detail-gallery-track").scrollLeft
+            / Math.max(1, document.querySelector("#product-detail-gallery-track").clientWidth),
+          );
+          openProductDetailLightbox(activeIndex);
+        });
+        document.querySelector("#product-detail-lightbox-close").addEventListener("click", closeProductDetailLightbox);
+        document.querySelector("#product-detail-lightbox").addEventListener("click", (event) => {
+          if (event.target === event.currentTarget) closeProductDetailLightbox();
         });
         document.querySelector("#product-detail-related").addEventListener("click", (event) => {
           const button = event.target instanceof Element
@@ -22048,16 +22288,27 @@
         });
         document.querySelector("#shop-photo-continue").addEventListener("click", () => {
           if (!shopProductImageData) {
-            document.querySelector("#shop-sell-status").textContent = "Choose one product photo to continue.";
+            document.querySelector("#shop-sell-status").textContent = "Choose at least one product photo.";
             return;
           }
           setShopSellStep("details");
           document.querySelector("#shop-product-title-input").focus();
         });
+        document.querySelector("#shop-photo-keep").addEventListener("click", () => {
+          setShopSellStep("details");
+          document.querySelector("#shop-product-title-input").focus();
+        });
         document.querySelector("#shop-change-photo").addEventListener("click", () => {
           document.querySelector("#shop-product-image-input").value = "";
+          document.querySelector("#shop-photo-continue").disabled = !editingShopProduct;
           setShopSellStep("photo");
           document.querySelector("#shop-product-image-input").focus();
+        });
+        shopDashboardProducts.addEventListener("click", (event) => {
+          const button = event.target instanceof Element
+            ? event.target.closest("[data-shop-edit]") : null;
+          const product = button ? shopProductCache.get(button.dataset.shopEdit) : null;
+          if (product) openShopSellModal(product);
         });
         shopProductsGrid.addEventListener("click", (event) => {
           const target = event.target instanceof Element ? event.target : null;
@@ -22081,43 +22332,91 @@
           }
         });
         document.querySelector("#shop-product-image-input").addEventListener("change", async (event) => {
-          const file = event.currentTarget.files?.[0];
-          if (!file) return;
+          const files = Array.from(event.currentTarget.files || []);
+          if (!files.length) return;
           const status = document.querySelector("#shop-sell-status");
           const continueButton = document.querySelector("#shop-photo-continue");
           continueButton.disabled = true;
-          status.textContent = "Preparing product photo…";
+          status.textContent = "Checking product media…";
           try {
-            shopProductImageData = await compressShopImage(file);
+            const imageFiles = files.filter((file) => /^image\/(?:jpeg|png|webp)$/.test(file.type));
+            const videoFiles = files.filter((file) => /^video\/(?:mp4|webm|quicktime)$/.test(file.type));
+            if (imageFiles.length + videoFiles.length !== files.length) {
+              throw new Error("Choose only JPEG, PNG, or WebP photos and MP4, WebM, or MOV videos.");
+            }
+            if (imageFiles.length > 8 || videoFiles.length > 2) {
+              throw new Error("A listing can include up to 8 photos and 2 product videos.");
+            }
+            if (imageFiles.some((file) => file.size < 1 || file.size > 8 * 1024 * 1024)) {
+              throw new Error("Each product photo must be smaller than 8 MB.");
+            }
+            for (const file of videoFiles) await validateShopProductVideo(file);
+            shopProductImageFiles = imageFiles;
+            shopProductVideoFiles = videoFiles;
+            if (imageFiles.length) shopProductImageData = await compressShopImage(imageFiles[0]);
+            if (!shopProductImageData) throw new Error("Choose at least one product photo.");
+            const pickerPreview = document.querySelector("#shop-photo-picker-preview");
             const pickerImage = document.createElement("img");
             pickerImage.src = shopProductImageData;
-            pickerImage.alt = "Selected product photo";
-            document.querySelector("#shop-photo-picker-preview").replaceChildren(pickerImage);
+            pickerImage.alt = "Selected main product photo";
+            const mediaSummary = document.createElement("span");
+            mediaSummary.textContent =
+              `${imageFiles.length || "Current"} photo${imageFiles.length === 1 ? "" : "s"} · ${videoFiles.length} video${videoFiles.length === 1 ? "" : "s"}`;
+            pickerPreview.replaceChildren(pickerImage, mediaSummary);
             document.querySelector("#shop-details-image").src = shopProductImageData;
-            status.textContent = "";
+            status.textContent = "Media ready. Uploading starts when you publish.";
             continueButton.disabled = false;
           } catch (error) {
             status.textContent = error.message;
-            continueButton.disabled = !shopProductImageData;
+            event.currentTarget.value = "";
+            shopProductImageFiles = [];
+            shopProductVideoFiles = [];
+            continueButton.disabled = !editingShopProduct;
           }
         });
         document.querySelector("#shop-sell-form").addEventListener("submit", async (event) => {
           event.preventDefault();
-          if (!hasShopAccount("Sign in to publish a product.")) return;
+          if (!hasShopAccount(editingShopProduct
+            ? "Sign in to edit your product."
+            : "Sign in to publish a product.")) return;
           const submit = document.querySelector("#shop-sell-submit");
           const status = document.querySelector("#shop-sell-status");
           if (!shopProductImageData) {
             status.textContent = "Choose a product image before publishing.";
             return;
           }
+          const extraImageFiles = shopProductImageFiles.slice(1);
+          if (shopProductImages.length + extraImageFiles.length > 7
+              || shopProductVideos.length + shopProductVideoFiles.length > 2) {
+            status.textContent = "This listing can contain up to 8 photos and 2 videos. Remove older media before adding more.";
+            return;
+          }
           submit.disabled = true;
-          status.textContent = "Publishing your local listing…";
+          status.textContent = editingShopProduct ? "Saving product changes…" : "Publishing your local listing…";
           try {
             const seller = await ensureShopSellerProfile();
+            const uploadedImages = [];
+            for (const [index, file] of extraImageFiles.entries()) {
+              status.textContent = `Uploading product photo ${index + 2} of ${shopProductImageFiles.length}…`;
+              uploadedImages.push(await uploadSelectedMedia(file, {
+                useComposerSession: false,
+                showProgress: false
+              }));
+            }
+            const uploadedVideos = [];
+            for (const [index, file] of shopProductVideoFiles.entries()) {
+              status.textContent = `Uploading product video ${index + 1} of ${shopProductVideoFiles.length}…`;
+              uploadedVideos.push(await uploadSelectedMedia(file, {
+                useComposerSession: false,
+                showProgress: false
+              }));
+            }
             const price = Number(document.querySelector("#shop-product-price-input").value);
             const mrpValue = Number(document.querySelector("#shop-product-mrp-input").value);
-            const response = await fetch("/api/shop/products", {
-              method: "POST",
+            const response = await fetch(editingShopProduct
+              ? `/api/shop/products/${encodeURIComponent(editingShopProduct.id)}`
+              : "/api/shop/products", {
+              method: editingShopProduct ? "PUT" : "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({
                 sellerUsername: seller.username,
@@ -22127,17 +22426,27 @@
                 category: document.querySelector("#shop-product-category-input").value,
                 marketTier: document.querySelector("#shop-product-market-tier-input").value,
                 description: document.querySelector("#shop-product-description-input").value.trim(),
+                compatibility: document.querySelector("#shop-product-compatibility-input").value.trim(),
                 pickupAddress: document.querySelector("#shop-pickup-address-input").value.trim(),
                 pickupPin: shopConfig.pinCode,
                 sellerPhone: document.querySelector("#shop-seller-phone-input").value.trim(),
-                imageData: shopProductImageData
+                imageData: shopProductImageData,
+                images: [...shopProductImages, ...uploadedImages],
+                videos: [...shopProductVideos, ...uploadedVideos]
               })
             });
-            const result = await readVortexApiJson(response, "Product listing");
+            const result = await readVortexApiJson(
+              response,
+              editingShopProduct ? "Product update" : "Product listing",
+            );
             document.querySelector("#shop-sell-modal").hidden = true;
             showReelFeedback(seller.temporary
               ? `Your item is listed as @${seller.username}; you can update your profile username later.`
-              : "Your item is listed in V-Shop.");
+              : (editingShopProduct ? "Your V-Shop listing was updated." : "Your item is listed in V-Shop."));
+            if (result.product?.id) shopProductCache.set(result.product.id, result.product);
+            editingShopProduct = null;
+            shopProductImageFiles = [];
+            shopProductVideoFiles = [];
             void loadShopProducts(true);
             void loadShopDashboard();
           } catch (error) {

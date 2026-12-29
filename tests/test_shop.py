@@ -79,6 +79,9 @@ class VortexShopTests(unittest.TestCase):
         market_tier="local",
         price_paise=12500,
         mrp_paise=0,
+        images=None,
+        videos=None,
+        compatibility="",
     ):
         image = b"\x89PNG\r\n\x1a\n" + b"small-test-image"
         request = {
@@ -93,12 +96,112 @@ class VortexShopTests(unittest.TestCase):
             "pickupPin": "443001",
             "sellerPhone": "9876543210",
             "imageData": "data:image/png;base64," + base64.b64encode(image).decode("ascii"),
+            "compatibility": compatibility,
         }
+        if images is not None:
+            request["images"] = images
+        if videos is not None:
+            request["videos"] = videos
         handler = self.request_handler(request, uid=seller_uid)
+        handler.media_upload_metadata = lambda upload_id: {
+            "extension": "jpg" if upload_id == "a" * 32 else (
+                "webp" if upload_id == "b" * 32 else "mp4"
+            ),
+            "contentType": "image/jpeg" if upload_id in {"a" * 32, "b" * 32} else "video/mp4",
+            "size": 1024,
+            "firebaseUid": seller_uid,
+        }
+        handler.owns_firebase_resource = lambda _metadata: True
         handler.create_shop_product()
         status, response = handler.responses[-1]
         self.assertEqual(status, 201)
         return response["product"]
+
+    def test_product_listing_persists_multiple_photos_and_video_uploads(self):
+        image_urls = [
+            f"/media/uploads/{'a' * 32}.jpg",
+            f"/media/uploads/{'b' * 32}.webp",
+        ]
+        video_urls = [f"/media/uploads/{'c' * 32}.mp4"]
+
+        product = self.create_product(
+            images=image_urls,
+            videos=video_urls,
+            compatibility="Works with Android 13+",
+        )
+
+        self.assertEqual(product["images"], image_urls)
+        self.assertEqual(product["videos"], video_urls)
+        self.assertEqual(product["compatibility"], "Works with Android 13+")
+
+    def test_product_listing_rejects_unowned_or_unsupported_media_references(self):
+        handler = self.request_handler({
+            "sellerUsername": "local.seller",
+            "title": "Product with forged media",
+            "pricePaise": 12500,
+            "mrpPaise": 0,
+            "category": "Electronics",
+            "description": "",
+            "pickupAddress": "12 Market Road, Buldhana",
+            "pickupPin": "443001",
+            "sellerPhone": "9876543210",
+            "imageData": "data:image/png;base64,"
+            + base64.b64encode(b"\x89PNG\r\n\x1a\nvalid-test-png").decode("ascii"),
+            "images": [f"/media/uploads/{'a' * 32}.jpg"],
+        })
+        handler.media_upload_metadata = lambda _upload_id: None
+        handler.create_shop_product()
+
+        self.assertEqual(handler.responses[-1][0], 400)
+        self.assertIn("uploaded by your signed-in", handler.responses[-1][1]["error"])
+
+    def test_product_listing_rejects_oversized_additional_photos(self):
+        image_id = "a" * 32
+        handler = self.request_handler({
+            "sellerUsername": "local.seller",
+            "title": "Large photo listing",
+            "pricePaise": 12500,
+            "mrpPaise": 0,
+            "category": "Electronics",
+            "description": "",
+            "pickupAddress": "12 Market Road, Buldhana",
+            "pickupPin": "443001",
+            "sellerPhone": "9876543210",
+            "imageData": "data:image/png;base64,"
+            + base64.b64encode(b"\x89PNG\r\n\x1a\nvalid-test-png").decode("ascii"),
+            "images": [f"/media/uploads/{image_id}.jpg"],
+        })
+        handler.media_upload_metadata = lambda _upload_id: {
+            "extension": "jpg",
+            "contentType": "image/jpeg",
+            "size": 8 * 1024 * 1024 + 1,
+            "firebaseUid": "seller-uid",
+        }
+        handler.owns_firebase_resource = lambda _metadata: True
+        handler.create_shop_product()
+
+        self.assertEqual(handler.responses[-1][0], 400)
+        self.assertIn("up to 8 MB", handler.responses[-1][1]["error"])
+
+    def test_product_update_preserves_uploaded_media_when_only_details_change(self):
+        image_url = f"/media/uploads/{'a' * 32}.jpg"
+        video_url = f"/media/uploads/{'c' * 32}.mp4"
+        product = self.create_product(images=[image_url], videos=[video_url])
+        handler = self.request_handler({
+            "title": "Updated basket",
+        })
+        handler.media_upload_metadata = lambda upload_id: {
+            "extension": "jpg" if upload_id == "a" * 32 else "mp4",
+            "contentType": "image/jpeg" if upload_id == "a" * 32 else "video/mp4",
+            "size": 1024,
+            "firebaseUid": "seller-uid",
+        }
+        handler.owns_firebase_resource = lambda _metadata: True
+        handler.update_shop_product(product["id"])
+
+        self.assertEqual(handler.responses[-1][0], 200)
+        self.assertEqual(handler.responses[-1][1]["product"]["images"], [image_url])
+        self.assertEqual(handler.responses[-1][1]["product"]["videos"], [video_url])
 
     def test_public_shop_listing_never_exposes_seller_contact_or_pickup(self):
         product = self.create_product()
@@ -112,6 +215,9 @@ class VortexShopTests(unittest.TestCase):
         self.assertEqual(response["deliveryFeePaise"], 5000)
         self.assertEqual(response["products"][0]["id"], product["id"])
         self.assertEqual(response["products"][0]["marketTier"], "local")
+        self.assertEqual(response["products"][0]["images"], [])
+        self.assertEqual(response["products"][0]["videos"], [])
+        self.assertTrue(response["products"][0]["imageData"].startswith("data:image/"))
         self.assertNotIn("sellerPhone", response["products"][0])
         self.assertNotIn("pickupAddress", response["products"][0])
 
@@ -1143,6 +1249,8 @@ class VortexShopTests(unittest.TestCase):
         self.assertIn("area_zone", order_columns)
         self.assertIn("is_demo", product_columns)
         self.assertIn("market_tier", product_columns)
+        self.assertIn("media_json", product_columns)
+        self.assertIn("compatibility", product_columns)
         self.assertIn("payment_id", order_columns)
         self.assertIn("payment_order_id", order_columns)
         self.assertIn("payment_status", order_columns)
@@ -1151,6 +1259,8 @@ class VortexShopTests(unittest.TestCase):
         self.assertIn("checkout_reference", order_columns)
         market_tier_column = next(row for row in product_info if row["name"] == "market_tier")
         self.assertEqual(market_tier_column["dflt_value"], "'local'")
+        media_json_column = next(row for row in product_info if row["name"] == "media_json")
+        self.assertEqual(media_json_column["dflt_value"], '\'{"images":[],"videos":[]}\'')
 
     def test_demo_products_are_idempotent_orderable_and_clearable(self):
         self.assertEqual(seed_shop_demo_products.seed_demo_products(), 5)

@@ -113,6 +113,42 @@ class VShopPageTests(unittest.TestCase):
             encoding="utf-8"
         ))
 
+    def test_product_detail_gallery_renders_multiple_photos_and_lazy_product_videos(self):
+        for marker in (
+            'id="product-detail-gallery-track"',
+            'id="product-detail-thumbnails"',
+            'id="product-detail-video-preview"',
+            'id="product-detail-lightbox"',
+            "function productDetailMediaSources(product)",
+            "product.images",
+            "product.videos",
+            'video.preload = "metadata";',
+            "video.playsInline = true;",
+            'label.textContent = "Product video";',
+        ):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, self.index)
+
+    def test_product_detail_gallery_switches_thumbnails_and_falls_back_to_main_image(self):
+        self.assertIn("function selectProductDetailSlide(event)", self.index)
+        self.assertIn('addEventListener("click", selectProductDetailSlide)', self.index)
+        self.assertIn('image.src = productDetailMediaUrl(media.src);', self.index)
+        self.assertIn('const primary = guestProductImage(product);', self.index)
+        self.assertIn("openProductDetailLightbox(index);", self.index)
+        self.assertIn("syncProductDetailActiveSlide(activeIndex);", self.index)
+
+    def test_seller_form_uploads_validated_multi_media_for_create_and_edit(self):
+        self.assertIn('multiple>\n            </label>', self.index)
+        self.assertIn("Add up to 8 photos and 2 short videos", self.index)
+        self.assertIn("async function validateShopProductVideo(file)", self.index)
+        self.assertIn("file.size > 30 * 1024 * 1024", self.index)
+        self.assertIn("duration > 60", self.index)
+        self.assertIn("uploadSelectedMedia(file", self.index)
+        self.assertIn('method: editingShopProduct ? "PUT" : "POST"', self.index)
+        self.assertIn("validate_shop_product_media", (Path(__file__).resolve().parents[1] / "agent.py").read_text(
+            encoding="utf-8"
+        ))
+
 
 if __name__ == "__main__":
     unittest.main()

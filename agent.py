@@ -94,6 +94,10 @@ SHOP_AREA_ZONES = (
 )
 SHOP_IMAGE_MAX_BYTES = 256 * 1024
 SHOP_REQUEST_MAX_BYTES = 400 * 1024
+SHOP_PRODUCT_IMAGE_LIMIT = 8
+SHOP_PRODUCT_VIDEO_LIMIT = 2
+SHOP_PRODUCT_MEDIA_IMAGE_EXTENSIONS = {"jpg", "jpeg", "png", "webp"}
+SHOP_PRODUCT_MEDIA_VIDEO_EXTENSIONS = {"mp4", "webm", "mov"}
 DEMO_ID_FOLLOWERS = 0
 DEMO_ID_FOLLOWING = 0
 DEMO_INSTALL_KEY_PATTERN = re.compile(r"[a-f0-9]{32}")
@@ -672,6 +676,7 @@ def initialize_database():
                 mrp_paise INTEGER NOT NULL DEFAULT 0 CHECK (mrp_paise >= 0),
                 category TEXT NOT NULL,
                 description TEXT NOT NULL,
+                compatibility TEXT NOT NULL DEFAULT '',
                 image_data TEXT NOT NULL,
                 pickup_address TEXT NOT NULL,
                 pickup_pin TEXT NOT NULL,
@@ -681,7 +686,8 @@ def initialize_database():
                 active INTEGER NOT NULL DEFAULT 1,
                 is_demo INTEGER NOT NULL DEFAULT 0,
                 market_tier TEXT NOT NULL DEFAULT 'local'
-                    CHECK (market_tier IN ('local', 'premium'))
+                    CHECK (market_tier IN ('local', 'premium')),
+                media_json TEXT NOT NULL DEFAULT '{"images":[],"videos":[]}'
             )
             """
         )
@@ -840,6 +846,17 @@ def initialize_database():
                 ADD COLUMN market_tier TEXT NOT NULL DEFAULT 'local'
                     CHECK (market_tier IN ('local', 'premium'))
                 """
+            )
+        if "media_json" not in product_columns:
+            connection.execute(
+                """
+                ALTER TABLE shop_products
+                ADD COLUMN media_json TEXT NOT NULL DEFAULT '{"images":[],"videos":[]}'
+                """
+            )
+        if "compatibility" not in product_columns:
+            connection.execute(
+                "ALTER TABLE shop_products ADD COLUMN compatibility TEXT NOT NULL DEFAULT ''"
             )
         account_columns = {
             row["name"] for row in connection.execute("PRAGMA table_info(vortex_accounts)")
@@ -3551,6 +3568,12 @@ class AadiHandler(BaseHTTPRequestHandler):
 
     @staticmethod
     def shop_public_product(row):
+        try:
+            media = json.loads(row["media_json"]) if "media_json" in row.keys() else {}
+        except (json.JSONDecodeError, TypeError):
+            media = {}
+        images = media.get("images", []) if isinstance(media, dict) else []
+        videos = media.get("videos", []) if isinstance(media, dict) else []
         return {
             "id": row["id"],
             "sellerUid": row["seller_uid"],
@@ -3562,12 +3585,68 @@ class AadiHandler(BaseHTTPRequestHandler):
             "category": row["category"],
             "marketTier": row["market_tier"],
             "description": row["description"],
+            "compatibility": row["compatibility"] if "compatibility" in row.keys() else "",
             "imageData": row["image_data"],
+            "images": images if isinstance(images, list) else [],
+            "videos": videos if isinstance(videos, list) else [],
             "city": row["city"],
             "createdAt": row["created_at"],
             "isDemo": bool(row["is_demo"]),
             "salesCount": int(row["sales_count"]) if "sales_count" in row.keys() else 0,
         }
+
+    def validate_shop_product_media(self, images, videos, uid, trusted_existing=()):
+        if not isinstance(images, list) or len(images) > SHOP_PRODUCT_IMAGE_LIMIT - 1:
+            raise ValueError("Add no more than 8 product photos, including the main photo.")
+        if not isinstance(videos, list) or len(videos) > SHOP_PRODUCT_VIDEO_LIMIT:
+            raise ValueError("Add no more than 2 product videos.")
+        seen_urls = set()
+        validated = {"images": [], "videos": []}
+        for media_type, items, extensions in (
+            ("image", images, SHOP_PRODUCT_MEDIA_IMAGE_EXTENSIONS),
+            ("video", videos, SHOP_PRODUCT_MEDIA_VIDEO_EXTENSIONS),
+        ):
+            for url in items:
+                match = re.fullmatch(
+                    r"/media/uploads/([a-f0-9]{32})\.([a-z0-9]+)",
+                    url if isinstance(url, str) else "",
+                    re.IGNORECASE,
+                )
+                if not match or match.group(2).lower() not in extensions:
+                    accepted = "JPEG, PNG, or WebP" if media_type == "image" else "MP4, WebM, or MOV"
+                    raise ValueError(f"Product {media_type} uploads must be {accepted} files from VORTEX.")
+                upload_id, extension = match.groups()
+                normalized_url = f"/media/uploads/{upload_id}.{extension.lower()}"
+                if normalized_url in seen_urls:
+                    raise ValueError("A product media file cannot be attached more than once.")
+                metadata = self.media_upload_metadata(upload_id)
+                metadata_extension = metadata.get("extension") if isinstance(metadata, dict) else None
+                if (
+                    not isinstance(metadata_extension, str)
+                    or metadata_extension.lower() != extension.lower()
+                    or (
+                        normalized_url not in trusted_existing
+                        and (
+                            not self.owns_firebase_resource(metadata)
+                            or (metadata.get("firebaseUid") and metadata["firebaseUid"] != uid)
+                        )
+                    )
+                ):
+                    raise ValueError("Product media must be uploaded by your signed-in VORTEX account.")
+                expected_prefix = "image/" if media_type == "image" else "video/"
+                content_type = metadata.get("contentType", "")
+                if not isinstance(content_type, str) or (
+                    content_type and not content_type.startswith(expected_prefix)
+                ):
+                    raise ValueError(f"The uploaded product {media_type} file has an invalid media type.")
+                maximum_size = 8 * 1024 * 1024 if media_type == "image" else 30 * 1024 * 1024
+                size = metadata.get("size")
+                if isinstance(size, bool) or not isinstance(size, int) or not 1 <= size <= maximum_size:
+                    maximum_label = "up to 8 MB" if media_type == "image" else "up to 30 MB"
+                    raise ValueError(f"Product {media_type} uploads must be {maximum_label}.")
+                validated["images" if media_type == "image" else "videos"].append(normalized_url)
+                seen_urls.add(normalized_url)
+        return validated
 
     @staticmethod
     def can_place_shop_self_order(connection, uid):
@@ -4118,6 +4197,7 @@ class AadiHandler(BaseHTTPRequestHandler):
             username = request.get("sellerUsername")
             title = request.get("title")
             description = request.get("description", "")
+            compatibility = request.get("compatibility", "")
             pickup_address = request.get("pickupAddress")
             pickup_pin = request.get("pickupPin")
             phone = request.get("sellerPhone")
@@ -4126,6 +4206,8 @@ class AadiHandler(BaseHTTPRequestHandler):
             price_paise = request.get("pricePaise")
             mrp_paise = request.get("mrpPaise", 0)
             image_data = request.get("imageData")
+            images = request.get("images", [])
+            videos = request.get("videos", [])
             if not isinstance(username, str) or not re.fullmatch(r"[A-Za-z0-9._]{3,30}", username):
                 identity = getattr(self, "_firebase_user", {}).get("name", "")
                 if not isinstance(identity, str) or not identity.strip() or re.fullmatch(r"\+?[\d ()-]{6,}", identity.strip()):
@@ -4138,6 +4220,8 @@ class AadiHandler(BaseHTTPRequestHandler):
                 raise ValueError("Product title must be between 1 and 100 characters.")
             if not isinstance(description, str) or len(description.strip()) > 1200:
                 raise ValueError("Product description must be no longer than 1,200 characters.")
+            if not isinstance(compatibility, str) or len(compatibility.strip()) > 180:
+                raise ValueError("Product compatibility details must be no longer than 180 characters.")
             if category not in SHOP_CATEGORIES:
                 raise ValueError("Choose a valid V-Shop category.")
             if market_tier not in {"local", "premium"}:
@@ -4175,6 +4259,7 @@ class AadiHandler(BaseHTTPRequestHandler):
             }
             if not signatures[image_format]:
                 raise ValueError("The product image data does not match its file type.")
+            product_media = self.validate_shop_product_media(images, videos, uid)
             product_id = f"shop-{uuid.uuid4().hex}"
             seller_name = getattr(self, "_firebase_user", {}).get("name", "").strip()[:60]
             with connect_database() as connection:
@@ -4182,15 +4267,16 @@ class AadiHandler(BaseHTTPRequestHandler):
                     """
                     INSERT INTO shop_products (
                         id, seller_uid, seller_username, seller_name, title, price_paise, mrp_paise,
-                        category, market_tier, description, image_data, pickup_address, pickup_pin,
-                        seller_phone, city, created_at
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        category, market_tier, description, compatibility, image_data, pickup_address, pickup_pin,
+                        seller_phone, city, created_at, media_json
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     (
                         product_id, uid, username, seller_name or username, title.strip(),
-                        price_paise, mrp_paise, category, market_tier, description.strip(), image_data,
+                        price_paise, mrp_paise, category, market_tier, description.strip(),
+                        compatibility.strip(), image_data,
                         pickup_address.strip(), pickup_pin, phone.strip(), config["city"],
-                        int(time.time() * 1000),
+                        int(time.time() * 1000), json.dumps(product_media, separators=(",", ":")),
                     ),
                 )
                 row = connection.execute(
@@ -4227,6 +4313,10 @@ class AadiHandler(BaseHTTPRequestHandler):
                     return self.send_json(403, {"error": "You can only edit your own product."})
                 title = request.get("title", current["title"])
                 description = request.get("description", current["description"])
+                compatibility = request.get(
+                    "compatibility",
+                    current["compatibility"] if "compatibility" in current.keys() else "",
+                )
                 category = request.get("category", current["category"])
                 market_tier = request.get("marketTier", current["market_tier"])
                 price_paise = request.get("pricePaise", current["price_paise"])
@@ -4235,10 +4325,29 @@ class AadiHandler(BaseHTTPRequestHandler):
                 pickup_pin = request.get("pickupPin", current["pickup_pin"])
                 phone = request.get("sellerPhone", current["seller_phone"])
                 image_data = request.get("imageData", current["image_data"])
+                current_media = {}
+                if "media_json" in current.keys():
+                    try:
+                        current_media = json.loads(current["media_json"])
+                    except (json.JSONDecodeError, TypeError):
+                        current_media = {}
+                if not isinstance(current_media, dict):
+                    current_media = {}
+                images = request.get("images", current_media.get("images", []))
+                videos = request.get("videos", current_media.get("videos", []))
+                existing_media_urls = set(current_media.get("images", []) + current_media.get("videos", []))
+                product_media = self.validate_shop_product_media(
+                    images,
+                    videos,
+                    uid,
+                    trusted_existing=existing_media_urls,
+                )
                 if not isinstance(title, str) or not title.strip() or len(title.strip()) > 100:
                     raise ValueError("Product title must be between 1 and 100 characters.")
                 if not isinstance(description, str) or len(description.strip()) > 1200:
                     raise ValueError("Product description must be no longer than 1,200 characters.")
+                if not isinstance(compatibility, str) or len(compatibility.strip()) > 180:
+                    raise ValueError("Product compatibility details must be no longer than 180 characters.")
                 if category not in SHOP_CATEGORIES:
                     raise ValueError("Choose a valid V-Shop category.")
                 if market_tier not in {"local", "premium"}:
@@ -4280,13 +4389,16 @@ class AadiHandler(BaseHTTPRequestHandler):
                 connection.execute(
                     """
                     UPDATE shop_products SET title = ?, price_paise = ?, mrp_paise = ?, category = ?,
-                        market_tier = ?, description = ?, image_data = ?, pickup_address = ?,
+                        market_tier = ?, description = ?, compatibility = ?, image_data = ?,
+                        media_json = ?, pickup_address = ?,
                         pickup_pin = ?, seller_phone = ?
                     WHERE id = ?
                     """,
                     (
                         title.strip(), price_paise, mrp_paise, category, market_tier, description.strip(),
-                        image_data, pickup_address.strip(), pickup_pin, phone.strip(), product_id,
+                        compatibility.strip(),
+                        image_data, json.dumps(product_media, separators=(",", ":")),
+                        pickup_address.strip(), pickup_pin, phone.strip(), product_id,
                     ),
                 )
                 updated = connection.execute(
