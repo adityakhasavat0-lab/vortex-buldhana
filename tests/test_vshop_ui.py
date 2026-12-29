@@ -191,7 +191,10 @@ class VShopPageTests(unittest.TestCase):
         self.assertIn("syncProductDetailActiveSlide(activeIndex);", self.index)
 
     def test_seller_form_uploads_validated_multi_media_for_create_and_edit(self):
-        self.assertIn('multiple>\n            </label>', self.index)
+        self.assertIn(
+            'accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime" multiple',
+            self.index,
+        )
         self.assertIn("Add up to 8 photos and 2 short videos", self.index)
         self.assertIn("async function validateShopProductVideo(file)", self.index)
         self.assertIn("file.size > 30 * 1024 * 1024", self.index)
@@ -201,6 +204,23 @@ class VShopPageTests(unittest.TestCase):
         self.assertIn("validate_shop_product_media", (Path(__file__).resolve().parents[1] / "agent.py").read_text(
             encoding="utf-8"
         ))
+
+    def test_seller_media_picker_accumulates_batches_and_renders_controls(self):
+        for marker in (
+            'id="shop-media-preview"',
+            'id="shop-media-counts"',
+            'id="shop-media-status"',
+            "shopProductImageFiles.push(...newImages);",
+            "shopProductVideoFiles.push(...newVideos);",
+            'shopMediaActionButton("Set cover", "set-cover", "photo-file"',
+            'shopMediaActionButton("Remove", "remove", "video-file"',
+            "moveShopMediaItem(mediaLists[kind], index",
+            "const extraImageFiles = shopProductImageFiles.filter((file) => file !== shopProductCoverFile);",
+            "images: [...uploadedImages, ...shopProductImages, ...uploadedExtraImages]",
+            "videos: [...shopProductVideos, ...uploadedVideos]",
+        ):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, self.index)
 
 
 if __name__ == "__main__":

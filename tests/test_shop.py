@@ -123,7 +123,10 @@ class VortexShopTests(unittest.TestCase):
             f"/media/uploads/{'a' * 32}.jpg",
             f"/media/uploads/{'b' * 32}.webp",
         ]
-        video_urls = [f"/media/uploads/{'c' * 32}.mp4"]
+        video_urls = [
+            f"/media/uploads/{'c' * 32}.mp4",
+            f"/media/uploads/{'d' * 32}.mp4",
+        ]
 
         product = self.create_product(
             images=image_urls,

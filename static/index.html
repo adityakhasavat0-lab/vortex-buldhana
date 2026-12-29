@@ -694,6 +694,18 @@
       .shop-photo-step { display: grid; gap: 12px; }
       .shop-gallery-picker { display: grid; gap: 10px; color: var(--muted); font-size: 11px; }
       .shop-gallery-picker input { min-height: 40px; padding: 7px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface-raised); color: var(--text); font: inherit; }
+      .shop-media-counts { margin: 0; color: var(--muted); font-size: 10px; line-height: 1.5; }
+      .shop-media-preview { display: flex; min-width: 0; gap: 8px; overflow-x: auto; padding: 2px 1px 7px; scrollbar-width: thin; }
+      .shop-media-preview[hidden] { display: none; }
+      .shop-media-card { position: relative; display: grid; flex: 0 0 126px; gap: 6px; padding: 6px; border: 1px solid var(--border); border-radius: 11px; background: var(--surface-raised); }
+      .shop-media-thumb { position: relative; display: grid; width: 100%; aspect-ratio: 1 / 1; overflow: hidden; place-items: center; border-radius: 7px; background: var(--surface); color: var(--muted); }
+      .shop-media-thumb img, .shop-media-thumb video { display: block; width: 100%; height: 100%; object-fit: cover; }
+      .shop-media-type { position: absolute; top: 5px; left: 5px; padding: 3px 5px; border: 1px solid var(--border); border-radius: 6px; background: #080a10e8; color: #fff; font-size: 8px; font-weight: 800; }
+      .shop-media-play { position: absolute; display: grid; width: 31px; height: 31px; place-items: center; border: 1px solid #ffffff99; border-radius: 50%; background: #090b12b8; color: #fff; font-size: 13px; }
+      .shop-media-name { overflow: hidden; color: var(--text); font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
+      .shop-media-actions { display: flex; flex-wrap: wrap; gap: 4px; }
+      .shop-media-actions button { min-height: 25px; padding: 4px 6px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text); cursor: pointer; font: inherit; font-size: 8px; font-weight: 700; }
+      .shop-media-actions button:disabled { cursor: not-allowed; opacity: .45; }
       .shop-selected-photo { display: flex; align-items: center; gap: 11px; padding: 9px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-raised); }
       .shop-selected-photo img { width: 76px; height: 76px; border-radius: 9px; object-fit: cover; background: var(--surface); }
       .shop-change-photo { min-height: 34px; margin-left: auto; padding: 6px 10px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface); color: var(--text); cursor: pointer; font-size: 10px; font-weight: 700; }
@@ -4207,9 +4219,12 @@
           </header>
           <section class="shop-photo-step" id="shop-photo-step" aria-label="Select product photo">
             <label class="shop-gallery-picker" for="shop-product-image-input">
-              <span class="shop-image-preview" id="shop-photo-picker-preview">Choose up to 8 photos and 2 videos</span>
+              <span class="shop-image-preview" id="shop-photo-picker-preview">Choose product photos and videos</span>
               <input id="shop-product-image-input" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime" multiple>
             </label>
+            <p class="shop-media-counts" id="shop-media-counts" aria-live="polite"></p>
+            <div class="shop-media-preview" id="shop-media-preview" aria-label="Selected product media"></div>
+            <p class="shop-form-status" id="shop-media-status" role="status" aria-live="polite"></p>
             <button type="button" class="shop-primary-button" id="shop-photo-continue" disabled>Continue</button>
             <button type="button" class="shop-change-photo" id="shop-photo-keep" hidden>Keep current media</button>
           </section>
@@ -19111,10 +19126,14 @@
         let shopSearchTimer = 0;
         let activeShopProduct = null;
         let shopProductImageData = "";
+        let shopProductOriginalImageData = "";
+        let shopProductCoverFile = null;
+        let shopProductPreviousCoverKept = false;
         let shopProductImageFiles = [];
         let shopProductVideoFiles = [];
         let shopProductImages = [];
         let shopProductVideos = [];
+        let shopMediaPreviewUrls = [];
         let editingShopProduct = null;
         let productDetailLightboxTrigger = null;
         let shopSelectedDeliveryLocation = null;
@@ -22163,7 +22182,11 @@
           document.querySelector("#shop-pickup-pin-input").value = shopConfig.pinCode;
           document.querySelector("#shop-seller-phone-input").value =
             currentUser?.phone?.replace(/\D/g, "").slice(-10) || "";
+          clearShopMediaPreviewUrls();
           shopProductImageData = editingShopProduct?.imageData || "";
+          shopProductOriginalImageData = shopProductImageData;
+          shopProductCoverFile = null;
+          shopProductPreviousCoverKept = false;
           shopProductImageFiles = [];
           shopProductVideoFiles = [];
           shopProductImages = Array.isArray(editingShopProduct?.images)
@@ -22188,10 +22211,12 @@
             editingShopProduct?.sellerPhone || currentUser?.phone?.replace(/\D/g, "").slice(-10) || "";
           document.querySelector("#shop-photo-continue").disabled = true;
           document.querySelector("#shop-photo-picker-preview")
-            .replaceChildren(document.createTextNode("Choose up to 8 photos and 2 videos"));
+            .replaceChildren(document.createTextNode("Choose product photos and videos"));
+          document.querySelector("#shop-media-status").textContent = "";
           const detailsImage = document.querySelector("#shop-details-image");
           if (shopProductImageData) detailsImage.src = shopProductImageData;
           else detailsImage.removeAttribute("src");
+          renderShopMediaPreview();
           document.querySelector("#shop-sell-submit").textContent =
             editingShopProduct ? "Save product changes" : "Publish / List Item";
           setShopSellStep(editingShopProduct ? "details" : "photo");
@@ -22310,6 +22335,193 @@
           } finally {
             URL.revokeObjectURL(previewUrl);
           }
+        }
+
+        function clearShopMediaPreviewUrls() {
+          shopMediaPreviewUrls.forEach((url) => URL.revokeObjectURL(url));
+          shopMediaPreviewUrls = [];
+        }
+
+        function selectedShopPhotoCount() {
+          return shopProductImages.length + shopProductImageFiles.length
+            + (shopProductImageData ? 1 : 0)
+            - (shopProductCoverFile ? 1 : 0)
+            + (editingShopProduct && shopProductCoverFile && shopProductPreviousCoverKept ? 1 : 0);
+        }
+
+        function selectedShopVideoCount() {
+          return shopProductVideos.length + shopProductVideoFiles.length;
+        }
+
+        function shopMediaActionButton(label, action, kind, index, disabled = false) {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.textContent = label;
+          button.dataset.shopMediaAction = action;
+          button.dataset.shopMediaKind = kind;
+          button.dataset.shopMediaIndex = String(index);
+          button.disabled = disabled;
+          return button;
+        }
+
+        function renderShopMediaPreview() {
+          clearShopMediaPreviewUrls();
+          const preview = document.querySelector("#shop-media-preview");
+          const counts = document.querySelector("#shop-media-counts");
+          const photoCount = selectedShopPhotoCount();
+          const videoCount = selectedShopVideoCount();
+          counts.textContent =
+            `Photos ${photoCount}/8 · Videos ${videoCount}/2 · Photos ≤8 MB each · Videos ≤30 MB and 60 seconds`;
+          preview.replaceChildren();
+
+          const addCard = ({ type, source, file, label, cover, actions = [] }) => {
+            const card = document.createElement("article");
+            card.className = "shop-media-card";
+            const thumb = document.createElement("div");
+            thumb.className = "shop-media-thumb";
+            let mediaSource = source;
+            if (file) {
+              mediaSource = URL.createObjectURL(file);
+              shopMediaPreviewUrls.push(mediaSource);
+            }
+            if (type === "photo") {
+              const image = document.createElement("img");
+              image.src = mediaSource;
+              image.alt = label;
+              thumb.append(image);
+            } else {
+              const video = document.createElement("video");
+              video.src = mediaSource;
+              video.preload = "metadata";
+              video.muted = true;
+              video.playsInline = true;
+              thumb.append(video);
+              const play = document.createElement("span");
+              play.className = "shop-media-play";
+              play.textContent = "▶";
+              play.setAttribute("aria-hidden", "true");
+              thumb.append(play);
+            }
+            const typeBadge = document.createElement("span");
+            typeBadge.className = "shop-media-type";
+            typeBadge.textContent = type === "photo" ? "Photo" : "Video";
+            thumb.append(typeBadge);
+            if (cover) {
+              const coverBadge = document.createElement("span");
+              coverBadge.className = "shop-media-type";
+              coverBadge.style.left = "auto";
+              coverBadge.style.right = "5px";
+              coverBadge.textContent = "Cover";
+              thumb.append(coverBadge);
+            }
+            const name = document.createElement("span");
+            name.className = "shop-media-name";
+            name.textContent = label;
+            name.title = label;
+            const actionRow = document.createElement("div");
+            actionRow.className = "shop-media-actions";
+            actions.forEach((button) => actionRow.append(button));
+            card.append(thumb, name);
+            if (actions.length) card.append(actionRow);
+            preview.append(card);
+          };
+
+          if (editingShopProduct && shopProductImageData && shopProductCoverFile
+              && shopProductPreviousCoverKept) {
+            addCard({
+              type: "photo",
+              source: shopProductOriginalImageData,
+              label: "Previous cover photo",
+              cover: false,
+              actions: [shopMediaActionButton(
+                "Remove",
+                "remove-previous-cover",
+                "photo",
+                0,
+                !shopProductPreviousCoverKept,
+              )]
+            });
+          } else if (editingShopProduct && shopProductImageData && !shopProductCoverFile) {
+            addCard({
+              type: "photo",
+              source: shopProductImageData,
+              label: "Current cover photo",
+              cover: true,
+            });
+          }
+
+          shopProductImages.forEach((source, index) => {
+            const actions = [
+              shopMediaActionButton("↑", "move", "saved-photo", index, index === 0),
+              shopMediaActionButton("↓", "move", "saved-photo", index, index === shopProductImages.length - 1),
+              shopMediaActionButton("Remove", "remove", "saved-photo", index)
+            ];
+            addCard({ type: "photo", source, label: `Saved photo ${index + 1}`, actions });
+          });
+          shopProductImageFiles.forEach((file, index) => {
+            const actions = [
+              shopMediaActionButton("↑", "move", "photo-file", index, index === 0),
+              shopMediaActionButton("↓", "move", "photo-file", index, index === shopProductImageFiles.length - 1),
+              shopMediaActionButton("Set cover", "set-cover", "photo-file", index, file === shopProductCoverFile),
+              shopMediaActionButton("Remove", "remove", "photo-file", index)
+            ];
+            addCard({
+              type: "photo",
+              file,
+              label: file.name,
+              cover: file === shopProductCoverFile,
+              actions
+            });
+          });
+          shopProductVideos.forEach((source, index) => {
+            const actions = [
+              shopMediaActionButton("↑", "move", "saved-video", index, index === 0),
+              shopMediaActionButton("↓", "move", "saved-video", index, index === shopProductVideos.length - 1),
+              shopMediaActionButton("Remove", "remove", "saved-video", index)
+            ];
+            addCard({ type: "video", source, label: `Saved video ${index + 1}`, actions });
+          });
+          shopProductVideoFiles.forEach((file, index) => {
+            const actions = [
+              shopMediaActionButton("↑", "move", "video-file", index, index === 0),
+              shopMediaActionButton("↓", "move", "video-file", index, index === shopProductVideoFiles.length - 1),
+              shopMediaActionButton("Remove", "remove", "video-file", index)
+            ];
+            addCard({ type: "video", file, label: file.name, actions });
+          });
+          preview.hidden = !preview.childElementCount;
+          document.querySelector("#shop-photo-continue").disabled = !shopProductImageData;
+          if (shopProductImageData) {
+            const pickerPreview = document.querySelector("#shop-photo-picker-preview");
+            const pickerImage = document.createElement("img");
+            pickerImage.src = shopProductImageData;
+            pickerImage.alt = "Selected main product photo";
+            const mediaSummary = document.createElement("span");
+            mediaSummary.textContent =
+              `${photoCount} photo${photoCount === 1 ? "" : "s"} · ${videoCount} video${videoCount === 1 ? "" : "s"}`;
+            pickerPreview.replaceChildren(pickerImage, mediaSummary);
+            document.querySelector("#shop-details-image").src = shopProductImageData;
+          } else {
+            document.querySelector("#shop-photo-picker-preview")
+              .replaceChildren(document.createTextNode("Choose product photos and videos"));
+          }
+        }
+
+        function moveShopMediaItem(items, index, offset) {
+          const nextIndex = index + offset;
+          if (nextIndex < 0 || nextIndex >= items.length) return;
+          [items[index], items[nextIndex]] = [items[nextIndex], items[index]];
+        }
+
+        async function shopImageSourceToFile(source) {
+          const response = await fetch(source);
+          if (!response.ok) throw new Error("The previous cover photo could not be preserved.");
+          const blob = await response.blob();
+          if (!/^image\/(?:jpeg|png|webp)$/.test(blob.type)) {
+            throw new Error("The previous cover photo has an unsupported format.");
+          }
+          const extension = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" }[blob.type];
+          return new File([blob], `previous-product-cover.${extension}`, { type: blob.type });
         }
 
         document.querySelector("#shop-market-tabs").addEventListener("click", (event) => {
@@ -22554,7 +22766,7 @@
         });
         document.querySelector("#shop-photo-continue").addEventListener("click", () => {
           if (!shopProductImageData) {
-            document.querySelector("#shop-sell-status").textContent = "Choose at least one product photo.";
+            document.querySelector("#shop-media-status").textContent = "Choose at least one product photo.";
             return;
           }
           setShopSellStep("details");
@@ -22598,46 +22810,121 @@
           }
         });
         document.querySelector("#shop-product-image-input").addEventListener("change", async (event) => {
-          const files = Array.from(event.currentTarget.files || []);
+          const input = event.currentTarget;
+          const files = Array.from(input.files || []);
           if (!files.length) return;
-          const status = document.querySelector("#shop-sell-status");
-          const continueButton = document.querySelector("#shop-photo-continue");
-          continueButton.disabled = true;
-          status.textContent = "Checking product media…";
+          const status = document.querySelector("#shop-media-status");
+          status.textContent = "Checking selected product media…";
           try {
             const imageFiles = files.filter((file) => /^image\/(?:jpeg|png|webp)$/.test(file.type));
             const videoFiles = files.filter((file) => /^video\/(?:mp4|webm|quicktime)$/.test(file.type));
             if (imageFiles.length + videoFiles.length !== files.length) {
               throw new Error("Choose only JPEG, PNG, or WebP photos and MP4, WebM, or MOV videos.");
             }
-            if (imageFiles.length > 8 || videoFiles.length > 2) {
-              throw new Error("A listing can include up to 8 photos and 2 product videos.");
-            }
             if (imageFiles.some((file) => file.size < 1 || file.size > 8 * 1024 * 1024)) {
               throw new Error("Each product photo must be smaller than 8 MB.");
             }
-            for (const file of videoFiles) await validateShopProductVideo(file);
-            shopProductImageFiles = imageFiles;
-            shopProductVideoFiles = videoFiles;
-            if (imageFiles.length) shopProductImageData = await compressShopImage(imageFiles[0]);
-            if (!shopProductImageData) throw new Error("Choose at least one product photo.");
-            const pickerPreview = document.querySelector("#shop-photo-picker-preview");
-            const pickerImage = document.createElement("img");
-            pickerImage.src = shopProductImageData;
-            pickerImage.alt = "Selected main product photo";
-            const mediaSummary = document.createElement("span");
-            mediaSummary.textContent =
-              `${imageFiles.length || "Current"} photo${imageFiles.length === 1 ? "" : "s"} · ${videoFiles.length} video${videoFiles.length === 1 ? "" : "s"}`;
-            pickerPreview.replaceChildren(pickerImage, mediaSummary);
-            document.querySelector("#shop-details-image").src = shopProductImageData;
-            status.textContent = "Media ready. Uploading starts when you publish.";
-            continueButton.disabled = false;
+            const fileKey = (file) =>
+              `${file.name}:${file.size}:${file.lastModified}:${file.type}`;
+            const knownPhotos = new Set(shopProductImageFiles.map(fileKey));
+            const knownVideos = new Set(shopProductVideoFiles.map(fileKey));
+            const newImages = imageFiles.filter((file) => {
+              const key = fileKey(file);
+              if (knownPhotos.has(key)) return false;
+              knownPhotos.add(key);
+              return true;
+            });
+            const newVideos = videoFiles.filter((file) => {
+              const key = fileKey(file);
+              if (knownVideos.has(key)) return false;
+              knownVideos.add(key);
+              return true;
+            });
+            if (selectedShopPhotoCount() + newImages.length > 8
+                || selectedShopVideoCount() + newVideos.length > 2) {
+              throw new Error("This listing allows up to 8 photos and 2 videos. Remove a file before adding more.");
+            }
+            for (const file of newVideos) await validateShopProductVideo(file);
+
+            let firstCoverData = "";
+            if (!editingShopProduct && !shopProductImageData && newImages.length) {
+              firstCoverData = await compressShopImage(newImages[0]);
+            }
+            shopProductImageFiles.push(...newImages);
+            shopProductVideoFiles.push(...newVideos);
+            if (firstCoverData) {
+              shopProductCoverFile = newImages[0];
+              shopProductImageData = firstCoverData;
+            }
+            renderShopMediaPreview();
+            status.textContent = newImages.length || newVideos.length
+              ? `Added ${newImages.length} photo${newImages.length === 1 ? "" : "s"} and ${newVideos.length} video${newVideos.length === 1 ? "" : "s"}. You can choose another batch.`
+              : "Those files are already selected.";
           } catch (error) {
             status.textContent = error.message;
-            event.currentTarget.value = "";
-            shopProductImageFiles = [];
-            shopProductVideoFiles = [];
-            continueButton.disabled = !editingShopProduct;
+          } finally {
+            input.value = "";
+          }
+        });
+        document.querySelector("#shop-media-preview").addEventListener("click", async (event) => {
+          const button = event.target instanceof Element
+            ? event.target.closest("[data-shop-media-action]") : null;
+          if (!button) return;
+          const action = button.dataset.shopMediaAction;
+          const kind = button.dataset.shopMediaKind;
+          const index = Number(button.dataset.shopMediaIndex);
+          const status = document.querySelector("#shop-media-status");
+          try {
+            if (action === "set-cover" && kind === "photo-file") {
+              const file = shopProductImageFiles[index];
+              if (!file) return;
+              const coverData = await compressShopImage(file);
+              if (editingShopProduct && !shopProductCoverFile) {
+                shopProductPreviousCoverKept = true;
+              }
+              shopProductCoverFile = file;
+              shopProductImageData = coverData;
+              status.textContent = "Cover photo updated.";
+            } else if (action === "remove-previous-cover") {
+              shopProductPreviousCoverKept = false;
+              status.textContent = "Previous cover photo removed from the listing.";
+            } else if (action === "move") {
+              const mediaLists = {
+                "saved-photo": shopProductImages,
+                "photo-file": shopProductImageFiles,
+                "saved-video": shopProductVideos,
+                "video-file": shopProductVideoFiles
+              };
+              moveShopMediaItem(mediaLists[kind], index, button.textContent === "↑" ? -1 : 1);
+            } else if (action === "remove") {
+              const mediaLists = {
+                "saved-photo": shopProductImages,
+                "photo-file": shopProductImageFiles,
+                "saved-video": shopProductVideos,
+                "video-file": shopProductVideoFiles
+              };
+              const list = mediaLists[kind];
+              if (!list || index < 0 || index >= list.length) return;
+              const [removed] = list.splice(index, 1);
+              if (kind === "photo-file" && removed === shopProductCoverFile) {
+                const nextCover = shopProductImageFiles[0];
+                if (nextCover) {
+                  shopProductCoverFile = nextCover;
+                  shopProductImageData = await compressShopImage(nextCover);
+                } else if (editingShopProduct) {
+                  shopProductCoverFile = null;
+                  shopProductPreviousCoverKept = false;
+                  shopProductImageData = shopProductOriginalImageData;
+                } else {
+                  shopProductCoverFile = null;
+                  shopProductImageData = "";
+                }
+              }
+              status.textContent = "Product media removed.";
+            }
+            renderShopMediaPreview();
+          } catch (error) {
+            status.textContent = error.message;
           }
         });
         document.querySelector("#shop-sell-form").addEventListener("submit", async (event) => {
@@ -22651,9 +22938,8 @@
             status.textContent = "Choose a product image before publishing.";
             return;
           }
-          const extraImageFiles = shopProductImageFiles.slice(1);
-          if (shopProductImages.length + extraImageFiles.length > 7
-              || shopProductVideos.length + shopProductVideoFiles.length > 2) {
+          const extraImageFiles = shopProductImageFiles.filter((file) => file !== shopProductCoverFile);
+          if (selectedShopPhotoCount() > 8 || selectedShopVideoCount() > 2) {
             status.textContent = "This listing can contain up to 8 photos and 2 videos. Remove older media before adding more.";
             return;
           }
@@ -22662,12 +22948,22 @@
           try {
             const seller = await ensureShopSellerProfile();
             const uploadedImages = [];
-            for (const [index, file] of extraImageFiles.entries()) {
-              status.textContent = `Uploading product photo ${index + 2} of ${shopProductImageFiles.length}…`;
-              uploadedImages.push(await uploadSelectedMedia(file, {
+            const uploadedExtraImages = [];
+            if (editingShopProduct && shopProductCoverFile && shopProductPreviousCoverKept) {
+              status.textContent = "Preserving the previous cover photo…";
+              const previousCover = await shopImageSourceToFile(shopProductOriginalImageData);
+              uploadedImages.push(await uploadSelectedMedia(previousCover, {
                 useComposerSession: false,
                 showProgress: false
               }));
+            }
+            for (const [index, file] of extraImageFiles.entries()) {
+              status.textContent = `Uploading product photo ${index + 1} of ${extraImageFiles.length}…`;
+              const uploadedImage = await uploadSelectedMedia(file, {
+                useComposerSession: false,
+                showProgress: false
+              });
+              uploadedExtraImages.push(uploadedImage);
             }
             const uploadedVideos = [];
             for (const [index, file] of shopProductVideoFiles.entries()) {
@@ -22697,7 +22993,7 @@
                 pickupPin: shopConfig.pinCode,
                 sellerPhone: document.querySelector("#shop-seller-phone-input").value.trim(),
                 imageData: shopProductImageData,
-                images: [...shopProductImages, ...uploadedImages],
+                images: [...uploadedImages, ...shopProductImages, ...uploadedExtraImages],
                 videos: [...shopProductVideos, ...uploadedVideos]
               })
             });
@@ -22706,6 +23002,7 @@
               editingShopProduct ? "Product update" : "Product listing",
             );
             document.querySelector("#shop-sell-modal").hidden = true;
+            clearShopMediaPreviewUrls();
             showReelFeedback(seller.temporary
               ? `Your item is listed as @${seller.username}; you can update your profile username later.`
               : (editingShopProduct ? "Your V-Shop listing was updated." : "Your item is listed in V-Shop."));
@@ -22760,11 +23057,15 @@
         });
         document.querySelectorAll("#shop-sell-modal, #shop-checkout-modal, #shop-location-modal").forEach((modal) => {
           modal.addEventListener("click", (event) => {
-            if (event.target === modal) modal.hidden = true;
+            if (event.target === modal) {
+              modal.hidden = true;
+              if (modal.id === "shop-sell-modal") clearShopMediaPreviewUrls();
+            }
           });
           modal.querySelectorAll("[data-shop-close]").forEach((closeButton) =>
             closeButton.addEventListener("click", () => {
             modal.hidden = true;
+            if (modal.id === "shop-sell-modal") clearShopMediaPreviewUrls();
             }));
         });
 
