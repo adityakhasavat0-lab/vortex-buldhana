@@ -38,6 +38,22 @@ import telegram_storage
 
 
 ROOT = Path(__file__).resolve().parent
+
+
+def persistent_data_directory():
+    configured = (
+        os.environ.get("VORTEX_DATA_DIR", "").strip()
+        or os.environ.get("RAILWAY_VOLUME_MOUNT_PATH", "").strip()
+    )
+    if configured:
+        return Path(configured).expanduser().resolve()
+    database_override = os.environ.get("AADI_DB_PATH", "").strip()
+    if database_override:
+        return Path(database_override).expanduser().resolve().parent
+    return ROOT / "data"
+
+
+DATA_DIR = persistent_data_directory()
 USER_MEDIA_DIR = Path(r"C:\vinsta user")
 USER_MEDIA_FILES = {
     "1782994890985.jpg": "image/jpeg",
@@ -52,15 +68,15 @@ UPLOAD_MANIFEST_LOCK = Lock()
 TELEGRAM_MEDIA_CACHE_LOCK = Lock()
 TELEGRAM_MEDIA_CACHE_BYTES = 512 * 1024 * 1024
 TELEGRAM_INGEST_LOCK = Lock()
-UPLOAD_DIR = ROOT / "data" / "uploads"
+UPLOAD_DIR = DATA_DIR / "uploads"
 UPLOAD_STAGING_DIR = Path(os.environ.get("VORTEX_UPLOAD_STAGING_DIR", str(UPLOAD_DIR / ".staging")))
-SHARED_VIDEOS_PATH = ROOT / "data" / "shared-videos.json"
+SHARED_VIDEOS_PATH = DATA_DIR / "shared-videos.json"
 SHARED_VIDEOS_LOCK = Lock()
 MAX_SHARED_VIDEO_RECORDS = 100
-SHARED_STORIES_PATH = ROOT / "data" / "shared-stories.json"
+SHARED_STORIES_PATH = DATA_DIR / "shared-stories.json"
 SHARED_STORIES_LOCK = Lock()
-LOCAL_DEMO_PROFILES_PATH = ROOT / "data" / "demo-profiles.json"
-SHARED_AVATAR_PATH = ROOT / "data" / "shared-profile-avatar.json"
+LOCAL_DEMO_PROFILES_PATH = DATA_DIR / "demo-profiles.json"
+SHARED_AVATAR_PATH = DATA_DIR / "shared-profile-avatar.json"
 SHARED_AVATAR_LOCK = Lock()
 DEMO_PROFILE_CACHE_LOCK = Lock()
 DEMO_PROFILE_CACHE = []
@@ -519,10 +535,38 @@ def clean_html(value):
 
 
 def database_path():
-    configured = os.environ.get("AADI_DB_PATH", str(ROOT / "data" / "aadi.sqlite3"))
+    configured = os.environ.get("AADI_DB_PATH", "").strip()
+    if not configured:
+        configured = str(persistent_data_directory() / "aadi.sqlite3")
     path = Path(configured).expanduser().resolve()
     path.parent.mkdir(parents=True, exist_ok=True)
     return path
+
+
+def validate_railway_persistence():
+    if not os.environ.get("RAILWAY_PROJECT_ID"):
+        return
+    mount_value = os.environ.get("RAILWAY_VOLUME_MOUNT_PATH", "").strip()
+    if not mount_value:
+        raise SystemExit(
+            "VORTEX needs a Railway Volume before launch. Attach one and set its mount path "
+            "as the service's RAILWAY_VOLUME_MOUNT_PATH."
+        )
+    mount_path = Path(mount_value).expanduser().resolve()
+    configured_database = os.environ.get("AADI_DB_PATH", "").strip()
+    database_file = (
+        Path(configured_database).expanduser().resolve()
+        if configured_database else DATA_DIR / "aadi.sqlite3"
+    )
+    data_paths = (DATA_DIR.resolve(), database_file, UPLOAD_DIR.resolve())
+    for path in data_paths:
+        try:
+            path.relative_to(mount_path)
+        except ValueError as error:
+            raise SystemExit(
+                f"VORTEX persistent data path {path} is outside the Railway Volume "
+                f"mounted at {mount_path}. Set VORTEX_DATA_DIR/AADI_DB_PATH inside that mount."
+            ) from error
 
 
 @contextmanager
@@ -6480,7 +6524,7 @@ class AadiHandler(BaseHTTPRequestHandler):
 
         media = Path(os.environ.get(
             "VORTEX_TELEGRAM_INGEST_DIR",
-            str(ROOT / "data" / "telegram-media"),
+            str(DATA_DIR / "telegram-media"),
         )) / f"{storage_id}.{extension}"
         return self.serve_media(media, content_type)
 
@@ -6817,6 +6861,7 @@ def main():
             )
         except (json.JSONDecodeError, ValueError) as error:
             raise SystemExit(f"Firebase production configuration is invalid: {error}") from error
+    validate_railway_persistence()
     initialize_database()
     server = ThreadingHTTPServer((host, port), AadiHandler)
     print(f"Aadi is ready at http://{host}:{port}")
@@ -6826,10 +6871,10 @@ def main():
     if loopback_host and not public_api:
         from auto_uploader import start_auto_upload_watcher
         watch_folder = os.environ.get("VORTEX_WATCH_FOLDER", "").strip() or r"C:\vinsta user"
-        database_path = os.environ.get("AADI_DB_PATH", str(ROOT / "data" / "aadi.sqlite3"))
+        database_file_path = str(database_path())
         upload_watcher = start_auto_upload_watcher(
             watch_folder,
-            database_path,
+            database_file_path,
             server.server_port,
             access_token,
             host=server.server_address[0],
@@ -6851,10 +6896,10 @@ def main():
                 )
             else:
                 watch_folder = os.environ.get("VORTEX_WATCH_FOLDER", "").strip() or r"C:\vinsta user"
-                database_path = os.environ.get("AADI_DB_PATH", str(ROOT / "data" / "aadi.sqlite3"))
+                database_file_path = str(database_path())
                 upload_watcher = start_auto_upload_watcher(
                     watch_folder,
-                    database_path,
+                    database_file_path,
                     access_token="",
                     base_url=api_base_url,
                     allow_remote=True,

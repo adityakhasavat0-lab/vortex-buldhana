@@ -15,12 +15,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     AADI_BIND=0.0.0.0 \
     AADI_PUBLIC_API=1 \
-    AADI_DB_PATH=/app/data/aadi.sqlite3 \
-    VORTEX_SEED_DEMO_PRODUCTS=1 \
     VORTEX_UPLOAD_STORAGE=local \
     VORTEX_UPLOAD_STAGING_DIR=/tmp/vortex-upload-staging \
-    VORTEX_TELEGRAM_CACHE_DIR=/tmp/vortex-telegram-cache \
-    VORTEX_TELEGRAM_INGEST_DIR=/app/data/telegram-media
+    VORTEX_TELEGRAM_CACHE_DIR=/tmp/vortex-telegram-cache
 
 WORKDIR /app
 RUN apk add --no-cache \

@@ -1038,6 +1038,60 @@ class VortexShopTests(unittest.TestCase):
             },
         )
 
+    def test_data_directory_defaults_to_railway_volume_and_explicit_directory_wins(self):
+        volume = Path(self.temporary_directory.name) / "railway-volume"
+        with patch.dict(
+            "os.environ",
+            {
+                "RAILWAY_VOLUME_MOUNT_PATH": str(volume),
+                "VORTEX_DATA_DIR": "",
+            },
+            clear=False,
+        ):
+            self.assertEqual(agent.persistent_data_directory(), volume)
+        explicit = Path(self.temporary_directory.name) / "custom-data"
+        with patch.dict(
+            "os.environ",
+            {
+                "RAILWAY_VOLUME_MOUNT_PATH": str(volume),
+                "VORTEX_DATA_DIR": str(explicit),
+            },
+            clear=False,
+        ):
+            self.assertEqual(agent.persistent_data_directory(), explicit)
+
+    def test_production_docker_image_does_not_seed_demo_listings(self):
+        dockerfile = (Path(__file__).resolve().parents[1] / "Dockerfile").read_text(
+            encoding="utf-8"
+        )
+        self.assertNotIn("VORTEX_SEED_DEMO_PRODUCTS=1", dockerfile)
+
+    def test_railway_startup_requires_volume_and_rejects_ephemeral_data_paths(self):
+        with patch.dict(
+            "os.environ",
+            {"RAILWAY_PROJECT_ID": "project-id", "RAILWAY_VOLUME_MOUNT_PATH": ""},
+            clear=False,
+        ):
+            with self.assertRaisesRegex(SystemExit, "needs a Railway Volume"):
+                agent.validate_railway_persistence()
+
+        volume = Path(self.temporary_directory.name) / "railway-volume"
+        with (
+            patch.dict(
+                "os.environ",
+                {
+                    "RAILWAY_PROJECT_ID": "project-id",
+                    "RAILWAY_VOLUME_MOUNT_PATH": str(volume),
+                    "AADI_DB_PATH": str(Path(self.temporary_directory.name) / "ephemeral.sqlite3"),
+                },
+                clear=False,
+            ),
+            patch.object(agent, "DATA_DIR", volume),
+            patch.object(agent, "UPLOAD_DIR", volume / "uploads"),
+        ):
+            with self.assertRaisesRegex(SystemExit, "outside the Railway Volume"):
+                agent.validate_railway_persistence()
+
     def test_existing_accounts_gain_role_columns(self):
         with agent.connect_database() as connection:
             connection.execute("DROP TABLE vortex_account_devices")
@@ -1293,7 +1347,7 @@ class VortexShopTests(unittest.TestCase):
         self.assertEqual(status, 201)
         self.assertRegex(response["product"]["sellerUsername"], r"^local_seller_[A-Za-z0-9]+$")
 
-    def test_existing_shop_orders_gain_the_cod_payment_column(self):
+    def test_existing_shop_orders_and_listings_survive_additive_schema_migrations(self):
         with agent.connect_database() as connection:
             connection.execute("DROP TABLE shop_orders")
             connection.execute("DROP TABLE shop_products")
@@ -1317,6 +1371,22 @@ class VortexShopTests(unittest.TestCase):
                     active INTEGER NOT NULL DEFAULT 1
                 )
                 """
+            )
+            connection.execute(
+                """
+                INSERT INTO shop_products (
+                    id, seller_uid, seller_username, seller_name, title, price_paise,
+                    category, description, image_data, pickup_address, pickup_pin,
+                    seller_phone, city, created_at, active
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
+                """,
+                (
+                    "shop-bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "verified-seller",
+                    "legacy.seller", "Legacy Seller", "Legacy listing stays",
+                    9900, "Fashion", "Keep this uploaded listing on migration",
+                    "data:image/png;base64,ZmFrZQ==", "Station Road, Buldhana",
+                    "443001", "9876543210", "Buldhana", 987654321,
+                ),
             )
             connection.execute(
                 """
@@ -1351,6 +1421,14 @@ class VortexShopTests(unittest.TestCase):
             }
             product_info = connection.execute("PRAGMA table_info(shop_products)").fetchall()
             product_columns = {row["name"] for row in product_info}
+            persisted = connection.execute(
+                "SELECT id, title, active, is_demo, market_tier FROM shop_products"
+            ).fetchone()
+        self.assertEqual(persisted["id"], "shop-bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb")
+        self.assertEqual(persisted["title"], "Legacy listing stays")
+        self.assertEqual(persisted["active"], 1)
+        self.assertEqual(persisted["is_demo"], 0)
+        self.assertEqual(persisted["market_tier"], "local")
         self.assertIn("payment_method", order_columns)
         self.assertIn("delivery_lat", order_columns)
         self.assertIn("delivery_lng", order_columns)
@@ -1373,6 +1451,7 @@ class VortexShopTests(unittest.TestCase):
         self.assertEqual(media_json_column["dflt_value"], '\'{"images":[],"videos":[]}\'')
 
     def test_demo_products_are_idempotent_orderable_and_clearable(self):
+        real_product = self.create_product()
         self.assertEqual(seed_shop_demo_products.seed_demo_products(), 5)
         self.assertEqual(seed_shop_demo_products.seed_demo_products(), 0)
 
@@ -1404,6 +1483,18 @@ class VortexShopTests(unittest.TestCase):
         )
         order_handler.create_shop_order()
         self.assertEqual(order_handler.responses[-1][0], 201)
+        real_order_handler = self.request_handler(
+            {
+                "productId": real_product["id"],
+                "buyerUsername": "local.buyer",
+                "dropAddress": "8 Station Road, Buldhana",
+                "dropCity": "Buldhana",
+                "dropPin": "443001",
+            },
+            uid="other-buyer-uid",
+        )
+        real_order_handler.create_shop_order()
+        self.assertEqual(real_order_handler.responses[-1][0], 201)
         self.assertEqual(seed_shop_demo_products.clear_demo_products(), 5)
 
         with agent.connect_database() as connection:
@@ -1411,8 +1502,17 @@ class VortexShopTests(unittest.TestCase):
                 "SELECT COUNT(*) FROM shop_products WHERE is_demo = 1"
             ).fetchone()[0]
             order_count = connection.execute("SELECT COUNT(*) FROM shop_orders").fetchone()[0]
+            remaining_product = connection.execute(
+                "SELECT id, is_demo FROM shop_products"
+            ).fetchone()
+            remaining_order = connection.execute(
+                "SELECT product_id FROM shop_orders"
+            ).fetchone()
         self.assertEqual(product_count, 0)
-        self.assertEqual(order_count, 0)
+        self.assertEqual(order_count, 1)
+        self.assertEqual(remaining_product["id"], real_product["id"])
+        self.assertEqual(remaining_product["is_demo"], 0)
+        self.assertEqual(remaining_order["product_id"], real_product["id"])
 
     def test_production_shop_feed_hides_demo_products(self):
         seed_shop_demo_products.seed_demo_products()

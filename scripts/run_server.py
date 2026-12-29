@@ -63,7 +63,16 @@ def _local_api_binary():
 
 
 def main():
-    data_path = Path(os.environ.get("AADI_DB_PATH", "./data/aadi.sqlite3"))
+    configured_database = os.environ.get("AADI_DB_PATH", "").strip()
+    if configured_database:
+        data_path = Path(configured_database).expanduser().resolve()
+    else:
+        data_directory = (
+            os.environ.get("VORTEX_DATA_DIR", "").strip()
+            or os.environ.get("RAILWAY_VOLUME_MOUNT_PATH", "").strip()
+            or "./data"
+        )
+        data_path = Path(data_directory).expanduser().resolve() / "aadi.sqlite3"
     if os.environ.get("VORTEX_UPLOAD_STORAGE", "local").strip().lower() != "telegram":
         os.execv(sys.executable, [sys.executable, "agent.py"])
 
