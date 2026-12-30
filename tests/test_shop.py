@@ -87,6 +87,7 @@ class VortexShopTests(unittest.TestCase):
         image = b"\x89PNG\r\n\x1a\n" + b"small-test-image"
         request = {
             "sellerUsername": "local.seller",
+            "shopName": "Buldhana Basket House",
             "title": "Handmade basket",
             "pricePaise": price_paise,
             "mrpPaise": mrp_paise,
@@ -1150,6 +1151,29 @@ class VortexShopTests(unittest.TestCase):
             self.assertEqual(status, 200)
             self.assertEqual([product["id"] for product in response["products"]], [expected_id])
 
+    def test_shop_name_search_returns_verified_store_details(self):
+        product = self.create_product()
+        handler = self.request_handler(
+            path="/api/shop/products?q=Buldhana%20Basket%20House&marketTier=local"
+        )
+        handler.get_shop_products()
+
+        status, response = handler.responses[-1]
+        self.assertEqual(status, 200)
+        self.assertEqual([item["id"] for item in response["products"]], [product["id"]])
+        self.assertEqual(response["products"][0]["sellerName"], "Buldhana Basket House")
+        self.assertTrue(response["products"][0]["sellerVerified"])
+
+        category_search = self.request_handler(
+            path="/api/shop/products?q=Homemade&marketTier=local"
+        )
+        category_search.get_shop_products()
+        self.assertEqual(category_search.responses[-1][0], 200)
+        self.assertEqual(
+            [item["id"] for item in category_search.responses[-1][1]["products"]],
+            [product["id"]],
+        )
+
     def test_invalid_market_tier_is_rejected_for_filter_and_listing(self):
         feed = self.request_handler(path="/api/shop/products?marketTier=unknown")
         feed.get_shop_products()
@@ -1463,10 +1487,23 @@ class VortexShopTests(unittest.TestCase):
                 "SELECT * FROM shop_products WHERE is_demo = 1 ORDER BY created_at"
             ).fetchall()
         self.assertEqual(len(products), 5)
-        self.assertTrue(all(product["market_tier"] == "local" for product in products))
+        self.assertEqual(
+            {product["market_tier"] for product in products},
+            {"local", "premium"},
+        )
         self.assertEqual(
             {product["category"] for product in products},
-            {"Kirana & Daily", "Electronics", "Fashion", "Homemade", "Second-Hand"},
+            {"Electronics", "Fashion", "Second-Hand"},
+        )
+        self.assertEqual(
+            {product["seller_name"] for product in products},
+            {
+                "Zudio Buldhana",
+                "Jalan Computers",
+                "Buldhana Resale Hub",
+                "VORTEX Luxury & Flagship",
+                "Aura Designer Studio",
+            },
         )
         self.assertTrue(all(product["pickup_pin"] == "443001" for product in products))
         self.assertTrue(all(

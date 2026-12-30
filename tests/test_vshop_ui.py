@@ -18,6 +18,14 @@ class VShopPageTests(unittest.TestCase):
     def test_shop_header_and_filter_bar_have_only_required_markets_and_categories(self):
         self.assertIn("V-Shop — <span id=\"shop-heading-location\">Buldhana 443001</span>", self.index)
         self.assertIn("₹199+ Free Delivery · ₹15 below ₹199 · 12 PM &amp; 6 PM slots", self.index)
+        self.assertNotIn('id="shop-area-label"', self.index)
+        self.assertIn("grid-template-columns: minmax(0, 1fr) auto", self.index)
+        self.assertIn(".shop-heading-row > .shop-delivery-banner { grid-column: 1 / -1", self.index)
+        self.assertIn("max-width: min(100%, 300px)", self.index)
+        self.assertIn('id="shop-sell-open"', self.index)
+        self.assertIn("linear-gradient(110deg, #8b5cf6, #22d3ee)", self.index)
+        self.assertIn('content: ""; animation: live-label-pulse 1.5s infinite;', self.index)
+        self.assertIn('placeholder="Search products, sellers, categories..."', self.index)
         market_tabs = self.index.split('id="shop-market-tabs"', 1)[1].split("</div>", 1)[0]
         self.assertEqual(market_tabs.count('data-shop-tier="'), 2)
         self.assertIn(">Local Market</button>", market_tabs)
@@ -31,8 +39,8 @@ class VShopPageTests(unittest.TestCase):
         ):
             with self.subTest(marker=marker):
                 self.assertIn(marker, category_filters)
-        self.assertNotIn("Kirana &amp; Daily", category_filters)
-        self.assertNotIn("Homemade", category_filters)
+        self.assertIn('data-shop-category="Kirana &amp; Daily"', category_filters)
+        self.assertIn('data-shop-category="Homemade"', category_filters)
 
     def test_shop_seller_visibility_is_limited_to_owner_and_approved_unblocked_partners(self):
         self.assertIn("＋ Add Product / Sell", self.index)
@@ -55,13 +63,30 @@ class VShopPageTests(unittest.TestCase):
             with self.subTest(marker=marker):
                 self.assertIn(marker, self.index)
 
+    def test_shop_catalog_is_market_scoped_and_rendered_as_swipeable_store_shelves(self):
+        for marker in (
+            'id="shop-trending-grid"',
+            'id="shop-product-grid"',
+            'class="shop-product-grid"',
+            "scroll-snap-type: x mandatory",
+            "function renderShopShelves(products)",
+            "product.marketTier !== shopMarketTier",
+            "product.marketTier === shopMarketTier",
+            'marketTier: shopMarketTier',
+            "/thewigy/i.test",
+            'shelf.className = "shop-store-shelf"',
+        ):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, self.index)
+
     def test_shop_empty_state_resets_filters_or_opens_menu_and_demo_items_are_hidden_live(self):
         self.assertIn('id="shop-empty-state"', self.index)
         self.assertIn('data-shop-reset', self.index)
         self.assertIn('data-shop-menu', self.index)
         self.assertIn('if (target?.closest("[data-shop-reset]")) resetShopFilters();', self.index)
         self.assertIn('else if (target?.closest("[data-shop-menu]")) showView("menu");', self.index)
-        self.assertIn('product && (showDemoProducts || product.isDemo !== true)', self.index)
+        self.assertIn("product && product.marketTier === shopMarketTier", self.index)
+        self.assertIn("(showDemoProducts || product.isDemo !== true)", self.index)
 
     def test_shop_feed_uses_safe_json_errors_and_keeps_retry_action(self):
         self.assertIn('readVortexApiJson(response, "V-Shop products")', self.index)

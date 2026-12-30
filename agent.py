@@ -3654,6 +3654,7 @@ class AadiHandler(BaseHTTPRequestHandler):
             "createdAt": row["created_at"],
             "isDemo": bool(row["is_demo"]),
             "salesCount": int(row["sales_count"]) if "sales_count" in row.keys() else 0,
+            "sellerVerified": bool(row["seller_verified"]) if "seller_verified" in row.keys() else False,
         }
 
     def validate_shop_product_media(self, images, videos, uid, trusted_existing=()):
@@ -3862,9 +3863,12 @@ class AadiHandler(BaseHTTPRequestHandler):
                 clauses.append(f"sp.id IN ({', '.join('?' for _ in product_ids)})")
                 values.extend(product_ids)
             if search:
-                clauses.append("(sp.title LIKE ? OR sp.seller_username LIKE ? OR sp.description LIKE ?)")
+                clauses.append(
+                    "(sp.title LIKE ? OR sp.seller_username LIKE ? OR sp.seller_name LIKE ? "
+                    "OR sp.category LIKE ? OR sp.description LIKE ?)"
+                )
                 pattern = f"%{search}%"
-                values.extend((pattern, pattern, pattern))
+                values.extend((pattern, pattern, pattern, pattern, pattern))
             if os.environ.get("AADI_PUBLIC_API") == "1":
                 clauses.append("sp.is_demo = 0")
             if featured == "1":
@@ -3895,8 +3899,20 @@ class AadiHandler(BaseHTTPRequestHandler):
             )
             with connect_database() as connection:
                 rows = connection.execute(
-                    """
-                    SELECT sp.*, COALESCE(sales.sales_count, 0) AS sales_count
+                    f"""
+                    SELECT sp.*, COALESCE(sales.sales_count, 0) AS sales_count,
+                        CASE WHEN (
+                            sp.seller_uid = '{VORTEX_OWNER_UID}'
+                            OR EXISTS (
+                                SELECT 1 FROM vortex_accounts AS seller_account
+                                WHERE seller_account.firebase_uid = sp.seller_uid
+                                    AND seller_account.role = 'approved_seller'
+                                    AND seller_account.is_approved_seller = 1
+                            )
+                        ) AND NOT EXISTS (
+                            SELECT 1 FROM blocked_sellers AS blocked_seller
+                            WHERE blocked_seller.user_id = sp.seller_uid
+                        ) THEN 1 ELSE 0 END AS seller_verified
                     FROM shop_products AS sp
                     LEFT JOIN (
                         SELECT product_id, COUNT(*) AS sales_count
@@ -4373,8 +4389,14 @@ class AadiHandler(BaseHTTPRequestHandler):
                 suffix = re.sub(r"[^A-Za-z0-9]", "", uid).lower()[-8:] or "seller"
                 prefix = base[:29 - len(suffix)].rstrip("._")
                 username = f"{prefix}.{suffix}" if prefix else f"local_seller_{suffix}"
+            shop_name = request.get(
+                "shopName",
+                getattr(self, "_firebase_user", {}).get("name", "").strip() or username,
+            )
             if not isinstance(title, str) or not title.strip() or len(title.strip()) > 100:
                 raise ValueError("Product title must be between 1 and 100 characters.")
+            if not isinstance(shop_name, str) or not 1 <= len(shop_name.strip()) <= 60:
+                raise ValueError("Shop name must be between 1 and 60 characters.")
             if not isinstance(description, str) or len(description.strip()) > 1200:
                 raise ValueError("Product description must be no longer than 1,200 characters.")
             if not isinstance(compatibility, str) or len(compatibility.strip()) > 180:
@@ -4418,7 +4440,6 @@ class AadiHandler(BaseHTTPRequestHandler):
                 raise ValueError("The product image data does not match its file type.")
             product_media = self.validate_shop_product_media(images, videos, uid)
             product_id = f"shop-{uuid.uuid4().hex}"
-            seller_name = getattr(self, "_firebase_user", {}).get("name", "").strip()[:60]
             with connect_database() as connection:
                 connection.execute(
                     """
@@ -4429,7 +4450,7 @@ class AadiHandler(BaseHTTPRequestHandler):
                     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     (
-                        product_id, uid, username, seller_name or username, title.strip(),
+                        product_id, uid, username, shop_name.strip(), title.strip(),
                         price_paise, mrp_paise, category, market_tier, description.strip(),
                         compatibility.strip(), image_data,
                         pickup_address.strip(), pickup_pin, phone.strip(), config["city"],
@@ -4468,6 +4489,7 @@ class AadiHandler(BaseHTTPRequestHandler):
                     return self.send_json(404, {"error": "This V-Shop listing was not found."})
                 if role != "admin" and current["seller_uid"] != uid:
                     return self.send_json(403, {"error": "You can only edit your own product."})
+                shop_name = request.get("shopName", current["seller_name"])
                 title = request.get("title", current["title"])
                 description = request.get("description", current["description"])
                 compatibility = request.get(
@@ -4501,6 +4523,8 @@ class AadiHandler(BaseHTTPRequestHandler):
                 )
                 if not isinstance(title, str) or not title.strip() or len(title.strip()) > 100:
                     raise ValueError("Product title must be between 1 and 100 characters.")
+                if not isinstance(shop_name, str) or not 1 <= len(shop_name.strip()) <= 60:
+                    raise ValueError("Shop name must be between 1 and 60 characters.")
                 if not isinstance(description, str) or len(description.strip()) > 1200:
                     raise ValueError("Product description must be no longer than 1,200 characters.")
                 if not isinstance(compatibility, str) or len(compatibility.strip()) > 180:
@@ -4545,14 +4569,14 @@ class AadiHandler(BaseHTTPRequestHandler):
                     raise ValueError("Product image must be a valid image smaller than 256 KB.")
                 connection.execute(
                     """
-                    UPDATE shop_products SET title = ?, price_paise = ?, mrp_paise = ?, category = ?,
+                    UPDATE shop_products SET seller_name = ?, title = ?, price_paise = ?, mrp_paise = ?, category = ?,
                         market_tier = ?, description = ?, compatibility = ?, image_data = ?,
                         media_json = ?, pickup_address = ?,
                         pickup_pin = ?, seller_phone = ?
                     WHERE id = ?
                     """,
                     (
-                        title.strip(), price_paise, mrp_paise, category, market_tier, description.strip(),
+                        shop_name.strip(), title.strip(), price_paise, mrp_paise, category, market_tier, description.strip(),
                         compatibility.strip(),
                         image_data, json.dumps(product_media, separators=(",", ":")),
                         pickup_address.strip(), pickup_pin, phone.strip(), product_id,

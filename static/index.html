@@ -121,11 +121,12 @@
         justify-content: space-between;
         height: calc(62px + env(safe-area-inset-top, 0px));
         padding: env(safe-area-inset-top, 0px) max(16px, calc((100vw - 620px) / 2)) 0;
-        background: rgba(0, 0, 0, .94);
+        background: rgba(15, 23, 42, .97);
         border-bottom: 1px solid var(--border);
         backdrop-filter: blur(16px);
       }
       .wordmark { margin: 0; background: linear-gradient(110deg, #f1d7ff, #bd7dff 48%, #7f53ff); background-clip: text; color: transparent; font-family: "Segoe UI", sans-serif; font-size: 25px; font-weight: 850; letter-spacing: .04em; -webkit-background-clip: text; }
+      .live-header-button { position: relative; }
       .wordmark-theme-toggle { padding: 0; border: 0; background: inherit; background-clip: text; color: transparent; cursor: pointer; font: inherit; letter-spacing: inherit; -webkit-background-clip: text; }
       .wordmark-theme-toggle:focus-visible { border-radius: 4px; outline: 2px solid var(--accent); outline-offset: 3px; }
       .leaderboard-open { width: 36px; height: 36px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: #ffd36e; cursor: pointer; font-size: 19px; }
@@ -624,13 +625,16 @@
       .bottom-nav .nav-button { padding-right: 1px; padding-left: 1px; }
       .bottom-nav .nav-button span { font-size: clamp(7px, 2vw, 9px); white-space: nowrap; }
       .bottom-nav .nav-button svg { width: 23px; height: 23px; }
-      .shop-view { padding: 12px 14px 30px; }
-      .shop-heading-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 2px 14px; }
-      .shop-heading-row > div { min-width: 0; }
+      .shop-view { padding: 0 0 30px; }
+      .shop-view-inner { padding: 0 14px; }
+      .shop-heading-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px 10px; padding: 8px 2px 12px; }
       .shop-heading-row h2 { margin: 0; font-size: 20px; line-height: 1.2; overflow-wrap: anywhere; }
-      .shop-heading-row p { margin: 5px 0 0; color: var(--muted); font-size: 10px; line-height: 1.4; }
       .shop-delivery-note { display: inline-flex; max-width: 100%; align-items: center; gap: 5px; padding: 5px 8px; border: 1px solid #50e4a644; border-radius: 9px; background: #50e4a610; color: #bcebd2 !important; }
+      .shop-delivery-banner { display: inline-flex; width: fit-content; max-width: min(100%, 300px); align-items: center; gap: 7px; margin: 7px 0 0; padding: 6px 9px; border: 1px solid #5948a966; border-radius: 12px; background: #131321; color: #d8d2ff; font-size: 10px; font-weight: 750; line-height: 1.35; }
+      .shop-delivery-banner span:first-child { display: grid; width: 23px; height: 23px; flex: 0 0 23px; place-items: center; border-radius: 8px; background: #7544d228; color: #b89bff; font-size: 13px; }
       .shop-sell-button, .shop-primary-button { min-height: 39px; padding: 8px 12px; border: 1px solid var(--accent); border-radius: 11px; background: var(--accent-gradient); color: #fff; cursor: pointer; font-size: 11px; font-weight: 750; white-space: nowrap; }
+      .shop-heading-row > .shop-sell-button { grid-column: 2; grid-row: 1; border-color: #a78bfa; background: linear-gradient(110deg, #8b5cf6, #22d3ee); }
+      .shop-heading-row > .shop-delivery-banner { grid-column: 1 / -1; grid-row: 2; }
       .shop-search { display: flex; align-items: center; gap: 9px; min-height: 43px; padding: 0 12px; border: 1px solid var(--border); border-radius: 13px; background: var(--surface); color: var(--muted); }
       .shop-search input { width: 100%; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--text); font: inherit; font-size: 12px; }
       .shop-categories { display: flex; gap: 8px; overflow-x: auto; margin: 12px -14px 14px; padding: 2px 14px 7px; scrollbar-width: none; }
@@ -647,8 +651,27 @@
       .shop-empty-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin-top: 3px; }
       .shop-empty-actions button { min-height: 35px; padding: 7px 11px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface-raised); color: var(--text); cursor: pointer; font: inherit; font-size: 10px; font-weight: 750; }
       .shop-empty-actions [data-shop-menu] { border-color: #8b5cf266; background: #8b5cf21c; color: #ddd2ff; }
-      .shop-product-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-      .shop-product-card { display: flex; min-width: 0; flex-direction: column; overflow: hidden; border: 1px solid var(--border); border-radius: 15px; background: var(--surface); box-shadow: var(--card-glow); }
+      .shop-trending-shelf { margin: 16px -14px 22px; padding: 14px; border-block: 1px solid var(--border); background: color-mix(in srgb, var(--surface) 78%, transparent); }
+      .shop-trending-shelf[hidden] { display: none; }
+      .shop-section-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; margin-bottom: 11px; }
+      .shop-section-heading h3 { margin: 0; font-size: 16px; }
+      .shop-section-heading p { margin: 4px 0 0; color: var(--muted); font-size: 10px; }
+      .shop-trending-live { color: #71d9a0; font-size: 10px; font-weight: 750; white-space: nowrap; }
+      .shop-product-grid { display: flex; gap: 10px; overflow-x: auto; padding: 2px 1px 10px; scrollbar-width: none; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; }
+      .shop-product-grid::-webkit-scrollbar { display: none; }
+      .shop-product-card { display: flex; min-width: 0; flex: 0 0 clamp(145px, 42vw, 184px); flex-direction: column; overflow: hidden; border: 1px solid var(--border); border-radius: 15px; background: var(--surface); box-shadow: var(--card-glow); scroll-snap-align: start; }
+      .shop-store-shelf { margin: 18px 0 22px; }
+      .shop-store-shelf[hidden] { display: none; }
+      .shop-store-shelf .shop-section-heading { padding: 0 2px; }
+      .shop-store-title { display: flex; align-items: center; gap: 6px; }
+      .shop-store-verified { display: inline-flex; align-items: center; gap: 3px; padding: 3px 6px; border: 1px solid #34d39955; border-radius: 12px; background: #34d39910; color: #78e2b2; font-size: 9px; font-weight: 800; white-space: nowrap; }
+      .shop-cart-float[hidden] { display: none; }
+      .shop-cart-float { position: fixed; z-index: 18; right: 12px; bottom: calc(68px + env(safe-area-inset-bottom)); left: 12px; display: flex; width: min(100% - 24px, 590px); min-height: 58px; align-items: center; justify-content: space-between; gap: 12px; margin-inline: auto; padding: 9px 13px; border: 1px solid #a78bfa66; border-radius: 16px; background: #17132bf2; box-shadow: 0 10px 34px #0008; color: #fff; cursor: pointer; text-align: left; backdrop-filter: blur(14px); }
+      .shop-cart-float-copy { display: grid; min-width: 0; gap: 3px; }
+      .shop-cart-float-copy strong { font-size: 12px; }
+      .shop-cart-float-copy small { overflow: hidden; color: #d3c5f5; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+      .shop-cart-float-total { flex: 0 0 auto; color: #ffe0a3; font-size: 14px; font-weight: 850; }
+      .shop-load-more[hidden] { display: none; }
       .shop-product-main { display: flex; min-width: 0; flex: 1; flex-direction: column; padding: 0; border: 0; background: transparent; color: var(--text); cursor: pointer; font: inherit; text-align: left; }
       .shop-product-main:focus-visible { outline: 2px solid #a9c5ff; outline-offset: -3px; }
       .shop-product-media { position: relative; display: grid; width: 100%; aspect-ratio: 1 / 1; overflow: hidden; place-items: center; background: radial-gradient(circle at 50% 38%, #39324e, #191923 68%); color: #c4b5fd; }
@@ -858,25 +881,26 @@
       #view-shop .shop-product-card { border-color: var(--glass-border); }
       body.shop-mode #app-content { width: min(100%, 1120px); }
       @media (min-width: 700px) {
-        .shop-product-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+        .shop-product-card { flex-basis: 180px; }
         .shop-product-copy { padding: 12px; }
         .shop-product-title { font-size: 14px; }
         .shop-product-price { font-size: 17px; }
       }
       @media (min-width: 1020px) {
-        .shop-product-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+        .shop-product-card { flex-basis: 190px; }
       }
       @media (max-width: 360px) {
         .shop-view { padding-right: 10px; padding-left: 10px; }
-        .shop-heading-row { align-items: flex-start; gap: 6px; }
+        .shop-heading-row { align-items: start; gap: 6px; }
         .shop-heading-row h2 { font-size: 16px; }
-        .shop-sell-button { max-width: 122px; padding: 7px 8px; font-size: 9px; white-space: normal; }
+        .shop-heading-row > .shop-sell-button { max-width: 122px; padding: 7px 8px; font-size: 9px; white-space: normal; }
         .shop-product-copy { padding: 8px; }
         .bottom-nav .nav-button svg { width: 21px; height: 21px; }
         .bottom-nav .nav-button span { font-size: 7px; }
       }
       .live-header-button { position: relative; color: #ff5578; }
-      .live-header-button::after { position: absolute; top: 2px; right: 1px; width: 7px; height: 7px; border: 1px solid var(--background); border-radius: 50%; background: #ff405d; content: ""; }
+      .live-header-button::after { position: absolute; top: 2px; right: 1px; width: 7px; height: 7px; padding: 0; border: 1px solid var(--background); border-radius: 50%; background: #ff405d; content: ""; animation: live-label-pulse 1.5s infinite; }
+      @keyframes live-label-pulse { 70% { box-shadow: 0 0 0 5px #ef444400; } 100% { box-shadow: 0 0 0 0 #ef444400; } }
       .earning-store { padding: 18px 14px 28px; }
       .store-hero { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 17px; border: 1px solid #f1be8444; border-radius: 16px; background: radial-gradient(circle at 95% 10%, #ffb14c22, transparent 44%), linear-gradient(135deg, #241a19, #17131c); }
       .store-hero-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 9px; }
@@ -2307,7 +2331,8 @@
       :root[data-theme="cyber-glow"] .topbar, :root[data-theme="cyber-glow"] .bottom-nav { background: #05050af2; border-color: var(--glass-border); box-shadow: 0 4px 28px #7138e522; }
       :root[data-theme="cyber-glow"] .profile-panel, :root[data-theme="cyber-glow"] .post, :root[data-theme="cyber-glow"] .notice, :root[data-theme="cyber-glow"] .settings-dashboard, :root[data-theme="cyber-glow"] .settings-group, :root[data-theme="cyber-glow"] .wallet-popup-card { border-color: var(--glass-border); background-color: color-mix(in srgb, var(--surface) 88%, #402271); box-shadow: var(--card-glow); backdrop-filter: blur(18px) saturate(1.25); }
       :root[data-theme="cyber-glow"] .wordmark, :root[data-theme="instagram-light"] .wordmark { background-image: var(--accent-gradient); }
-      :root[data-theme="instagram-light"] .topbar, :root[data-theme="instagram-light"] .bottom-nav { background: #ffffffed; border-color: var(--border); }
+      :root[data-theme="instagram-light"] .topbar { background: #0f172a; border-color: #ffffff20; }
+      :root[data-theme="instagram-light"] .bottom-nav { background: #ffffffed; border-color: var(--border); }
       :root[data-theme="instagram-light"] .post, :root[data-theme="instagram-light"] .profile-panel, :root[data-theme="instagram-light"] .settings-dashboard, :root[data-theme="instagram-light"] .settings-group, :root[data-theme="instagram-light"] .notice, :root[data-theme="instagram-light"] .wallet-popup-card { border-color: var(--border); background-color: #fff; box-shadow: none; }
       :root[data-theme="instagram-light"] .header-wallet-badge { border-color: #c1358440; background: #c1358410; color: #9b2d77; }
       :root[data-theme="instagram-light"] .story-name { color: #262626; }
@@ -2438,7 +2463,8 @@
     :root[data-theme="dark"] #notifications_view .notification-toggle { border-color: #7f61d777; background: #11111b; color: #f4f1ff; }
     :root[data-theme="instagram-light"] { color-scheme: light; scrollbar-color: #dbdbdb transparent; }
     :root[data-theme="instagram-light"] body, :root[data-theme="instagram-light"] .app, :root[data-theme="instagram-light"] main, :root[data-theme="instagram-light"] .layout, :root[data-theme="instagram-light"] .view, :root[data-theme="instagram-light"] #view-home, :root[data-theme="instagram-light"] #view-profile, :root[data-theme="instagram-light"] #v_streams_view, :root[data-theme="instagram-light"] #view-user-profile, :root[data-theme="instagram-light"] #view-shop, :root[data-theme="instagram-light"] #notifications_view { background-color: #fff; color: #262626; }
-    :root[data-theme="instagram-light"] .topbar, :root[data-theme="instagram-light"] .bottom-nav { background: #fff; border-color: #dbdbdb; box-shadow: none; }
+    :root[data-theme="instagram-light"] .topbar { background: #0f172a; border-color: #ffffff20; box-shadow: none; }
+    :root[data-theme="instagram-light"] .bottom-nav { background: #fff; border-color: #dbdbdb; box-shadow: none; }
     :root[data-theme="instagram-light"] .post, :root[data-theme="instagram-light"] .profile-panel, :root[data-theme="instagram-light"] .settings-dashboard, :root[data-theme="instagram-light"] .settings-group, :root[data-theme="instagram-light"] .notice, :root[data-theme="instagram-light"] .wallet-popup-card, :root[data-theme="instagram-light"] .profile-overlay-card, :root[data-theme="instagram-light"] .dm-modal-card, :root[data-theme="instagram-light"] .reel-sheet, :root[data-theme="instagram-light"] .reel-modal, :root[data-theme="instagram-light"] #view-home .post, :root[data-theme="instagram-light"] #view-profile .profile-panel, :root[data-theme="instagram-light"] #v_streams_view .reel-card, :root[data-theme="instagram-light"] #view-user-profile .user-profile-card { border-color: #dbdbdb; background: #fff; box-shadow: none; color: #262626; }
     :root[data-theme="instagram-light"] .view-heading, :root[data-theme="instagram-light"] .post-user, :root[data-theme="instagram-light"] .post-actions, :root[data-theme="instagram-light"] .likes, :root[data-theme="instagram-light"] .caption, :root[data-theme="instagram-light"] .comment-preview, :root[data-theme="instagram-light"] .profile-panel, :root[data-theme="instagram-light"] .profile-panel h3, :root[data-theme="instagram-light"] .user-profile-card, :root[data-theme="instagram-light"] .user-profile-card h3, :root[data-theme="instagram-light"] .dm-modal-card, :root[data-theme="instagram-light"] .reel-sheet, :root[data-theme="instagram-light"] .reel-modal { color: #262626; }
     :root[data-theme="instagram-light"] .subtle, :root[data-theme="instagram-light"] .post-time, :root[data-theme="instagram-light"] .comments, :root[data-theme="instagram-light"] .profile-panel p, :root[data-theme="instagram-light"] .settings-group legend, :root[data-theme="instagram-light"] .notification-meta, :root[data-theme="instagram-light"] .dm-modal-title small { color: #737373; }
@@ -3689,35 +3715,53 @@
         </section>
 
         <section class="view shop-view" id="view-shop" data-view="shop" aria-label="V-Shop">
-          <header class="shop-heading-row">
-            <div><h2>V-Shop — <span id="shop-heading-location">Buldhana 443001</span></h2><p class="shop-delivery-note" id="shop-area-label">₹199+ Free Delivery · ₹15 below ₹199 · 12 PM &amp; 6 PM slots</p></div>
-            <button type="button" class="shop-sell-button" id="shop-sell-open" hidden>＋ Add Product / Sell</button>
-          </header>
-          <label class="shop-search" for="shop-search-input">
-            <span aria-hidden="true">⌕</span>
-            <input id="shop-search-input" type="search" autocomplete="off" placeholder="Search products, sellers, categories..." aria-label="Search V-Shop products and sellers">
-          </label>
-          <div class="shop-categories" id="shop-market-tabs" role="tablist" aria-label="V-Shop markets">
-            <button class="shop-category" type="button" data-shop-tier="local" role="tab" aria-selected="true" aria-pressed="true">Local Market</button>
-            <button class="shop-category" type="button" data-shop-tier="premium" role="tab" aria-selected="false" aria-pressed="false">Premium Market</button>
-          </div>
-          <div class="shop-categories" id="shop-category-filters" role="group" aria-label="Filter products">
-            <button class="shop-category" type="button" data-shop-trending="1" aria-pressed="false">Trending</button>
-            <button class="shop-category" type="button" data-shop-category="Electronics" aria-pressed="false">Electronics</button>
-            <button class="shop-category" type="button" data-shop-category="Fashion" aria-pressed="false">Fashion</button>
-            <button class="shop-category" type="button" data-shop-category="Second-Hand" aria-pressed="false">Second-Hand</button>
-          </div>
-          <p class="shop-feed-status" id="shop-feed-status" role="status" aria-live="polite">Loading local products…</p>
-          <div class="shop-product-grid" id="shop-product-grid" aria-live="polite"></div>
-          <article class="shop-empty-state" id="shop-empty-state" hidden>
-            <strong>No items match these filters</strong>
-            <p>Try another market or category to discover more Buldhana finds.</p>
-            <div class="shop-empty-actions">
-              <button type="button" data-shop-reset>Reset filters</button>
-              <button type="button" data-shop-menu>Go to Menu</button>
+          <div class="shop-view-inner">
+            <header class="shop-heading-row">
+              <h2>V-Shop — <span id="shop-heading-location">Buldhana 443001</span></h2>
+              <button type="button" class="shop-sell-button" id="shop-sell-open" hidden>＋ Add Product / Sell</button>
+              <div class="shop-delivery-banner"><span aria-hidden="true">↗</span><span>₹199+ Free Delivery · ₹15 below ₹199 · 12 PM &amp; 6 PM slots</span></div>
+            </header>
+            <label class="shop-search" for="shop-search-input">
+              <span aria-hidden="true">⌕</span>
+              <input id="shop-search-input" type="search" autocomplete="off" placeholder="Search products, sellers, categories..." aria-label="Search V-Shop products, sellers, and categories">
+            </label>
+            <div class="shop-categories shop-market-tabs" id="shop-market-tabs" role="tablist" aria-label="V-Shop markets">
+              <button class="shop-category" type="button" data-shop-tier="local" role="tab" aria-selected="true" aria-pressed="true">Local Market</button>
+              <button class="shop-category" type="button" data-shop-tier="premium" role="tab" aria-selected="false" aria-pressed="false">Premium Market</button>
             </div>
-          </article>
-          <button type="button" class="shop-load-more" id="shop-load-more" hidden>Load more products</button>
+            <div class="shop-categories" id="shop-category-filters" role="group" aria-label="Filter products">
+              <button class="shop-category" type="button" data-shop-all aria-pressed="true">All</button>
+              <button class="shop-category" type="button" data-shop-trending="1" aria-pressed="false">Trending</button>
+              <button class="shop-category" type="button" data-shop-category="Kirana &amp; Daily" aria-pressed="false">Kirana &amp; Daily</button>
+              <button class="shop-category" type="button" data-shop-category="Electronics" aria-pressed="false">Electronics</button>
+              <button class="shop-category" type="button" data-shop-category="Fashion" aria-pressed="false">Fashion</button>
+              <button class="shop-category" type="button" data-shop-category="Homemade" aria-pressed="false">Homemade</button>
+              <button class="shop-category" type="button" data-shop-category="Second-Hand" aria-pressed="false">Second-Hand</button>
+            </div>
+            <section class="shop-trending-shelf" id="shop-trending-shelf" aria-labelledby="shop-trending-title" hidden>
+              <div class="shop-section-heading">
+                <div><h3 id="shop-trending-title">Trending in Local Market</h3><p>Popular picks from Buldhana sellers</p></div>
+                <span class="shop-trending-live" aria-label="Updated live">● LIVE</span>
+              </div>
+              <p class="shop-feed-status" id="shop-trending-status" role="status" aria-live="polite"></p>
+              <div class="shop-product-grid" id="shop-trending-grid" aria-label="Trending products"></div>
+            </section>
+            <p class="shop-feed-status" id="shop-feed-status" role="status" aria-live="polite">Loading local products…</p>
+            <div class="shop-product-grid" id="shop-product-grid" aria-live="polite"></div>
+            <article class="shop-empty-state" id="shop-empty-state" hidden>
+              <strong>No items match these filters</strong>
+              <p>Try another market or category to discover more Buldhana finds.</p>
+              <div class="shop-empty-actions">
+                <button type="button" data-shop-reset>Reset filters</button>
+                <button type="button" data-shop-menu>Go to Menu</button>
+              </div>
+            </article>
+            <button type="button" class="shop-load-more" id="shop-load-more" hidden>Load more products</button>
+          </div>
+          <button class="shop-cart-float" id="shop-cart-float" type="button" aria-label="Open your cart" hidden>
+            <span class="shop-cart-float-copy"><strong id="shop-cart-float-count">0 items in your cart</strong><small id="shop-cart-float-delivery"></small></span>
+            <span class="shop-cart-float-total" id="shop-cart-float-subtotal">₹0</span>
+          </button>
           <section class="shop-modal" id="shop-quick-view" role="dialog" aria-modal="true" aria-labelledby="shop-quick-view-title" hidden>
             <article class="shop-modal-card shop-quick-view-card">
               <header class="shop-modal-heading">
@@ -4234,6 +4278,7 @@
               <button type="button" class="shop-change-photo" id="shop-change-photo">Add / change media</button>
             </div>
             <p class="shop-demo-disclosure">Photos: JPEG, PNG, or WebP (up to 8 MB each). Videos: MP4, WebM, or MOV (up to 30 MB and 60 seconds each). Media uploads are validated by VORTEX before publishing.</p>
+            <label for="shop-product-shop-name-input">Shop name<input id="shop-product-shop-name-input" maxlength="60" required autocomplete="organization"></label>
             <label for="shop-product-title-input">Product title<input id="shop-product-title-input" maxlength="100" required autocomplete="off"></label>
             <div class="shop-form-row">
               <label for="shop-product-price-input">Price (₹)<input id="shop-product-price-input" type="number" min="1" max="1000000" step="0.01" required inputmode="decimal"></label>
@@ -19075,6 +19120,9 @@
         });
 
         const shopProductsGrid = document.querySelector("#shop-product-grid");
+        const shopTrendingGrid = document.querySelector("#shop-trending-grid");
+        const shopTrendingShelf = document.querySelector("#shop-trending-shelf");
+        const shopTrendingStatus = document.querySelector("#shop-trending-status");
         const shopFeedStatus = document.querySelector("#shop-feed-status");
         const shopLoadMore = document.querySelector("#shop-load-more");
         const shopEmptyState = document.querySelector("#shop-empty-state");
@@ -19119,6 +19167,7 @@
         const homeProductsById = new Map();
         let homeProductRequestId = 0;
         let shopOffset = 0;
+        let shopCatalogProducts = [];
         let shopHasMore = false;
         let shopLoading = false;
         let shopRequestId = 0;
@@ -19584,12 +19633,13 @@
 
         function syncShopSaveButtons(productId) {
           const saved = guestState.wishlist.includes(productId);
-          shopProductsGrid.querySelectorAll("[data-shop-save]").forEach((button) => {
+          [shopProductsGrid, shopTrendingGrid].forEach((grid) =>
+            grid.querySelectorAll("[data-shop-save]").forEach((button) => {
             if (button.dataset.shopSave !== productId) return;
             button.setAttribute("aria-pressed", String(saved));
             button.setAttribute("aria-label", `${saved ? "Remove" : "Save"} ${shopProductCache.get(productId)?.title || "product"} ${saved ? "from" : "to"} V-Guest Lists`);
             button.textContent = saved ? "♥ Saved" : "♡ Save";
-          });
+            }));
         }
 
         function renderShopProduct(product) {
@@ -19661,6 +19711,53 @@
           actions.append(save, buy);
           card.append(main, actions);
           return card;
+        }
+
+        function renderShopShelves(products) {
+          shopProductsGrid.replaceChildren();
+          const stores = new Map();
+          products.forEach((product) => {
+            if (product.marketTier !== shopMarketTier) return;
+            const storeId = product.sellerName || product.sellerUsername || product.sellerUid;
+            if (!stores.has(storeId)) stores.set(storeId, []);
+            stores.get(storeId).push(product);
+          });
+          const orderedStores = [...stores.values()].sort((left, right) => {
+            const isFeatured = (items) => items.some((product) =>
+              product.isFeatured === true || product.featured === true || product.pinned === true)
+              || /thewigy/i.test(String(items[0].sellerName || ""));
+            return Number(isFeatured(right)) - Number(isFeatured(left));
+          });
+          orderedStores.forEach((items) => {
+            const shelf = document.createElement("section");
+            shelf.className = "shop-store-shelf";
+            const heading = document.createElement("header");
+            heading.className = "shop-section-heading";
+            const copy = document.createElement("div");
+            const title = document.createElement("h3");
+            title.className = "shop-store-title";
+            title.textContent = items[0].sellerName || shopSellerLabel(items[0]);
+            const subtitle = document.createElement("p");
+            const categories = [...new Set(items.map((product) => product.category).filter(Boolean))];
+            subtitle.textContent = [
+              items[0].city || shopConfig.city,
+              categories.join(" · ") || "Local store",
+            ].join(" · ");
+            copy.append(title, subtitle);
+            if (items.some((product) => product.sellerVerified === true)) {
+              const verified = document.createElement("span");
+              verified.className = "shop-store-verified";
+              verified.textContent = "✓ Verified";
+              title.append(verified);
+            }
+            heading.append(copy);
+            const row = document.createElement("div");
+            row.className = "shop-product-grid";
+            row.setAttribute("aria-label", `${shopSellerLabel(items[0])} products`);
+            items.forEach((product) => row.append(renderShopProduct(product)));
+            shelf.append(heading, row);
+            shopProductsGrid.append(shelf);
+          });
         }
 
         function openShopQuickView(product, trigger) {
@@ -20194,6 +20291,9 @@
             shopAbortController = new AbortController();
             shopOffset = 0;
             shopProductsGrid.replaceChildren();
+            shopTrendingGrid.replaceChildren();
+            shopTrendingShelf.hidden = true;
+            shopCatalogProducts = [];
             shopEmptyState.hidden = true;
             shopFeedStatus.textContent = "Loading local products…";
             shopLoading = false;
@@ -20202,7 +20302,12 @@
           const requestId = shopRequestId;
           const sharedProductId = new URLSearchParams(window.location.search).get("product");
           const params = sharedProductId && /^shop-[a-f0-9]{32}$/.test(sharedProductId)
-            ? new URLSearchParams({ productId: sharedProductId, offset: "0", limit: "1" })
+            ? new URLSearchParams({
+              productId: sharedProductId,
+              marketTier: shopMarketTier,
+              offset: "0",
+              limit: "1"
+            })
             : new URLSearchParams({
               q: document.querySelector("#shop-search-input").value.trim(),
               category: shopCategory,
@@ -20247,22 +20352,67 @@
             shopHasMore = result.hasMore === true;
             const showDemoProducts = ["localhost", "127.0.0.1"].includes(window.location.hostname);
             const products = result.products.filter((product) =>
-              product && (showDemoProducts || product.isDemo !== true));
+              product && product.marketTier === shopMarketTier
+              && (showDemoProducts || product.isDemo !== true));
             products.forEach((product) => {
               shopProductCache.set(product.id, product);
-              shopProductsGrid.append(renderShopProduct(product));
             });
+            const catalogById = new Map(shopCatalogProducts.map((product) => [product.id, product]));
+            products.forEach((product) => catalogById.set(product.id, product));
+            shopCatalogProducts = [...catalogById.values()];
+            renderShopShelves(shopCatalogProducts);
             if (sharedProductId && result.products.some((product) => product.id === sharedProductId)) {
               history.replaceState(history.state, "", `${window.location.pathname}#shop`);
               requestAnimationFrame(() =>
                 document.querySelector(`[data-shop-product-id="${CSS.escape(sharedProductId)}"]`)
                   ?.scrollIntoView({ behavior: "smooth", block: "center" }));
             }
+            let trendingProducts = [];
+            if (shopTrending) {
+              trendingProducts = products.slice(0, 8);
+              shopTrendingStatus.textContent = "";
+            } else {
+              const trendingParams = new URLSearchParams({
+                q: document.querySelector("#shop-search-input").value.trim(),
+                marketTier: shopMarketTier,
+                trending: "1",
+                offset: "0",
+                limit: "8"
+              });
+              if (sharedProductId) trendingParams.delete("q");
+              try {
+                const trendingResponse = await fetch(`/api/shop/products?${trendingParams}`, {
+                  cache: "no-store",
+                  signal: shopAbortController?.signal
+                });
+                const trendingResult = await readVortexApiJson(trendingResponse, "V-Shop trending products");
+                if (requestId !== shopRequestId) return;
+                if (!Array.isArray(trendingResult.products)) {
+                  throw new Error("The V-Shop trending response is invalid.");
+                }
+                trendingProducts = trendingResult.products.filter((product) =>
+                  product && product.marketTier === shopMarketTier
+                  && (showDemoProducts || product.isDemo !== true));
+                shopTrendingStatus.textContent = "";
+              } catch (error) {
+                if (error.name === "AbortError" || requestId !== shopRequestId) return;
+                console.warn("Could not refresh V-Shop trending products.", error);
+                shopTrendingStatus.textContent = "Trending picks could not be refreshed.";
+              }
+            }
+            shopTrendingGrid.replaceChildren();
+            trendingProducts.forEach((product) => {
+              shopProductCache.set(product.id, product);
+              shopTrendingGrid.append(renderShopProduct(product));
+            });
+            shopTrendingShelf.hidden = !trendingProducts.length;
+            document.querySelector("#shop-trending-title").textContent =
+              `Trending in ${shopMarketTier === "premium" ? "Premium Market" : "Local Market"}`;
             shopOffset += result.products.length;
             shopLoadMore.textContent = "Load more products";
             shopLoadMore.hidden = !shopHasMore;
             const marketLabel = shopMarketTier === "premium" ? "Premium Market" : "Local Market";
-            const visibleCount = shopProductsGrid.children.length;
+            const visibleCount = shopCatalogProducts.length;
             shopEmptyState.hidden = visibleCount > 0;
             shopFeedStatus.textContent = visibleCount
               ? `${visibleCount}${shopHasMore ? "+" : ""} ${marketLabel} product${visibleCount === 1 ? "" : "s"} · ${shopConfig.city}`
@@ -20727,11 +20877,13 @@
             button.setAttribute("aria-selected", String(active));
           });
           document.querySelectorAll(
-            "#shop-category-filters [data-shop-category], #shop-category-filters [data-shop-trending]",
+            "#shop-category-filters [data-shop-all], #shop-category-filters [data-shop-category], #shop-category-filters [data-shop-trending]",
           ).forEach((button) => {
             const active = shopTrending
               ? button.dataset.shopTrending === "1"
-              : button.dataset.shopCategory === shopCategory && Boolean(shopCategory);
+              : button.hasAttribute("data-shop-all")
+                ? !shopCategory
+                : button.dataset.shopCategory === shopCategory && Boolean(shopCategory);
             button.setAttribute("aria-pressed", String(active));
           });
         }
@@ -21176,6 +21328,7 @@
             || selectedItems.some((item) => !guestCartResolvedProduct(item, productMap)?.pricePaise);
           const deliveryMessage = document.querySelector("#cart-delivery-message");
           const deliveryFeeLabel = document.querySelector("#cart-delivery-fee");
+          const floatingCart = document.querySelector("#shop-cart-float");
           const progress = document.querySelector("#cart-delivery-progress");
           const progressFill = document.querySelector("#cart-delivery-progress-fill");
           if (subtotal >= 19_900) {
@@ -21190,6 +21343,14 @@
             deliveryMessage.textContent = "Select items to see delivery progress.";
             deliveryFeeLabel.textContent = "₹0 delivery";
           }
+          floatingCart.hidden = selectedCount === 0;
+          document.querySelector("#shop-cart-float-count").textContent =
+            `${selectedCount} item${selectedCount === 1 ? "" : "s"} in your cart`;
+          document.querySelector("#shop-cart-float-subtotal").textContent = formatShopPrice(subtotal);
+          document.querySelector("#shop-cart-float-delivery").textContent =
+            subtotal >= 19_900
+              ? "FREE Delivery Unlocked!"
+              : `Add ${formatShopPrice(19_900 - subtotal)} for FREE delivery · ₹15 fee`;
           const progressValue = Math.min(199, Math.floor(subtotal / 100));
           progress.setAttribute("aria-valuenow", String(progressValue));
           progressFill.style.width = `${progressValue / 199 * 100}%`;
@@ -22194,6 +22355,8 @@
           shopProductVideos = Array.isArray(editingShopProduct?.videos)
             ? [...editingShopProduct.videos] : [];
           document.querySelector("#shop-product-title-input").value = editingShopProduct?.title || "";
+          document.querySelector("#shop-product-shop-name-input").value =
+            editingShopProduct?.sellerName || currentUser?.displayName || currentUser?.username || "";
           document.querySelector("#shop-product-price-input").value =
             editingShopProduct ? (editingShopProduct.pricePaise / 100).toFixed(2) : "";
           document.querySelector("#shop-product-mrp-input").value =
@@ -22532,9 +22695,10 @@
           syncShopFilterControls();
           void loadShopProducts(true);
         });
+        document.querySelector("#shop-cart-float").addEventListener("click", () => showView("cart"));
         document.querySelector("#shop-category-filters").addEventListener("click", (event) => {
           const button = event.target instanceof Element
-            ? event.target.closest("[data-shop-category], [data-shop-trending]") : null;
+            ? event.target.closest("[data-shop-all], [data-shop-category], [data-shop-trending]") : null;
           if (!button) return;
           shopCategory = button.dataset.shopCategory || "";
           shopTrending = button.dataset.shopTrending === "1";
@@ -22788,7 +22952,7 @@
           const product = button ? shopProductCache.get(button.dataset.shopEdit) : null;
           if (product) openShopSellModal(product);
         });
-        shopProductsGrid.addEventListener("click", (event) => {
+        function handleShopProductClick(event) {
           const target = event.target instanceof Element ? event.target : null;
           const quickView = target?.closest("[data-shop-quick-view]");
           const save = target?.closest("[data-shop-save]");
@@ -22808,7 +22972,9 @@
           } else if (buy) {
             guestAddToCart(cachedProduct);
           }
-        });
+        }
+        shopProductsGrid.addEventListener("click", handleShopProductClick);
+        shopTrendingGrid.addEventListener("click", handleShopProductClick);
         document.querySelector("#shop-product-image-input").addEventListener("change", async (event) => {
           const input = event.currentTarget;
           const files = Array.from(input.files || []);
@@ -22982,6 +23148,7 @@
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({
                 sellerUsername: seller.username,
+                shopName: document.querySelector("#shop-product-shop-name-input").value.trim(),
                 title: document.querySelector("#shop-product-title-input").value.trim(),
                 pricePaise: Math.round(price * 100),
                 mrpPaise: mrpValue > 0 ? Math.round(mrpValue * 100) : 0,
