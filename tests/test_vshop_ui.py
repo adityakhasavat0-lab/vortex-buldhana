@@ -24,7 +24,6 @@ class VShopPageTests(unittest.TestCase):
         self.assertIn("max-width: min(100%, 300px)", self.index)
         self.assertIn('id="shop-sell-open"', self.index)
         self.assertIn("linear-gradient(110deg, #8b5cf6, #22d3ee)", self.index)
-        self.assertIn('content: ""; animation: live-label-pulse 1.5s infinite;', self.index)
         self.assertIn('placeholder="Search products, sellers, categories..."', self.index)
         market_tabs = self.index.split('id="shop-market-tabs"', 1)[1].split("</div>", 1)[0]
         self.assertEqual(market_tabs.count('data-shop-tier="'), 2)
@@ -157,6 +156,49 @@ class VShopPageTests(unittest.TestCase):
             with self.subTest(marker=marker):
                 self.assertIn(marker, self.owner_js)
         self.assertIn("packing-list-print", self.owner_html)
+        self.assertIn("Enable order alerts", self.owner_html)
+        self.assertIn("window.setInterval", self.owner_js)
+        self.assertIn("Notification.requestPermission()", self.owner_js)
+        self.assertIn('new Notification("New VORTEX order"', self.owner_js)
+        self.assertIn("order.buyerName || order.buyerUsername", self.owner_js)
+        self.assertIn("order.deliverySlot", self.owner_js)
+
+    def test_vshop_dashboard_links_owner_to_delivery_desk(self):
+        self.assertIn('id="shop-open-order-dispatch"', self.index)
+        self.assertIn("!guestOwnerIdentity()", self.index)
+        self.assertIn('window.location.assign("/vortex-owner")', self.index)
+
+    def test_aditya_delivery_desk_replaces_live_and_is_owner_locked(self):
+        for marker in (
+            'id="aditya-dispatch-button"',
+            'const vortexOwnerEmail = "adityaking31443@gmail.com"',
+            "firebaseAuthEmail === vortexOwnerEmail",
+            "clearLiveDemoDataForOwner()",
+            "localStorage.removeItem(liveStorageKey)",
+            'id="view-live" data-view="live" aria-label="Live stream" hidden',
+            'id="store-live-selling-section" aria-labelledby="store-live-selling-heading" hidden',
+        ):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, self.index)
+        self.assertNotIn('data-destination="live"', self.index)
+        self.assertNotIn('data-system-destination="live"', self.index)
+        self.assertIn('id="owner-main" hidden', self.owner_html)
+        self.assertIn('const OWNER_EMAIL = "adityaking31443@gmail.com"', self.owner_js)
+        self.assertIn("user?.uid === OWNER_UID", self.owner_js)
+
+    def test_direct_vshop_checkout_collects_contact_and_delivery_schedule(self):
+        for marker in (
+            'id="shop-buyer-name-input"',
+            'id="shop-buyer-phone-input"',
+            'id="shop-delivery-date-input"',
+            'id="shop-delivery-slot-input"',
+            'buyerName: document.querySelector("#shop-buyer-name-input").value.trim()',
+            'buyerPhone: document.querySelector("#shop-buyer-phone-input").value.trim()',
+            'deliveryDate: document.querySelector("#shop-delivery-date-input").value',
+            'deliverySlot: document.querySelector("#shop-delivery-slot-input").value',
+        ):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, self.index)
 
     def test_buyer_order_detail_shows_four_step_eta_and_persisted_status_notifications(self):
         for marker in (

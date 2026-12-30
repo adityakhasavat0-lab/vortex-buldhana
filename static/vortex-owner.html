@@ -4,14 +4,20 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0d0d12">
-  <title>VORTEX Owner — Aditya Ramdas Khasavat</title>
+  <title>VORTEX · Aditya Delivery Desk</title>
   <link rel="stylesheet" href="/vortex-owner.css">
 </head>
 <body>
   <header class="owner-header">
-    <div>
-      <p>VORTEX Owner</p>
-      <h1>Aditya Ramdas Khasavat</h1>
+    <div class="owner-brand-lockup">
+      <span class="owner-brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><defs><linearGradient id="owner-mark-gradient" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#c084fc"></stop><stop offset="1" stop-color="#22d3ee"></stop></linearGradient></defs><path d="M3.5 19 9.8 5h2.7l6.2 14M6.5 13h9"></path><path d="M12.8 6.5h2.1a5.75 5.75 0 1 1 0 11.5h-2.1"></path></svg>
+      </span>
+      <div>
+        <p>VORTEX · ADITYA PRIVATE</p>
+        <h1>Delivery Desk</h1>
+        <small>Local orders · Buldhana 443001</small>
+      </div>
     </div>
     <div class="owner-actions">
       <button type="button" id="followers-button">Followers <span id="followers-count">0</span></button>
@@ -19,7 +25,9 @@
     </div>
   </header>
 
-  <main>
+  <p class="owner-access-denied" id="owner-access-denied" role="status" hidden>This private delivery desk is available only to the configured Aditya owner account.</p>
+
+  <main id="owner-main" hidden>
     <section class="owner-box">
       <header>
         <div><h2>Approved Sellers / Access Control</h2><p>Confirm partner seller requests and block spam accounts.</p></div>
@@ -41,8 +49,11 @@
 
     <section class="owner-box" id="dispatch-owner-box">
       <header>
-        <div><h2>Live Orders Queue</h2><p>Incoming orders appear here immediately.</p></div>
-        <button type="button" id="refresh-orders">Refresh</button>
+        <div><h2>Live Orders Queue</h2><p>Refreshes every 15 seconds. Keep this page open for new-order browser alerts.</p></div>
+        <div class="owner-order-controls">
+          <button type="button" id="enable-order-alerts">Enable order alerts</button>
+          <button type="button" id="refresh-orders">Refresh</button>
+        </div>
       </header>
       <nav class="order-filters" id="order-filters" aria-label="Filter dispatch orders">
         <button type="button" data-order-filter="all" aria-pressed="true">All</button>

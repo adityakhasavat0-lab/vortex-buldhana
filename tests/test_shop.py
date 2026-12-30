@@ -1223,9 +1223,13 @@ class VortexShopTests(unittest.TestCase):
             {
                 "productId": product["id"],
                 "buyerUsername": "local.buyer",
+                "buyerName": "Aditya",
+                "buyerPhone": "9876543210",
                 "dropAddress": "8 Station Road, Buldhana",
                 "dropCity": "Buldhana",
                 "dropPin": "443001",
+                "deliveryDate": "2099-12-31",
+                "deliverySlot": "6 PM",
             },
             uid="buyer-uid",
         )
@@ -1236,6 +1240,10 @@ class VortexShopTests(unittest.TestCase):
         self.assertEqual(status, 201)
         self.assertTrue(order["id"].startswith("VS-"))
         self.assertEqual(order["paymentMethod"], "COD")
+        self.assertEqual(order["buyerName"], "Aditya")
+        self.assertEqual(order["buyerPhone"], "9876543210")
+        self.assertEqual(order["deliveryDate"], "2099-12-31")
+        self.assertEqual(order["deliverySlot"], "6 PM")
         self.assertEqual(order["pickupAddress"], "12 Market Road, Buldhana")
         self.assertEqual(order["dropAddress"], "8 Station Road, Buldhana")
         self.assertIsNone(order["deliveryLat"])
@@ -1243,6 +1251,35 @@ class VortexShopTests(unittest.TestCase):
         self.assertEqual(order["areaZone"], "")
         self.assertEqual(order["totalPaise"], 17500)
         self.assertEqual(order["status"], "Awaiting local delivery assignment")
+        seller_dashboard = self.request_handler(uid="seller-uid")
+        seller_dashboard.get_shop_dashboard()
+        dashboard_order = seller_dashboard.responses[-1][1]["orders"][0]
+        self.assertEqual(dashboard_order["buyerName"], "Aditya")
+        self.assertEqual(dashboard_order["buyerPhone"], "9876543210")
+        self.assertEqual(dashboard_order["deliveryDate"], "2099-12-31")
+        self.assertEqual(dashboard_order["deliverySlot"], "6 PM")
+
+    def test_cod_order_requires_customer_name_and_phone(self):
+        product = self.create_product()
+        base = {
+            "productId": product["id"],
+            "buyerUsername": "local.buyer",
+            "buyerName": "Aditya",
+            "buyerPhone": "9876543210",
+            "dropAddress": "8 Station Road, Buldhana",
+            "dropCity": "Buldhana",
+            "dropPin": "443001",
+        }
+        for field, value, message in (
+            ("buyerName", "", "Enter your name"),
+            ("buyerPhone", "123", "valid 10-digit Indian mobile number"),
+        ):
+            with self.subTest(field=field):
+                handler = self.request_handler({**base, field: value}, uid="buyer-uid")
+                handler.create_shop_order()
+                status, response = handler.responses[-1]
+                self.assertEqual(status, 400)
+                self.assertIn(message, response["error"])
 
     def test_cod_order_saves_map_coordinates_and_server_matched_area_zone(self):
         product = self.create_product()
@@ -1250,6 +1287,8 @@ class VortexShopTests(unittest.TestCase):
             {
                 "productId": product["id"],
                 "buyerUsername": "local.buyer",
+                "buyerName": "Aditya",
+                "buyerPhone": "9876543210",
                 "dropAddress": "Near Buldhana Central, Buldhana",
                 "dropCity": "Buldhana",
                 "dropPin": "443001",
@@ -1279,6 +1318,8 @@ class VortexShopTests(unittest.TestCase):
         base = {
             "productId": product["id"],
             "buyerUsername": "local.buyer",
+            "buyerName": "Aditya",
+            "buyerPhone": "9876543210",
             "dropAddress": "Near Buldhana Central, Buldhana",
             "dropCity": "Buldhana",
             "dropPin": "443001",
@@ -1303,6 +1344,8 @@ class VortexShopTests(unittest.TestCase):
             {
                 "productId": product["id"],
                 "buyerUsername": "local.buyer",
+                "buyerName": "Aditya",
+                "buyerPhone": "9876543210",
                 "dropAddress": "8 Station Road, Buldhana",
                 "dropCity": "Buldhana",
                 "dropPin": "443002",
@@ -1515,6 +1558,8 @@ class VortexShopTests(unittest.TestCase):
             {
                 "productId": products[0]["id"],
                 "buyerUsername": "local.buyer",
+                "buyerName": "Aditya",
+                "buyerPhone": "9876543210",
                 "dropAddress": "8 Station Road, Buldhana",
                 "dropCity": "Buldhana",
                 "dropPin": "443001",
@@ -1527,6 +1572,8 @@ class VortexShopTests(unittest.TestCase):
             {
                 "productId": real_product["id"],
                 "buyerUsername": "local.buyer",
+                "buyerName": "Aditya",
+                "buyerPhone": "9876543210",
                 "dropAddress": "8 Station Road, Buldhana",
                 "dropCity": "Buldhana",
                 "dropPin": "443001",

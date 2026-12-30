@@ -126,7 +126,9 @@
         backdrop-filter: blur(16px);
       }
       .wordmark { margin: 0; background: linear-gradient(110deg, #f1d7ff, #bd7dff 48%, #7f53ff); background-clip: text; color: transparent; font-family: "Segoe UI", sans-serif; font-size: 25px; font-weight: 850; letter-spacing: .04em; -webkit-background-clip: text; }
-      .live-header-button { position: relative; }
+      #aditya-dispatch-button { border-color: #a855f7aa; background: linear-gradient(145deg, #31145a, #12334a); color: #e9d5ff; box-shadow: 0 0 16px #8b5cf633; }
+      #aditya-dispatch-button svg { stroke: url(#aditya-mark-gradient); }
+      #aditya-dispatch-button[hidden], #vortex-owner-open[hidden], #view-live[hidden], #store-live-selling-section[hidden] { display: none !important; }
       .wordmark-theme-toggle { padding: 0; border: 0; background: inherit; background-clip: text; color: transparent; cursor: pointer; font: inherit; letter-spacing: inherit; -webkit-background-clip: text; }
       .wordmark-theme-toggle:focus-visible { border-radius: 4px; outline: 2px solid var(--accent); outline-offset: 3px; }
       .leaderboard-open { width: 36px; height: 36px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: #ffd36e; cursor: pointer; font-size: 19px; }
@@ -153,7 +155,7 @@
       .auth-user-chip { width: 36px; height: 36px; }
       .top-actions > [data-panel="notifications"] { order: 1; }
       .top-actions > #open-search { order: 2; }
-      .top-actions > .live-header-button { order: 3; }
+      .top-actions > .aditya-dispatch-button { order: 3; }
       .top-actions > #header-wallet-badge { order: 4; }
       .top-actions > #direct-chat { order: 5; }
       .vortex-user-icon { position: relative; display: grid; width: 23px; height: 23px; place-items: center; }
@@ -898,9 +900,8 @@
         .bottom-nav .nav-button svg { width: 21px; height: 21px; }
         .bottom-nav .nav-button span { font-size: 7px; }
       }
-      .live-header-button { position: relative; color: #ff5578; }
-      .live-header-button::after { position: absolute; top: 2px; right: 1px; width: 7px; height: 7px; padding: 0; border: 1px solid var(--background); border-radius: 50%; background: #ff405d; content: ""; animation: live-label-pulse 1.5s infinite; }
-      @keyframes live-label-pulse { 70% { box-shadow: 0 0 0 5px #ef444400; } 100% { box-shadow: 0 0 0 0 #ef444400; } }
+      .aditya-dispatch-button[hidden] { display: none !important; }
+      .aditya-dispatch-button:focus-visible { outline: 2px solid #22d3ee; outline-offset: 3px; }
       .earning-store { padding: 18px 14px 28px; }
       .store-hero { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 17px; border: 1px solid #f1be8444; border-radius: 16px; background: radial-gradient(circle at 95% 10%, #ffb14c22, transparent 44%), linear-gradient(135deg, #241a19, #17131c); }
       .store-hero-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 9px; }
@@ -3207,8 +3208,12 @@
           <button class="icon-button header-icon-button" id="open-search" type="button" data-destination="search" aria-label="Search Vortex" title="Search Vortex">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 5 5"></path></svg>
           </button>
-          <button class="icon-button header-icon-button live-header-button" type="button" data-destination="live" aria-label="Open Live" title="Live">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2"></circle><path d="M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M5.5 5.5a9 9 0 0 0 0 13M18.5 5.5a9 9 0 0 1 0 13"></path></svg>
+          <button class="icon-button header-icon-button aditya-dispatch-button" id="aditya-dispatch-button" type="button" aria-label="Aditya Delivery Desk" title="Aditya • VORTEX Delivery Desk" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <defs><linearGradient id="aditya-mark-gradient" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#c084fc"></stop><stop offset="1" stop-color="#22d3ee"></stop></linearGradient></defs>
+              <path d="M3.5 19 9.8 5h2.7l6.2 14M6.5 13h9"></path>
+              <path d="M12.8 6.5h2.1a5.75 5.75 0 1 1 0 11.5h-2.1"></path>
+            </svg>
           </button>
           <input id="upload-file-input" type="file" accept="image/*,video/mp4,video/webm,video/quicktime,video/x-matroska,video/matroska,.mkv,.webm,.mp4,.mov" hidden>
           <button class="icon-button header-icon-button" id="direct-chat" type="button" data-panel="messages" aria-label="Open Direct Messages" title="Direct Messages" aria-expanded="false">
@@ -3392,7 +3397,6 @@
                 <div class="system-user-feed-destinations" id="system-user-feed-destinations" role="group" aria-label="Filter content destination">
                   <button class="system-user-feed-destination" type="button" data-system-destination="all" aria-pressed="true">All</button>
                   <button class="system-user-feed-destination" type="button" data-system-destination="v_streams" aria-pressed="false">V-Streams</button>
-                  <button class="system-user-feed-destination" type="button" data-system-destination="live" aria-pressed="false">Live</button>
                   <button class="system-user-feed-destination" type="button" data-system-destination="audio" aria-pressed="false">Audio</button>
                 </div>
               </div>
@@ -3916,7 +3920,7 @@
           <div class="cart-items" id="cart-items" aria-live="polite"></div>
         </section>
 
-        <section class="view" id="view-live" data-view="live" aria-label="Live stream">
+        <section class="view" id="view-live" data-view="live" aria-label="Live stream" hidden>
           <div class="live-stage" id="live-stage" data-guests="0" aria-label="Live video stage">
             <div class="live-guest" data-live-host>
               <video class="live-local-video" id="live-local-video" autoplay playsinline muted aria-label="Live camera preview" hidden></video>
@@ -4000,7 +4004,10 @@
               <div class="shop-dashboard-products" id="shop-dashboard-products" aria-label="Your V-Shop listings"></div>
             </div>
             <div class="shop-dashboard-section">
-              <div class="shop-dashboard-heading"><h3>Local Orders</h3></div>
+              <div class="shop-dashboard-heading">
+                <h3>Local Orders</h3>
+                <button type="button" class="shop-primary-button" id="shop-open-order-dispatch" hidden>Open delivery desk</button>
+              </div>
               <div class="shop-dashboard-orders" id="shop-dashboard-orders" aria-live="polite"></div>
             </div>
           </section>
@@ -4017,15 +4024,14 @@
             <ul class="store-history" id="store-cashout-history" aria-label="Cashout transaction history" aria-live="polite"></ul>
           </section>
           <section class="store-section" aria-labelledby="store-revenue-sources-heading">
-            <div class="store-section-heading"><h3 id="store-revenue-sources-heading">💡 8 Potential Earning Sources</h3><span>Provider setup required</span></div>
+              <div class="store-section-heading"><h3 id="store-revenue-sources-heading">💡 6 Potential Earning Sources</h3><span>Provider setup required</span></div>
             <div class="store-revenue-grid">
               <article class="store-revenue-card"><h4>1. Advertising</h4><p>Ad-network revenue share. Payout varies by country, format, eligibility, and actual paid impressions; demo ads generate ₹0.</p><small>NOT CONNECTED · No fixed market rate</small></article>
               <article class="store-revenue-card"><h4>2. V-Coin packs</h4><p>Demo prices use ₹1 = 1 V-Coin as a display reference only. No payment is collected and coins are not redeemable.</p><small>SIMULATED PURCHASE</small></article>
-              <article class="store-revenue-card"><h4>4. Creator subscriptions</h4><p>Potential monthly paid membership for creator-only content.</p><small>LOCAL PREVIEW · NO CHARGE</small></article>
-              <article class="store-revenue-card"><h4>5. Live gifts</h4><p>Potential viewer gifts and creator revenue share during an authorized live stream.</p><small>V-COIN SIMULATION</small></article>
-              <article class="store-revenue-card"><h4>6. Promoted posts</h4><p>Potential paid reach for eligible posts, with delivery and spend verified by a real ads provider.</p><small>PLANNED · NOT CONNECTED</small></article>
-              <article class="store-revenue-card"><h4>7. Sponsorships</h4><p>Brand partnerships require real contracts, disclosure, and verified payment outside this demo.</p><small>NO SPONSOR PAYMENTS</small></article>
-              <article class="store-revenue-card"><h4>8. Affiliate links</h4><p>Referral commission requires an approved affiliate program and tracked partner links.</p><small>NOT CONNECTED</small></article>
+              <article class="store-revenue-card"><h4>3. Creator subscriptions</h4><p>Potential monthly paid membership for creator-only content.</p><small>LOCAL PREVIEW · NO CHARGE</small></article>
+              <article class="store-revenue-card"><h4>4. Promoted posts</h4><p>Potential paid reach for eligible posts, with delivery and spend verified by a real ads provider.</p><small>PLANNED · NOT CONNECTED</small></article>
+              <article class="store-revenue-card"><h4>5. Sponsorships</h4><p>Brand partnerships require real contracts, disclosure, and verified payment outside this demo.</p><small>NO SPONSOR PAYMENTS</small></article>
+              <article class="store-revenue-card"><h4>6. Affiliate links</h4><p>Referral commission requires an approved affiliate program and tracked partner links.</p><small>NOT CONNECTED</small></article>
             </div>
           </section>
           <section class="store-section" aria-labelledby="store-coins-heading">
@@ -4038,7 +4044,7 @@
             <p class="store-disclosure">Simulated ad completion adds V-Coins to this local demo wallet only. No ₹349 or other withdrawable balance is created.</p>
           </section>
 
-          <section class="store-section" aria-labelledby="store-live-selling-heading">
+          <section class="store-section" id="store-live-selling-section" aria-labelledby="store-live-selling-heading" hidden>
             <div class="store-section-heading"><h3 id="store-live-selling-heading">📹 Live Selling Camera</h3><span>Local preview only</span></div>
             <p class="store-disclosure">The camera preview stays on this device; this demo does not broadcast to viewers or collect payments.</p>
             <div class="store-action-row store-section-actions"><button class="store-action-button" id="store-live-selling-camera" type="button">Open Live Selling Camera</button></div>
@@ -4182,7 +4188,7 @@
           <p class="profile-user-id-count" id="profile-user-id-count" aria-live="polite">V-User IDs saved on this device: 0</p>
           <div class="profile-summary"><button class="profile-photo" type="button" id="profile-avatar" data-profile-action="avatar" aria-label="Change profile photo"><span id="profile-avatar-initial" aria-hidden="true">V</span><img id="profile-avatar-image" alt="" loading="lazy" hidden></button><input class="profile-avatar-input" id="profile-avatar-input" type="file" accept="image/jpeg,image/png,image/webp"><div class="profile-counts"><div><strong id="profile-post-count">0</strong><span>posts</span></div><div><button class="profile-count-trigger" type="button" id="profile-follower-count" aria-haspopup="dialog" aria-controls="followers-following-modal"><strong>0</strong><span>followers</span></button></div><div><button class="profile-count-trigger" type="button" id="profile-following-count" aria-haspopup="dialog" aria-controls="followers-following-modal"><strong>0</strong><span>following</span></button></div></div></div>
           <div class="profile-bio"><span id="profile-bio-text">Making moments feel a little more vivid. ✨</span><a id="profile-external-link" href="" target="_blank" rel="noopener noreferrer" hidden></a></div>
-          <div class="profile-tools"><button type="button" id="vortex-owner-open">VORTEX Owner</button><button type="button" data-profile-action="edit">Edit profile</button><button type="button" data-profile-action="share">Share profile</button><button type="button" id="seed-admin-open" hidden>Creator Control</button></div>
+          <div class="profile-tools"><button type="button" id="vortex-owner-open" hidden>VORTEX Owner</button><button type="button" data-profile-action="edit">Edit profile</button><button type="button" data-profile-action="share">Share profile</button><button type="button" id="seed-admin-open" hidden>Creator Control</button></div>
           <section class="profile-panel" id="settings-dashboard" aria-labelledby="settings-heading" hidden>
             <h3 id="settings-heading">Settings Dashboard</h3>
             <button class="viral-badge-share" type="button" id="viral-share-trigger" data-profile-action="viral-share">Share Vortex Profile/Post · 0/3</button>
@@ -4319,6 +4325,10 @@
           </header>
           <form class="shop-form" id="shop-checkout-form">
             <div class="shop-checkout-summary" id="shop-checkout-summary"></div>
+            <div class="shop-form-row">
+              <label for="shop-buyer-name-input">Your name<input id="shop-buyer-name-input" maxlength="100" autocomplete="name" required></label>
+              <label for="shop-buyer-phone-input">Mobile number<input id="shop-buyer-phone-input" type="tel" inputmode="numeric" autocomplete="tel" pattern="[6-9][0-9]{9}" maxlength="10" required></label>
+            </div>
             <div class="shop-address-field">
               <div class="shop-address-heading">
                 <label for="shop-drop-address-input">Customer delivery address</label>
@@ -4330,8 +4340,12 @@
               <label for="shop-drop-city-input">City<input id="shop-drop-city-input" value="Buldhana" readonly></label>
               <label for="shop-drop-pin-input">PIN code<input id="shop-drop-pin-input" value="443001" inputmode="numeric" autocomplete="postal-code" pattern="[0-9]{6}" maxlength="6" readonly required></label>
             </div>
+            <div class="shop-form-row">
+              <label for="shop-delivery-date-input">Delivery date<input id="shop-delivery-date-input" type="date" required></label>
+              <label for="shop-delivery-slot-input">Delivery slot<select id="shop-delivery-slot-input" required><option value="12 PM">12 PM</option><option value="6 PM">6 PM</option></select></label>
+            </div>
             <label for="shop-payment-method">Payment method<select id="shop-payment-method" disabled><option>Cash on Delivery (COD)</option></select></label>
-            <p class="shop-demo-disclosure">This creates an order record with seller pickup and customer drop addresses for local delivery assignment. No payment or delivery service is connected.</p>
+            <p class="shop-demo-disclosure">Your name and phone are shared with the seller only to coordinate delivery. This records a COD order; no payment or delivery service is connected.</p>
             <p class="shop-form-status" id="shop-checkout-status" role="status" aria-live="polite"></p>
             <button class="shop-primary-button" id="shop-checkout-submit" type="submit">Confirm COD order</button>
           </form>
@@ -5046,6 +5060,7 @@
     <script src="/firebase-realtime.bundle.js"></script>
     <script>
       let firebaseUserId = "";
+      let firebaseAuthEmail = "";
       const vortexNativeFetch = window.fetch.bind(window);
       window.VortexAadiTransport = Object.freeze({
         request(path, options) {
@@ -6375,6 +6390,19 @@
         let vortexSellerBlocked = currentUser?.isBlocked === true;
         const vortexOwnerUid = "5haazfEbFFNkwclF00uGvR39GV03";
         const vortexOwnerUsername = "adityaking.000001";
+        const vortexOwnerEmail = "adityaking31443@gmail.com";
+        function isVortexOwnerIdentity(user) {
+          const uid = user?.uid || user?.id;
+          const email = typeof user?.email === "string" ? user.email.trim().toLowerCase() : "";
+          return uid === vortexOwnerUid && email === vortexOwnerEmail;
+        }
+        function syncVortexOwnerButtons() {
+          const isOwner = firebaseUserId === vortexOwnerUid && firebaseAuthEmail === vortexOwnerEmail;
+          const dispatchButton = document.querySelector("#aditya-dispatch-button");
+          const profileButton = document.querySelector("#vortex-owner-open");
+          if (dispatchButton) dispatchButton.hidden = !isOwner;
+          if (profileButton) profileButton.hidden = !isOwner;
+        }
         let isDemoSession = localStorage.getItem(demoSessionStorageKey) === "true"
           && ["localhost", "127.0.0.1"].includes(window.location.hostname)
           && currentUser?.id === "local-demo";
@@ -6505,7 +6533,7 @@
           isLoggedIn = true;
           vortexAccountRole = ["user", "approved_seller", "admin"].includes(user.role)
             ? user.role : "user";
-          if (user.id === vortexOwnerUid || user.username === vortexOwnerUsername) {
+          if (isVortexOwnerIdentity(user)) {
             vortexAccountRole = "admin";
           }
           vortexSellerApproved = user.isApprovedSeller === true;
@@ -7318,7 +7346,7 @@
             : null;
           if (!button || !activeSystemUserFeed) return;
           const destination = button.dataset.systemDestination;
-          if (!["all", "v_streams", "live", "audio"].includes(destination)) {
+          if (!["all", "v_streams", "audio"].includes(destination)) {
             console.error("Ignored an unsupported Vortex content destination.");
             return;
           }
@@ -8146,6 +8174,88 @@
         const liveData = normalizeLiveData(readLocalState(liveStorageKey, {}));
         let liveSimulationTimer = 0;
         let liveChatDrawerOpen = true;
+
+        function removeLiveTicketTransactions(serializedWallet) {
+          let wallet;
+          try {
+            wallet = JSON.parse(serializedWallet);
+          } catch (error) {
+            if (!(error instanceof SyntaxError)) throw error;
+            throw new Error("A saved V-Coin history could not be read safely.");
+          }
+          if (!wallet || typeof wallet !== "object" || Array.isArray(wallet)
+              || !Array.isArray(wallet.transactions)) {
+            return { value: serializedWallet, changed: false };
+          }
+          const transactions = wallet.transactions.filter((transaction) => transaction?.type !== "live-ticket");
+          if (transactions.length === wallet.transactions.length) {
+            return { value: serializedWallet, changed: false };
+          }
+          return { value: JSON.stringify({ ...wallet, transactions }), changed: true };
+        }
+
+        function clearLiveDemoDataForOwner() {
+          let removedData = false;
+          let registryChanged = false;
+          const cleanupWarnings = [];
+          const clearSnapshot = (snapshot) => {
+            if (!snapshot || typeof snapshot !== "object" || Array.isArray(snapshot)) return;
+            if (Object.prototype.hasOwnProperty.call(snapshot, liveStorageKey)) {
+              delete snapshot[liveStorageKey];
+              removedData = true;
+              registryChanged = true;
+            }
+            const wallet = snapshot[walletStorageKey];
+            if (typeof wallet !== "string") return;
+            try {
+              const cleaned = removeLiveTicketTransactions(wallet);
+              if (cleaned.changed) {
+                snapshot[walletStorageKey] = cleaned.value;
+                removedData = true;
+                registryChanged = true;
+              }
+            } catch (error) {
+              console.error("Could not scrub a saved Live ticket transaction.", error);
+              cleanupWarnings.push(error.message);
+            }
+          };
+          try {
+            if (localStorage.getItem(liveStorageKey) !== null) {
+              localStorage.removeItem(liveStorageKey);
+              removedData = true;
+            }
+            const savedWallet = localStorage.getItem(walletStorageKey);
+            if (savedWallet !== null) {
+              try {
+                const cleaned = removeLiveTicketTransactions(savedWallet);
+                if (cleaned.changed) {
+                  localStorage.setItem(walletStorageKey, cleaned.value);
+                  Object.assign(walletData, normalizeWalletData(JSON.parse(cleaned.value)));
+                  updateWalletUI();
+                  removedData = true;
+                }
+              } catch (error) {
+                console.error("Could not scrub the active Live ticket transaction.", error);
+                cleanupWarnings.push(error.message);
+              }
+            }
+            clearSnapshot(accountRegistry.guestData);
+            accountRegistry.accounts.forEach((account) => clearSnapshot(account.data));
+            if (registryChanged) persistAccountRegistry();
+            Object.assign(liveData, normalizeLiveData({}));
+            window.clearInterval(liveSimulationTimer);
+            liveSimulationTimer = 0;
+            renderLiveState();
+            if (cleanupWarnings.length) {
+              showReelFeedback(`Live sessions, chat and tickets were cleared, but some V-Coin history could not be cleaned: ${cleanupWarnings.join(" ")}`);
+            } else if (removedData) {
+              showReelFeedback("Saved Live demo data was deleted on this device.");
+            }
+          } catch (error) {
+            console.error("Could not fully clear saved Live demo data for the Aditya account.", error);
+            showReelFeedback(`Live demo data could not be fully deleted: ${error.message}`);
+          }
+        }
 
         function setLiveChatDrawer(open) {
           liveChatDrawerOpen = open;
@@ -10397,6 +10507,7 @@
             clearLocalAuthentication();
             return false;
           }
+          firebaseAuthEmail = (user.email || "").trim().toLowerCase();
           isDemoSession = false;
           localStorage.removeItem(demoSessionStorageKey);
           if (firebaseUserId === user.uid && isLoggedIn && currentUser) {
@@ -10416,6 +10527,8 @@
                 persistAccountRegistry();
               }
             }
+            syncVortexOwnerButtons();
+            if (isVortexOwnerIdentity(user)) clearLiveDemoDataForOwner();
             setAuthenticationGate(false);
             updateAuthUI();
             renderAccountSwitcher();
@@ -10431,6 +10544,7 @@
             firebaseNotificationUnsubscribe = null;
           }
           firebaseUserId = user.uid;
+          syncVortexOwnerButtons();
           allocatedDemoId = localStorage.getItem(`${demoAllocationStorageKey}:${user.uid}`) || "";
           if (!/^VU-[0-9]{6,7}$/.test(allocatedDemoId)) allocatedDemoId = "";
           const normalizedUser = {
@@ -10448,6 +10562,8 @@
             showReelFeedback(`Could not save your local account: ${error.message}`);
             return false;
           }
+          syncVortexOwnerButtons();
+          if (isVortexOwnerIdentity(user)) clearLiveDemoDataForOwner();
           if (needsReload) {
             location.reload();
             return true;
@@ -10522,6 +10638,8 @@
           setAuthenticationGate(false);
           if (activeAccountId !== "guest") saveActiveAccountData();
           firebaseUserId = "";
+          firebaseAuthEmail = "";
+          syncVortexOwnerButtons();
           isDemoSession = false;
           localStorage.removeItem(demoSessionStorageKey);
           allocatedDemoId = "";
@@ -18701,7 +18819,7 @@
             localStorage.setItem(allocationStorageKey, allocatedDemoId);
             localStorage.setItem(installKeyStorageKey, result.installKey);
             vortexAccountRole = result.role;
-            if (user.id === vortexOwnerUid || profile.username === vortexOwnerUsername) {
+            if (isVortexOwnerIdentity(user)) {
               vortexAccountRole = "admin";
             }
             vortexSellerApproved = result.isApprovedSeller;
@@ -19140,6 +19258,7 @@
         const shopDashboardStatus = document.querySelector("#shop-dashboard-status");
         const shopDashboardProducts = document.querySelector("#shop-dashboard-products");
         const shopDashboardOrders = document.querySelector("#shop-dashboard-orders");
+        const shopOpenOrderDispatch = document.querySelector("#shop-open-order-dispatch");
         const DEFAULT_SHOP_MAP_CENTER = { lat: 20.5292, lng: 76.1845 };
         const DEFAULT_SHOP_MAP_BOUNDS = { south: 20.48, west: 76.12, north: 20.58, east: 76.25 };
         const DEFAULT_SHOP_AREA_ZONES = [
@@ -20591,6 +20710,7 @@
         }
 
         async function loadShopDashboard() {
+          shopOpenOrderDispatch.hidden = !firebaseUserId || !isLoggedIn || !guestOwnerIdentity();
           if (!firebaseUserId || !isLoggedIn) {
             shopDashboardStatus.textContent = "Sign in with your Vortex account to view your seller listings and orders.";
             shopDashboardProducts.replaceChildren();
@@ -20617,11 +20737,7 @@
               showReelFeedback("This Vortex account is blocked from selling.");
               return false;
             }
-            const ownerIdentity = Boolean(
-              currentUser?.id === vortexOwnerUid
-              || currentUser?.username === vortexOwnerUsername
-              || profile.username === vortexOwnerUsername
-            );
+            const ownerIdentity = guestOwnerIdentity();
             if (ownerIdentity
                 || (vortexAccountRole === "approved_seller" && vortexSellerApproved)) return true;
             showReelFeedback("Seller approval is required to list products.");
@@ -20632,11 +20748,7 @@
         }
 
         function updateShopSellerControls() {
-          const ownerIdentity = Boolean(
-            currentUser?.id === vortexOwnerUid
-            || currentUser?.username === vortexOwnerUsername
-            || profile.username === vortexOwnerUsername
-          );
+          const ownerIdentity = guestOwnerIdentity();
           const canSell = !vortexSellerBlocked
             && (ownerIdentity
               || (vortexAccountRole === "approved_seller" && vortexSellerApproved));
@@ -20748,9 +20860,10 @@
         }
 
         function guestOwnerIdentity() {
-          return currentUser?.id === vortexOwnerUid
-            || currentUser?.username === vortexOwnerUsername
-            || profile.username === vortexOwnerUsername;
+          return isLoggedIn
+            && firebaseUserId === vortexOwnerUid
+            && firebaseAuthEmail === vortexOwnerEmail
+            && currentUser?.id === vortexOwnerUid;
         }
 
         function guestToast(message) {
@@ -22397,6 +22510,15 @@
             document.querySelector("#shop-checkout-form").reset();
             shopSelectedDeliveryLocation = null;
             updateShopLocationSummary();
+            const deliverySelection = defaultBuldhanaDeliverySelection();
+            const deliveryDate = document.querySelector("#shop-delivery-date-input");
+            deliveryDate.min = buldhanaDateInputValue(0);
+            deliveryDate.value = deliverySelection.date;
+            document.querySelector("#shop-delivery-slot-input").value = deliverySelection.slot;
+            document.querySelector("#shop-buyer-name-input").value =
+              currentUser?.name || profile.displayName || "";
+            document.querySelector("#shop-buyer-phone-input").value =
+              String(currentUser?.phone || profile.phone || "").replace(/\D/g, "").slice(-10);
             document.querySelector("#shop-drop-city-input").value = shopConfig.city;
             document.querySelector("#shop-drop-pin-input").value = shopConfig.pinCode;
             document.querySelector("#shop-checkout-status").textContent = "";
@@ -22910,6 +23032,7 @@
         });
         document.querySelector("#shop-sell-open").addEventListener("click", () => void openShopSellModal());
         document.querySelector("#shop-dashboard-add").addEventListener("click", () => void openShopSellModal());
+        shopOpenOrderDispatch.addEventListener("click", () => window.location.assign("/vortex-owner"));
         document.querySelector("#shop-location-open").addEventListener("click", () =>
           void openShopLocationPicker());
         document.querySelector("#shop-location-current").addEventListener("click", requestShopCurrentLocation);
@@ -23202,12 +23325,16 @@
               body: JSON.stringify({
                 productId: activeShopProduct.id,
                 buyerUsername: buyer.username,
+                buyerName: document.querySelector("#shop-buyer-name-input").value.trim(),
+                buyerPhone: document.querySelector("#shop-buyer-phone-input").value.trim(),
                 dropAddress: document.querySelector("#shop-drop-address-input").value.trim(),
                 dropCity: shopConfig.city,
                 dropPin: document.querySelector("#shop-drop-pin-input").value.trim(),
                 deliveryLat: shopSelectedDeliveryLocation?.lat ?? null,
                 deliveryLng: shopSelectedDeliveryLocation?.lng ?? null,
-                areaZone: shopSelectedDeliveryLocation?.areaZone ?? ""
+                areaZone: shopSelectedDeliveryLocation?.areaZone ?? "",
+                deliveryDate: document.querySelector("#shop-delivery-date-input").value,
+                deliverySlot: document.querySelector("#shop-delivery-slot-input").value
               })
             });
             const result = await readVortexApiJson(response, "Order");
@@ -23237,7 +23364,7 @@
         });
 
         const shopProductCache = new Map();
-        const viewNames = ["home", "explore", "search", "camera", "upload", "reels", "menu", "shop", "cart", "live", "earning-store", "guest", "profile", "user-profile", "seed-profile"];
+        const viewNames = ["home", "explore", "search", "camera", "upload", "reels", "menu", "shop", "cart", "earning-store", "guest", "profile", "user-profile", "seed-profile"];
         const views = [...document.querySelectorAll("[data-view]")];
         const navButtons = [...document.querySelectorAll("[data-destination]")];
         const content = document.querySelector("#app-content");
@@ -28340,6 +28467,9 @@
         }
 
         vortexOwnerButton?.addEventListener("click", () => {
+          window.location.assign("/vortex-owner");
+        });
+        document.querySelector("#aditya-dispatch-button").addEventListener("click", () => {
           window.location.assign("/vortex-owner");
         });
         demoUserInspectorButton?.addEventListener("click", () => {

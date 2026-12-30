@@ -4658,6 +4658,12 @@ class AadiHandler(BaseHTTPRequestHandler):
                 raise ValueError("Choose a valid V-Shop product.")
             if not isinstance(buyer_username, str) or not re.fullmatch(r"[A-Za-z0-9._]{3,30}", buyer_username):
                 raise ValueError("Set up your public Vortex username before ordering.")
+            buyer_name = request.get("buyerName")
+            buyer_phone = request.get("buyerPhone")
+            if not isinstance(buyer_name, str) or not 1 <= len(buyer_name.strip()) <= 100:
+                raise ValueError("Enter your name (1 to 100 characters).")
+            if not isinstance(buyer_phone, str) or not re.fullmatch(r"[6-9]\d{9}", buyer_phone.strip()):
+                raise ValueError("Enter a valid 10-digit Indian mobile number.")
             if not isinstance(drop_address, str) or not 10 <= len(drop_address.strip()) <= 500:
                 raise ValueError("Enter the delivery address (10 to 500 characters).")
             config = self.shop_config()
@@ -4684,9 +4690,14 @@ class AadiHandler(BaseHTTPRequestHandler):
                         id, product_id, title, seller_uid, seller_username, buyer_uid,
                         buyer_username, price_paise, delivery_fee_paise, total_paise,
                         pickup_address, pickup_pin, seller_phone, drop_address, drop_city,
-                        drop_pin, delivery_lat, delivery_lng, area_zone, created_at,
-                        delivery_date, delivery_slot
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        drop_pin, delivery_lat, delivery_lng, area_zone, delivery_date,
+                        delivery_slot, buyer_name, buyer_phone, created_at,
+                        payment_method, payment_status
+                    ) VALUES (
+                        ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+                        ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+                        ?, ?, ?, ?, ?, ?
+                    )
                     """,
                     (
                         order_id, product_id, product["title"], product["seller_uid"],
@@ -4694,8 +4705,9 @@ class AadiHandler(BaseHTTPRequestHandler):
                         product["price_paise"], delivery_fee, total,
                         product["pickup_address"], product["pickup_pin"], product["seller_phone"],
                         drop_address.strip(), config["city"], config["pinCode"],
-                        delivery_lat, delivery_lng, area_zone, created_at,
-                        delivery_date, delivery_slot,
+                        delivery_lat, delivery_lng, area_zone, delivery_date,
+                        delivery_slot, buyer_name.strip(), buyer_phone.strip(), created_at,
+                        "COD", "pending",
                     ),
                 )
                 order = connection.execute(

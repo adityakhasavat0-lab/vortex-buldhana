@@ -3,6 +3,8 @@
 
   const auth = window.VortexFirebaseAuth;
   const realtime = window.VortexFirebaseRealtime;
+  const OWNER_UID = "5haazfEbFFNkwclF00uGvR39GV03";
+  const OWNER_EMAIL = "adityaking31443@gmail.com";
   const state = {
     firebaseUser: null,
     ownerUid: "",
@@ -11,6 +13,7 @@
     orders: [],
     orderFilter: "all",
     isOwner: false,
+    ordersLoaded: false,
   };
   const $ = (selector) => document.querySelector(selector);
 
@@ -66,18 +69,29 @@
     await auth.observeAuth((user) => {
       state.firebaseUser = user;
       state.ownerUid = user?.uid || "";
-      state.isOwner = user?.uid === "5haazfEbFFNkwclF00uGvR39GV03";
+      state.isOwner = user?.uid === OWNER_UID
+        && String(user.email || "").trim().toLowerCase() === OWNER_EMAIL;
       const requestButton = $("#request-button");
       requestButton.disabled = state.isOwner;
       requestButton.textContent = state.isOwner ? "Manage" : "Request";
       requestButton.title = state.isOwner
         ? "Owner account — manage seller access and orders"
         : "Request seller access";
-      if (!user) openModal("sign-in-modal");
-      else {
-        closeModal("sign-in-modal");
-        void refreshOwnerData();
+      if (!user) {
+        $("#owner-main").hidden = true;
+        $("#owner-access-denied").hidden = true;
+        openModal("sign-in-modal");
+        return;
       }
+      closeModal("sign-in-modal");
+      if (!state.isOwner) {
+        $("#owner-main").hidden = true;
+        $("#owner-access-denied").hidden = false;
+        return;
+      }
+      $("#owner-access-denied").hidden = true;
+      $("#owner-main").hidden = false;
+      void refreshOwnerData();
     });
   }
 
@@ -366,10 +380,32 @@
     status.textContent = "Loading live orders…";
     try {
       const result = await apiFetch("/api/vortex-owner/orders");
+      const previousOrderIds = new Set(groupCheckoutOrders(state.orders).map((order) => order.id));
+      const newOrders = state.ordersLoaded
+        ? groupCheckoutOrders(result.orders).filter((order) => !previousOrderIds.has(order.id))
+        : [];
       state.orders = result.orders;
+      state.ordersLoaded = true;
       renderOrders();
       const count = groupCheckoutOrders(state.orders).length;
       status.textContent = `${count} active checkout${count === 1 ? "" : "s"}`;
+      if (newOrders.length) {
+        const order = newOrders[0];
+        const itemNames = order.items.map((item) =>
+          `${item.title}${item.quantity > 1 ? ` × ${item.quantity}` : ""}`).join(", ");
+        const message = `${order.buyerName || order.buyerUsername || "A customer"}: ${itemNames} · ${orderEta(order)}`;
+        toast(`New order: ${message}`);
+        if ("Notification" in window && Notification.permission === "granted") {
+          try {
+            new Notification("New VORTEX order", {
+              body: newOrders.length > 1 ? `${newOrders.length} new orders. ${message}` : message,
+              tag: order.id,
+            });
+          } catch (error) {
+            toast(`New order is listed, but the browser alert failed: ${error.message}`);
+          }
+        }
+      }
     } catch (error) {
       status.textContent = `Could not refresh live orders: ${error.message}`;
     } finally {
@@ -487,6 +523,20 @@
     $("#request-button").addEventListener("click", requestSellerAccess);
     $("#followers-button").addEventListener("click", () => toast("Followers: 0"));
     $("#refresh-orders").addEventListener("click", refreshOrders);
+    $("#enable-order-alerts").addEventListener("click", async () => {
+      if (!("Notification" in window)) {
+        toast("Browser notifications are not supported here. Keep this page open to see in-app order alerts.");
+        return;
+      }
+      try {
+        const permission = await Notification.requestPermission();
+        toast(permission === "granted"
+          ? "Order alerts enabled. Keep this page open to receive them."
+          : "Order alerts were not enabled. Check this page for incoming orders.");
+      } catch (error) {
+        toast(`Could not enable browser order alerts: ${error.message}`);
+      }
+    });
     $("#order-filters").addEventListener("click", (event) => {
       const filterButton = event.target instanceof Element
         ? event.target.closest("[data-order-filter]") : null;
