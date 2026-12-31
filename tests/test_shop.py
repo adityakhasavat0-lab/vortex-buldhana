@@ -1391,7 +1391,10 @@ class VortexShopTests(unittest.TestCase):
         self.assertEqual(notification["kind"], "seller_access_request")
 
         admin = self.request_handler(uid="owner-uid", role="admin", approved=False)
-        admin.resolve_seller_access_request(request_id, "confirm")
+        admin.path = f"/api/vortex-owner/seller-access/requests/{request_id}/confirm"
+        admin.aadi_embed_path = lambda: None
+        admin.require_firebase_auth = lambda: True
+        admin.do_POST()
         self.assertEqual(admin.responses[-1][0], 200)
         with agent.connect_database() as connection:
             account = connection.execute(

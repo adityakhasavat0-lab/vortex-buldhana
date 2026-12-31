@@ -2981,6 +2981,14 @@
     .home-trust-strip > span:last-child { min-width: 0; flex: 1 1 180px; }
     .home-trust-strip i { margin: 0 3px; color: #8fe8be; font-style: normal; }
     .home-trust-icon { color: #95f0c1; font-size: 14px; }
+    .home-seller-panel-cta { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px; border: 1px solid #8b5cf655; border-radius: 14px; background: linear-gradient(120deg, #241a3e, #14252f); }
+    .home-seller-panel-cta[hidden] { display: none !important; }
+    .home-seller-panel-cta-copy { display: grid; gap: 4px; min-width: 0; }
+    .home-seller-panel-cta-copy strong { color: #f0e7ff; font-size: 12px; }
+    .home-seller-panel-cta-copy small { color: var(--muted); font-size: 9px; line-height: 1.4; }
+    .home-seller-panel-cta button, .shop-seller-panel-shortcut { min-height: 37px; padding: 8px 12px; border: 1px solid #8b5cf699; border-radius: 10px; background: linear-gradient(110deg, #6d3acb, #146779); color: #fff; cursor: pointer; font: inherit; font-size: 10px; font-weight: 800; white-space: nowrap; }
+    .shop-seller-panel-shortcut { display: block; width: 100%; margin: 0 0 10px; text-align: left; }
+    .shop-seller-panel-shortcut[hidden] { display: none !important; }
     .home-hero { position: relative; min-width: 0; overflow: hidden; border: 1px solid var(--border); border-radius: 20px; background: var(--surface); box-shadow: var(--card-glow); }
     .home-marketing-upload { position: absolute; z-index: 3; top: 11px; right: 11px; display: grid; width: 35px; height: 35px; place-items: center; border: 1px solid #c4b5fd88; border-radius: 12px; background: linear-gradient(145deg, #7c3aed, #0891b2); color: #fff; cursor: pointer; font: inherit; font-size: 21px; font-weight: 800; box-shadow: 0 0 20px #8b5cf633; }
     .home-marketing-upload[hidden] { display: none !important; }
@@ -3362,6 +3370,13 @@
               <span class="home-trust-icon" aria-hidden="true">✦</span>
               <span>Buldhana Express <i>•</i> 2 Daily Slots (12 PM &amp; 6 PM) <i>•</i> Free Delivery ₹199+</span>
             </div>
+            <section class="home-seller-panel-cta" id="home-seller-panel-cta" aria-label="Seller tools" hidden>
+              <div class="home-seller-panel-cta-copy">
+                <strong>Your V-Shop seller panel</strong>
+                <small>Today's orders, sales, returns, and trending products</small>
+              </div>
+              <button type="button" id="home-open-seller-panel">Open Seller Panel →</button>
+            </section>
 
             <section class="home-hero" aria-label="VORTEX offers">
               <button type="button" class="home-marketing-upload" id="home-marketing-upload" aria-label="Upload a marketing product" title="Upload a marketing product" hidden>＋</button>
@@ -3768,6 +3783,7 @@
               <button type="button" class="shop-sell-button" id="shop-sell-open" hidden>＋ Add Product / Sell</button>
               <div class="shop-delivery-banner"><span aria-hidden="true">↗</span><span>₹199+ Free Delivery · ₹15 below ₹199 · 12 PM &amp; 6 PM slots</span></div>
             </header>
+            <button type="button" class="shop-seller-panel-shortcut" id="shop-open-seller-panel" hidden>Open Seller Panel · orders, sales &amp; returns →</button>
             <label class="shop-search" for="shop-search-input">
               <span aria-hidden="true">⌕</span>
               <input id="shop-search-input" type="search" autocomplete="off" placeholder="Search products, sellers, categories..." aria-label="Search V-Shop products, sellers, and categories">
@@ -20971,6 +20987,14 @@
             if (response.status === 403) {
               shopSellerPerformance.hidden = true;
               shopSellerProfile = null;
+              if (!guestOwnerIdentity() && currentUser) {
+                vortexAccountRole = "user";
+                vortexSellerApproved = false;
+                currentUser.role = vortexAccountRole;
+                currentUser.isApprovedSeller = false;
+                localStorage.setItem(currentUserStorageKey, JSON.stringify(currentUser));
+                updateShopSellerControls();
+              }
               return;
             }
             const result = await readVortexApiJson(response, "Seller performance");
@@ -21051,6 +21075,10 @@
           });
           const sellerPanelButton = document.querySelector("#seller-panel-button");
           if (sellerPanelButton) sellerPanelButton.hidden = !firebaseUserId || !isLoggedIn || ownerIdentity;
+          const homeSellerPanel = document.querySelector("#home-seller-panel-cta");
+          if (homeSellerPanel) homeSellerPanel.hidden = !canSell || ownerIdentity;
+          const shopSellerPanel = document.querySelector("#shop-open-seller-panel");
+          if (shopSellerPanel) shopSellerPanel.hidden = !canSell || ownerIdentity;
           if (!canSell && sellerPerformancePanel) sellerPerformancePanel.hidden = true;
           document.querySelector("#home-marketing-upload").hidden = !ownerIdentity;
         }
@@ -23483,6 +23511,10 @@
         ));
         document.querySelector("#seller-panel-button").addEventListener("click", () =>
           showView("earning-store"));
+        document.querySelector("#home-open-seller-panel").addEventListener("click", () =>
+          showView("earning-store"));
+        document.querySelector("#shop-open-seller-panel").addEventListener("click", () =>
+          showView("earning-store"));
         document.querySelector("#shop-location-open").addEventListener("click", () =>
           void openShopLocationPicker());
         document.querySelector("#shop-location-current").addEventListener("click", requestShopCurrentLocation);
@@ -24967,10 +24999,16 @@
           if (name !== "shop") closeShopQuickView();
           if (name === "upload" && !pendingUpload) loadSavedUploadDraft();
           if (name === "user-profile") renderUserProfile(activeUserProfileId);
-          if (name === "home") void loadHomeProducts();
+          if (name === "home") {
+            void loadHomeProducts();
+            void loadShopSellerPerformance();
+          }
           if (name === "guest") void loadVGuestData();
           if (name === "menu") renderMenuPage();
-          if (name === "shop") void loadShopProducts(true);
+          if (name === "shop") {
+            void loadShopProducts(true);
+            void loadShopSellerPerformance();
+          }
           if (name === "cart") {
             renderGuestCart();
             if (guestState.cart.length) void loadGuestCartProducts();

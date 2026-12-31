@@ -165,7 +165,10 @@
       row.className = "request-row";
       row.innerHTML = `
         <div><strong>${escapeHtml(request.name || request.username)}</strong><small>user_id: ${escapeHtml(request.userId)}</small></div>
-        <div class="row-actions"><button type="button" class="accept" data-confirm-request="${request.id}">Approve</button></div>`;
+        <div class="row-actions">
+          <button type="button" class="accept" data-approve-request="${request.id}">Approve</button>
+          <button type="button" class="block" data-block-request="${request.id}">Block</button>
+        </div>`;
       pending.append(row);
     });
 
@@ -953,27 +956,52 @@
     }
   }
 
-  function openConfirm(requestId) {
+  function openBlockConfirm(requestId) {
+    if (typeof requestId !== "string" || !/^seller-[a-f0-9]{32}$/.test(requestId)) {
+      toast("This seller request is invalid. Refresh Delivery Desk and try again.");
+      return;
+    }
     state.pendingRequestId = requestId;
     const request = state.sellerState.requests.find((item) => item.id === requestId);
     $("#confirm-copy").textContent = request
-      ? `Grant sell permission to ${request.name || request.username} (${request.userId})?`
-      : "Grant sell permission to this user?";
+      ? `Block seller access for ${request.name || request.username} (${request.userId})?`
+      : "Block this seller access request?";
+    $("#block-access").hidden = false;
+    $("#block-access").textContent = "Confirm block";
     openModal("confirm-modal");
   }
 
-  async function resolveRequest(action) {
-    if (!state.pendingRequestId) return;
+  async function resolveRequest(action, requestId, triggerButton) {
+    const selectedRequestId = requestId || state.pendingRequestId;
+    if (!["confirm", "block"].includes(action)
+        || !selectedRequestId || !/^seller-[a-f0-9]{32}$/.test(selectedRequestId)) {
+      toast("Select a pending seller request before continuing.");
+      return;
+    }
+    const button = triggerButton || $("#block-access");
+    const originalText = button.textContent;
+    button.disabled = true;
+    button.setAttribute("aria-busy", "true");
+    button.textContent = action === "confirm" ? "Approving…" : "Blocking…";
     try {
-      await apiFetch(
-        `/api/vortex-owner/seller-access/requests/${state.pendingRequestId}/${action}`,
+      const result = await apiFetch(
+        `/api/vortex-owner/seller-access/requests/${selectedRequestId}/${action}`,
         { method: "POST", body: "{}" },
       );
-      closeModal("confirm-modal");
-      toast(action === "confirm" ? "Seller access confirmed." : "User blocked.");
+      const expectedStatus = action === "confirm" ? "approved" : "blocked";
+      if (result.status !== expectedStatus || typeof result.userId !== "string") {
+        throw new Error("The server did not confirm the seller request update. Refresh Delivery Desk and retry.");
+      }
+      state.pendingRequestId = "";
+      if (action === "block") closeModal("confirm-modal");
+      toast(action === "confirm" ? "Seller approved. Their V-Shop panel is now enabled." : "Seller request blocked.");
       await refreshSellerAccess();
     } catch (error) {
       toast(error.message);
+    } finally {
+      button.disabled = false;
+      button.removeAttribute("aria-busy");
+      button.textContent = originalText;
     }
   }
 
@@ -1122,7 +1150,6 @@
       $("#packing-list-print").hidden = true;
     });
     $("#refresh-reports").addEventListener("click", () => void refreshContentReports());
-    $("#confirm-access").addEventListener("click", () => resolveRequest("confirm"));
     $("#block-access").addEventListener("click", () => resolveRequest("block"));
     $("#google-sign-in").addEventListener("click", async () => {
       try {
@@ -1145,8 +1172,16 @@
       if (ownerProfile) {
         void resolveSellerProfile(ownerProfile.dataset.ownerProfileId, ownerProfile.dataset.ownerProfileAction);
       }
-      const confirm = target.closest("[data-confirm-request]");
-      if (confirm) openConfirm(confirm.dataset.confirmRequest);
+      const approveRequest = target.closest("[data-approve-request]");
+      if (approveRequest) {
+        void resolveRequest("confirm", approveRequest.dataset.approveRequest, approveRequest);
+        return;
+      }
+      const blockRequest = target.closest("[data-block-request]");
+      if (blockRequest) {
+        openBlockConfirm(blockRequest.dataset.blockRequest);
+        return;
+      }
       const block = target.closest("[data-block-seller]");
       if (block) void setSellerBlock(block.dataset.blockSeller, true);
       const unblock = target.closest("[data-unblock-seller]");

@@ -59,6 +59,34 @@ class VShopPageTests(unittest.TestCase):
         self.assertIn("vortexSellerApproved = true;", seller_panel)
         self.assertIn("sellerPanelButton.hidden = !firebaseUserId || !isLoggedIn || ownerIdentity;", self.index)
 
+    def test_approved_seller_can_open_panel_from_home_and_vshop(self):
+        for marker in (
+            'id="home-seller-panel-cta"',
+            'id="home-open-seller-panel"',
+            'id="shop-open-seller-panel"',
+            'showView("earning-store")',
+            'if (name === "home") {',
+            'if (name === "shop") {',
+            "void loadShopSellerPerformance();",
+        ):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, self.index)
+        self.assertIn('homeSellerPanel.hidden = !canSell || ownerIdentity;', self.index)
+        self.assertIn('shopSellerPanel.hidden = !canSell || ownerIdentity;', self.index)
+        self.assertIn("vortexSellerApproved = false;", self.index)
+
+    def test_owner_approval_action_reports_server_result_and_disables_duplicates(self):
+        approval = self.owner_js.split("async function resolveRequest(action, requestId, triggerButton)", 1)[1]
+        approval = approval.split("async function setSellerBlock", 1)[0]
+        self.assertIn('result.status !== expectedStatus', approval)
+        self.assertIn("button.disabled = true;", approval)
+        self.assertIn('button.setAttribute("aria-busy", "true");', approval)
+        self.assertIn("Seller approved. Their V-Shop panel is now enabled.", approval)
+        self.assertIn('data-approve-request="${request.id}">Approve</button>', self.owner_js)
+        self.assertIn('resolveRequest("confirm", approveRequest.dataset.approveRequest, approveRequest)', self.owner_js)
+        self.assertIn('data-block-request="${request.id}">Block</button>', self.owner_js)
+        self.assertNotIn('id="confirm-access"', self.owner_html)
+
     def test_checkout_ui_uses_server_delivery_policy_for_cart_and_single_item(self):
         self.assertIn("freeDeliveryThresholdPaise: 19900", self.index)
         self.assertIn("function shopDeliveryFeeForSubtotal(subtotal)", self.index)

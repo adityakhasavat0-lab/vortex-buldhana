@@ -130,7 +130,6 @@ main { width: min(1060px, calc(100% - 32px)); margin: 24px auto 60px; }
 .modal-card p { color: var(--muted); line-height: 1.5; }
 .modal-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .modal-actions button, #google-sign-in { min-height: 40px; padding: 8px 13px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface-2); color: var(--text); font-weight: 750; }
-.modal-actions #confirm-access { border-color: #4ade8055; background: #4ade8017; color: #86efac; }
 .modal-actions #block-access { border-color: #f8717155; background: #f8717117; color: #fda4af; }
 #google-sign-in { width: 100%; background: #fff; color: #111; }
 .toast { position: fixed; z-index: 100; right: 18px; bottom: 18px; max-width: 380px; padding: 12px 15px; border: 1px solid var(--border); border-radius: 10px; background: #050505; opacity: 0; pointer-events: none; transform: translateY(12px); transition: .2s; }
