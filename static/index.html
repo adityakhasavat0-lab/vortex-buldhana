@@ -2919,6 +2919,8 @@
     .guest-greeting-copy button { padding: 0; border: 0; background: transparent; color: var(--accent); cursor: pointer; font: inherit; font-size: 10px; }
     .guest-greeting-actions { display: flex; gap: 7px; }
     .guest-greeting-actions button { width: 36px; height: 36px; border: 1px solid var(--border); border-radius: 50%; background: var(--surface-raised); color: var(--text); cursor: pointer; }
+    .guest-greeting-actions #guest-seller-request { border-color: #9b60ff88; background: linear-gradient(145deg, #9b60ff30, #ec4dff18); color: #d7b4ff; font-size: 16px; font-weight: 850; }
+    .guest-greeting-actions #guest-seller-request:disabled { color: #8ef0c5; cursor: default; opacity: 1; }
     .guest-account-menu { display: grid; gap: 7px; width: min(260px, calc(100vw - 28px)); margin: 8px 0 0 auto; padding: 10px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); box-shadow: 0 18px 55px #0008; }
     .guest-account-menu[hidden] { display: none; }
     .guest-account-menu button { min-height: 38px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface-raised); color: var(--text); text-align: left; }
@@ -4185,6 +4187,7 @@
             <div class="guest-greeting-actions">
               <button type="button" id="guest-settings" aria-label="Open settings">⚙</button>
               <button type="button" id="guest-notifications" aria-label="Open notifications">🔔</button>
+              <button type="button" id="guest-seller-request" aria-label="Request to join the VORTEX Seller Team" title="Request to join the VORTEX Seller Team">R</button>
               <button type="button" id="guest-language" aria-label="Switch language">EN</button>
             </div>
           </div>
@@ -21144,6 +21147,58 @@
           showReelFeedback(message);
         }
 
+        async function requestGuestSellerAccess() {
+          const button = document.querySelector("#guest-seller-request");
+          if (!firebaseUserId || !isLoggedIn) {
+            openAuthModal("Sign in to request access to the VORTEX Seller Team.", "login");
+            return;
+          }
+          if (button.disabled) return;
+          button.disabled = true;
+          button.textContent = "…";
+          try {
+            const response = await fetch("/api/vortex-owner/seller-access/request", {
+              method: "POST",
+              body: "{}",
+            });
+            let result;
+            if (response.status === 409) {
+              try {
+                result = await response.json();
+              } catch {
+                result = null;
+              }
+              if (result?.error === "A seller-access request is already pending.") {
+                button.textContent = "✓";
+                button.title = "Seller Team request awaiting approval";
+                button.setAttribute("aria-label", button.title);
+                guestToast("Your seller request is already waiting in the Delivery Desk.");
+                return;
+              }
+              if (result?.error === "This account already has approved seller access.") {
+                button.textContent = "✓";
+                button.title = "You are already in the VORTEX Seller Team";
+                button.setAttribute("aria-label", button.title);
+                guestToast(button.title);
+                return;
+              }
+              throw new Error(result?.error || "Seller request could not be submitted (HTTP 409).");
+            }
+            result = await readVortexApiJson(response, "Seller Team request");
+            if (result.status !== "pending") {
+              throw new Error("The seller request was not saved as pending.");
+            }
+            button.textContent = "✓";
+            button.title = "Seller Team request awaiting approval";
+            button.setAttribute("aria-label", button.title);
+            guestToast("Seller request sent to the Delivery Desk. You will join the Seller Team after approval.");
+          } catch (error) {
+            button.disabled = false;
+            button.textContent = "R";
+            guestToast(`Could not send your seller request: ${error.message}`);
+          }
+        }
+
         function guestCartSnapshot(product) {
           return {
             title: String(product.title || "").slice(0, 100),
@@ -22523,6 +22578,8 @@
           });
           document.querySelector("#guest-notifications").addEventListener("click", () =>
             document.querySelector("#notification-bell").click());
+          document.querySelector("#guest-seller-request").addEventListener("click", () =>
+            void requestGuestSellerAccess());
           document.querySelector("#guest-language").addEventListener("click", () => {
             guestState.language = guestState.language === "EN" ? "HI" : "EN";
             localStorage.setItem(guestStorageKeys.language, guestState.language);

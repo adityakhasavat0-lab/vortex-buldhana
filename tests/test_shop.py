@@ -1349,6 +1349,29 @@ class VortexShopTests(unittest.TestCase):
         self.assertEqual(account["role"], "approved_seller")
         self.assertEqual(account["is_approved_seller"], 1)
         self.assertIsNotNone(approved)
+        admin.get_owner_seller_access()
+        self.assertEqual(admin.responses[-1][0], 200)
+        self.assertTrue(any(
+            seller["userId"] == "partner-uid"
+            for seller in admin.responses[-1][1]["approved"]
+        ))
+
+    def test_approved_seller_cannot_create_another_access_request(self):
+        self.request_handler(uid="owner-uid", role="admin", approved=False)
+        partner = self.request_handler(uid="partner-uid", role="user", approved=False)
+        partner.request_seller_access()
+        request_id = partner.responses[-1][1]["requestId"]
+
+        admin = self.request_handler(uid="owner-uid", role="admin", approved=False)
+        admin.resolve_seller_access_request(request_id, "confirm")
+        self.assertEqual(admin.responses[-1][0], 200)
+
+        partner.request_seller_access()
+        self.assertEqual(partner.responses[-1][0], 409)
+        self.assertEqual(
+            partner.responses[-1][1]["error"],
+            "This account already has approved seller access.",
+        )
 
     def test_owner_can_block_and_unblock_seller(self):
         admin = self.request_handler(uid="owner-uid", role="admin", approved=False)

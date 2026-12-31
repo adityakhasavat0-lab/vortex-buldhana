@@ -4990,6 +4990,12 @@ class AadiHandler(BaseHTTPRequestHandler):
                 ).fetchone()
                 if blocked:
                     return self.send_json(403, {"error": "This account is blocked from seller access."})
+                approved = connection.execute(
+                    "SELECT 1 FROM approved_sellers WHERE user_id = ?",
+                    (uid,),
+                ).fetchone()
+                if approved:
+                    return self.send_json(409, {"error": "This account already has approved seller access."})
                 pending = connection.execute(
                     """
                     SELECT id FROM seller_access_requests
