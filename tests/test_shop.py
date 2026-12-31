@@ -119,6 +119,138 @@ class VortexShopTests(unittest.TestCase):
         self.assertEqual(status, 201)
         return response["product"]
 
+    @staticmethod
+    def seller_profile_request(**overrides):
+        image = b"\x89PNG\r\n\x1a\n" + b"seller-profile-image"
+        return {
+            "email": "seller@example.com",
+            "name": "Local Seller",
+            "phone": "9876543210",
+            "address": "12 Market Road, Buldhana",
+            "businessName": "Buldhana Seller Shop",
+            "collectionName": "Festival Collection",
+            "marketTier": "local",
+            "commissionRupees": "5",
+            "imageData": "data:image/png;base64," + base64.b64encode(image).decode("ascii"),
+            **overrides,
+        }
+
+    def create_approved_seller_profile(self, commission_rupees="5"):
+        owner = self.request_handler(
+            self.seller_profile_request(commissionRupees=commission_rupees),
+            uid="owner-uid",
+            role="admin",
+            approved=False,
+        )
+        owner.create_owner_seller_profile()
+        status, result = owner.responses[-1]
+        self.assertEqual(status, 201)
+        owner.resolve_owner_seller_profile(result["id"], "approve")
+        self.assertEqual(owner.responses[-1][0], 200)
+        seller = self.request_handler(uid="seller-uid", role="user", approved=False)
+        self.assertFalse(agent.AadiHandler.link_approved_seller_profile(
+            "seller-uid",
+            {"email": "seller@example.com", "email_verified": False},
+        ))
+        self.assertFalse(agent.AadiHandler.link_approved_seller_profile(
+            "seller-uid",
+            {"email": "other@example.com", "email_verified": True},
+        ))
+        self.assertTrue(agent.AadiHandler.link_approved_seller_profile(
+            "seller-uid",
+            {"email": "seller@example.com", "email_verified": True},
+        ))
+        return result["id"]
+
+    def test_owner_seller_onboarding_requires_admin_and_validates_profile_image(self):
+        seller = self.request_handler(
+            self.seller_profile_request(),
+            uid="seller-uid",
+            role="approved_seller",
+        )
+        seller.create_owner_seller_profile()
+        self.assertEqual(seller.responses[-1][0], 403)
+
+        owner = self.request_handler(
+            self.seller_profile_request(imageData="data:image/png;base64,ZmFrZQ=="),
+            uid="owner-uid",
+            role="admin",
+            approved=False,
+        )
+        owner.create_owner_seller_profile()
+        self.assertEqual(owner.responses[-1][0], 400)
+        self.assertIn("seller image", owner.responses[-1][1]["error"].lower())
+
+        owner = self.request_handler(
+            self.seller_profile_request(),
+            uid="owner-uid",
+            role="admin",
+            approved=False,
+        )
+        owner.create_owner_seller_profile()
+        self.assertEqual(owner.responses[-1][0], 201)
+        listed = self.request_handler(uid="owner-uid", role="admin", approved=False)
+        listed.get_owner_seller_access()
+        self.assertEqual(listed.responses[-1][0], 200)
+        self.assertEqual(listed.responses[-1][1]["sellerProfiles"][0]["status"], "pending")
+        self.assertNotIn("imageData", listed.responses[-1][1]["sellerProfiles"][0])
+
+    def test_owner_approved_seller_dashboard_tracks_eligible_commission_and_returns(self):
+        self.create_approved_seller_profile()
+        exactly_two_hundred = self.create_product(price_paise=20_000)
+        above_two_hundred = self.create_product(price_paise=20_100)
+        buyer = self.request_handler(
+            {
+                "items": [
+                    {"productId": exactly_two_hundred["id"], "quantity": 3},
+                    {"productId": above_two_hundred["id"], "quantity": 2},
+                ],
+                "checkoutReference": "VS-250101-00000001",
+                "expectedTotalPaise": 100_200,
+                "buyerUsername": "buyer.user",
+                "buyerName": "Buyer Example",
+                "buyerPhone": "9876543210",
+                "dropAddress": "12 Ganesh Nagar, Buldhana",
+                "dropCity": "Buldhana",
+                "dropPin": "443001",
+                "deliveryDate": "2099-12-31",
+                "deliverySlot": "6 PM",
+                "paymentMethod": "COD",
+            },
+            uid="buyer-uid",
+        )
+        buyer.create_marketplace_checkout()
+        self.assertEqual(buyer.responses[-1][0], 201)
+        orders = buyer.responses[-1][1]["orders"]
+        self.assertEqual([order["commissionPaise"] for order in orders], [0, 1000])
+
+        seller = self.request_handler(uid="seller-uid", role="approved_seller")
+        seller.get_shop_seller_dashboard()
+        status, dashboard = seller.responses[-1]
+        self.assertEqual(status, 200)
+        self.assertEqual(dashboard["metrics"]["todayOrders"], 1)
+        self.assertEqual(dashboard["metrics"]["commissionAccruedPaise"], 1000)
+        self.assertEqual(dashboard["metrics"]["todayCommissionPaise"], 1000)
+        self.assertEqual(dashboard["seller"]["commissionPaisePerItem"], 500)
+
+        owner = self.request_handler(uid="owner-uid", role="admin", approved=False)
+        for action in ("accept", "packed", "out-for-delivery", "delivered"):
+            owner.resolve_owner_order(orders[0]["id"], action)
+            self.assertEqual(owner.responses[-1][0], 200)
+        owner.resolve_owner_order(orders[1]["id"], "return")
+        self.assertEqual(owner.responses[-1][0], 200)
+        seller.get_shop_seller_dashboard()
+        returned_dashboard = seller.responses[-1][1]
+        self.assertEqual(len(returned_dashboard["returns"]), 1)
+        self.assertEqual(returned_dashboard["returns"][0]["status"], "Returned")
+        self.assertEqual(returned_dashboard["metrics"]["commissionAccruedPaise"], 0)
+        self.assertEqual(returned_dashboard["metrics"]["todaySalesPaise"], 60_000)
+
+    def test_unapproved_seller_cannot_read_seller_performance(self):
+        seller = self.request_handler(uid="seller-uid", role="user", approved=False)
+        seller.get_shop_seller_dashboard()
+        self.assertEqual(seller.responses[-1][0], 403)
+
     def test_product_listing_persists_multiple_photos_and_video_uploads(self):
         image_urls = [
             f"/media/uploads/{'a' * 32}.jpg",

@@ -5,6 +5,11 @@ in SQLite. Additional listing photos and videos uploaded in local-storage mode
 are stored under the same data directory. These files are not stored in
 Firestore or Telegram.
 
+Owner-onboarded seller profiles and their uploaded images are stored in the
+`vortex_seller_profiles` table. Order commission snapshots and owner-marked
+return timestamps are stored additively on `shop_orders`; existing Railway
+orders keep a zero commission snapshot and remain unchanged by the migration.
+
 ## Required Railway setup
 
 Attach a Railway Volume to the VORTEX API service and set its mount path. Railway

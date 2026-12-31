@@ -128,7 +128,9 @@
       .wordmark { margin: 0; background: linear-gradient(110deg, #f1d7ff, #bd7dff 48%, #7f53ff); background-clip: text; color: transparent; font-family: "Segoe UI", sans-serif; font-size: 25px; font-weight: 850; letter-spacing: .04em; -webkit-background-clip: text; }
       #aditya-dispatch-button { border-color: #a855f7aa; background: linear-gradient(145deg, #31145a, #12334a); color: #e9d5ff; box-shadow: 0 0 16px #8b5cf633; }
       #aditya-dispatch-button svg { stroke: url(#aditya-mark-gradient); }
-      #aditya-dispatch-button[hidden], #vortex-owner-open[hidden], #view-live[hidden], #store-live-selling-section[hidden] { display: none !important; }
+      #seller-panel-button { border-color: #22d3ee88; background: linear-gradient(145deg, #211342, #12334a); color: #cffafe; }
+      #seller-panel-button svg { stroke: currentColor; }
+      #aditya-dispatch-button[hidden], #seller-panel-button[hidden], #vortex-owner-open[hidden], #view-live[hidden], #store-live-selling-section[hidden] { display: none !important; }
       .wordmark-theme-toggle { padding: 0; border: 0; background: inherit; background-clip: text; color: transparent; cursor: pointer; font: inherit; letter-spacing: inherit; -webkit-background-clip: text; }
       .wordmark-theme-toggle:focus-visible { border-radius: 4px; outline: 2px solid var(--accent); outline-offset: 3px; }
       .leaderboard-open { width: 36px; height: 36px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: #ffd36e; cursor: pointer; font-size: 19px; }
@@ -711,6 +713,23 @@
       .shop-dashboard-row strong { font-size: 11px; }
       .shop-dashboard-row small, .shop-dashboard-empty { color: var(--muted); font-size: 10px; line-height: 1.45; }
       .shop-dashboard-row [data-shop-edit] { justify-self: start; min-height: 30px; padding: 5px 9px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); cursor: pointer; font-size: 10px; font-weight: 750; }
+      .seller-performance { margin-top: 16px; padding-top: 15px; border-top: 1px solid var(--border); }
+      .seller-performance[hidden] { display: none; }
+      .seller-performance-heading { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+      .seller-performance-heading img { width: 44px; height: 44px; flex: 0 0 44px; border: 1px solid #a78bfa66; border-radius: 13px; object-fit: cover; }
+      .seller-performance-heading h3 { margin: 0; font-size: 14px; }
+      .seller-performance-heading p { margin: 4px 0 0; color: var(--muted); font-size: 10px; }
+      .seller-performance-tier { margin-left: auto; padding: 5px 8px; border: 1px solid #a78bfa66; border-radius: 99px; color: #d4b5ff; font-size: 9px; font-weight: 800; white-space: nowrap; }
+      .seller-metrics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); gap: 8px; }
+      .seller-metrics-grid article { display: grid; gap: 6px; padding: 10px; border: 1px solid #a78bfa33; border-radius: 11px; background: linear-gradient(145deg, #8b5cf215, #10131d); }
+      .seller-metrics-grid span { color: var(--muted); font-size: 9px; line-height: 1.4; }
+      .seller-metrics-grid strong { color: #ffd48c; font-size: 14px; overflow-wrap: anywhere; }
+      .seller-commission-note { margin: 9px 1px 0; color: var(--muted); font-size: 9px; line-height: 1.5; }
+      .seller-performance-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 10px; margin-top: 14px; }
+      .seller-performance-columns section { min-width: 0; padding: 10px; border: 1px solid var(--border); border-radius: 11px; background: #101018; }
+      .seller-performance-columns h4 { margin: 0 0 8px; font-size: 10px; line-height: 1.45; }
+      .seller-performance-list { display: grid; gap: 7px; }
+      .seller-performance-list .shop-dashboard-row { padding: 8px; }
       .shop-modal[hidden] { display: none; }
       .shop-photo-step[hidden], .shop-form[hidden] { display: none; }
       .shop-modal { position: fixed; z-index: 230; inset: 0; display: grid; place-items: center; padding: 14px; background: #000c; }
@@ -3232,6 +3251,9 @@
               <path d="M12.8 6.5h2.1a5.75 5.75 0 1 1 0 11.5h-2.1"></path>
             </svg>
           </button>
+          <button class="icon-button header-icon-button" id="seller-panel-button" type="button" aria-label="Open your V-Shop seller panel" title="Your V-Shop seller panel" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h16l1 11H3L4 9Z"></path><path d="M8 9V6a4 4 0 0 1 8 0v3M8 14h8"></path></svg>
+          </button>
           <input id="upload-file-input" type="file" accept="image/*,video/mp4,video/webm,video/quicktime,video/x-matroska,video/matroska,.mkv,.webm,.mp4,.mov" hidden>
           <button class="icon-button header-icon-button" id="direct-chat" type="button" data-panel="messages" aria-label="Open Direct Messages" title="Direct Messages" aria-expanded="false">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8z"></path><path d="m8 12 2.5 2 5-5"></path></svg>
@@ -4016,7 +4038,7 @@
           <section class="shop-dashboard" id="shop-seller-dashboard" aria-labelledby="shop-dashboard-heading">
             <div class="shop-dashboard-section">
               <div class="shop-dashboard-heading">
-                <h3 id="shop-dashboard-heading">Seller Dashboard</h3>
+                <h3 id="shop-dashboard-heading">Your V-Shop</h3>
                 <button type="button" class="shop-primary-button" id="shop-dashboard-add" hidden>＋ Add Product</button>
               </div>
               <p class="shop-dashboard-status" id="shop-dashboard-status" role="status" aria-live="polite">Sign in to manage products and local orders.</p>
@@ -4029,6 +4051,27 @@
               </div>
               <div class="shop-dashboard-orders" id="shop-dashboard-orders" aria-live="polite"></div>
             </div>
+            <section class="seller-performance" id="shop-seller-performance" aria-labelledby="seller-performance-heading" hidden>
+              <header class="seller-performance-heading">
+                <img id="seller-performance-image" alt="" hidden>
+                <div><h3 id="seller-performance-heading">Seller Performance</h3><p id="seller-performance-identity"></p></div>
+                <span class="seller-performance-tier" id="seller-performance-tier"></span>
+              </header>
+              <div class="seller-metrics-grid" aria-label="Seller performance">
+                <article><span>Today’s sales</span><strong id="seller-today-sales">₹0</strong></article>
+                <article><span>Today’s orders</span><strong id="seller-today-orders-count">0</strong></article>
+                <article><span>Today’s commission ledger</span><strong id="seller-today-commission">₹0</strong></article>
+                <article><span>Accrued commission · manual settlement</span><strong id="seller-total-commission">₹0</strong></article>
+                <article><span>Estimated seller net</span><strong id="seller-net-estimate">₹0</strong></article>
+              </div>
+              <p class="seller-commission-note">Commission applies per item priced above ₹200 (quantity included). It is recorded for manual COD settlement and is not automatically deducted.</p>
+              <p class="shop-dashboard-status" id="seller-performance-status" role="status" aria-live="polite"></p>
+              <div class="seller-performance-columns">
+                <section><h4>Today’s customer orders · take items to VORTEX Center</h4><div id="seller-today-orders" class="seller-performance-list"></div></section>
+                <section><h4>Returned products</h4><div id="seller-return-list" class="seller-performance-list"></div></section>
+                <section><h4>Trending in your collection · last 30 days</h4><div id="seller-trending-list" class="seller-performance-list"></div></section>
+              </div>
+            </section>
           </section>
           <section class="store-section" aria-labelledby="store-earnings-heading">
             <div class="store-section-heading"><h3 id="store-earnings-heading">💰 Creator Earnings &amp; Ad-Revenue Share</h3><span>Verified data only</span></div>
@@ -19304,7 +19347,10 @@
         const shopDashboardStatus = document.querySelector("#shop-dashboard-status");
         const shopDashboardProducts = document.querySelector("#shop-dashboard-products");
         const shopDashboardOrders = document.querySelector("#shop-dashboard-orders");
+        const shopSellerPerformance = document.querySelector("#shop-seller-performance");
+        const sellerPerformanceStatus = document.querySelector("#seller-performance-status");
         const shopOpenOrderDispatch = document.querySelector("#shop-open-order-dispatch");
+        let shopSellerProfile = null;
         const DEFAULT_SHOP_MAP_CENTER = { lat: 20.5292, lng: 76.1845 };
         const DEFAULT_SHOP_MAP_BOUNDS = { south: 20.48, west: 76.12, north: 20.58, east: 76.25 };
         const DEFAULT_SHOP_AREA_ZONES = [
@@ -20809,12 +20855,132 @@
             `${result.products.length} listing${result.products.length === 1 ? "" : "s"} · ${result.orders.length} order${result.orders.length === 1 ? "" : "s"}`;
         }
 
+        function createSellerPerformanceRow(title, details) {
+          const row = document.createElement("article");
+          row.className = "shop-dashboard-row";
+          const heading = document.createElement("strong");
+          heading.textContent = title;
+          row.append(heading);
+          details.filter(Boolean).forEach((detail) => {
+            const line = document.createElement("small");
+            line.textContent = detail;
+            row.append(line);
+          });
+          return row;
+        }
+
+        function renderSellerPerformance(result) {
+          const seller = result.seller || {};
+          const metrics = result.metrics;
+          shopSellerProfile = seller;
+          shopSellerPerformance.hidden = false;
+          document.querySelector("#seller-performance-heading").textContent =
+            seller.businessName || seller.name || "Seller Performance";
+          document.querySelector("#seller-performance-identity").textContent =
+            `${seller.name || currentUser?.name || "V-Shop Seller"} · ${seller.collectionName || "Your collection"} · ${formatShopPrice(seller.commissionPaisePerItem || 0)} per eligible item`;
+          document.querySelector("#seller-performance-tier").textContent =
+            seller.marketTier === "premium" ? "Premium Market" : "Local Market";
+          const image = document.querySelector("#seller-performance-image");
+          if (typeof seller.imageData === "string" && seller.imageData.startsWith("data:image/")) {
+            image.src = seller.imageData;
+            image.hidden = false;
+          } else {
+            image.removeAttribute("src");
+            image.hidden = true;
+          }
+          document.querySelector("#seller-today-sales").textContent =
+            formatShopPrice(metrics.todaySalesPaise);
+          document.querySelector("#seller-today-orders-count").textContent =
+            String(metrics.todayOrders);
+          document.querySelector("#seller-today-commission").textContent =
+            formatShopPrice(metrics.todayCommissionPaise);
+          document.querySelector("#seller-total-commission").textContent =
+            formatShopPrice(metrics.commissionAccruedPaise);
+          document.querySelector("#seller-net-estimate").textContent =
+            formatShopPrice(metrics.sellerNetEstimatePaise);
+          sellerPerformanceStatus.textContent =
+            `${result.products.length} listing${result.products.length === 1 ? "" : "s"} · amounts are recorded for owner review, not automatically settled.`;
+
+          const todayOrders = document.querySelector("#seller-today-orders");
+          todayOrders.replaceChildren();
+          if (!result.todayOrders.length) {
+            appendShopEmpty(todayOrders, "No customer orders placed today.");
+          } else {
+            result.todayOrders.forEach((order) => todayOrders.append(createSellerPerformanceRow(
+              `${order.title}${order.quantity > 1 ? ` × ${order.quantity}` : ""}`,
+              [
+                `${order.buyerName || order.buyerUsername} · ${order.buyerPhone || "No phone"}`,
+                `${order.status} · ${order.deliveryDate || "Date pending"} · ${order.deliverySlot || "Slot pending"}`,
+                `Bring to VORTEX Center · deliver to ${order.dropAddress}, ${order.dropCity} ${order.dropPin}`,
+                `Commission ledger: ${formatShopPrice(order.commissionPaise || 0)} · ${order.paymentMethod || "COD"}`,
+              ],
+            )));
+          }
+
+          const returnList = document.querySelector("#seller-return-list");
+          returnList.replaceChildren();
+          if (!result.returns.length) {
+            appendShopEmpty(returnList, "No returned products recorded.");
+          } else {
+            result.returns.forEach((order) => returnList.append(createSellerPerformanceRow(
+              `${order.title}${order.quantity > 1 ? ` × ${order.quantity}` : ""}`,
+              [
+                `Order ${order.id} · returned to VORTEX Center`,
+                `${order.buyerName || order.buyerUsername} · ${formatShopPrice(order.pricePaise * order.quantity)}`,
+                order.returnedAt
+                  ? `Marked ${new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short" }).format(new Date(order.returnedAt))}`
+                  : "",
+              ],
+            )));
+          }
+
+          const trending = document.querySelector("#seller-trending-list");
+          trending.replaceChildren();
+          if (!result.trendingProducts.length) {
+            appendShopEmpty(trending, "Your collection’s best sellers will appear here.");
+          } else {
+            result.trendingProducts.forEach((product, index) => trending.append(createSellerPerformanceRow(
+              `${index + 1}. ${product.title}`,
+              [`${product.unitsSold} item${product.unitsSold === 1 ? "" : "s"} sold · ${formatShopPrice(product.salesPaise)} sales`],
+            )));
+          }
+        }
+
+        async function loadShopSellerPerformance() {
+          const canSell = !vortexSellerBlocked && (guestOwnerIdentity()
+            || (vortexAccountRole === "approved_seller" && vortexSellerApproved));
+          if (!canSell) {
+            shopSellerPerformance.hidden = true;
+            shopSellerProfile = null;
+            return;
+          }
+          shopSellerPerformance.hidden = false;
+          sellerPerformanceStatus.textContent = "Loading your seller performance…";
+          try {
+            const response = await fetch("/api/shop/seller-dashboard", { cache: "no-store" });
+            const result = await readVortexApiJson(response, "Seller performance");
+            if (!Array.isArray(result.products) || !Array.isArray(result.todayOrders)
+                || !Array.isArray(result.returns) || !Array.isArray(result.trendingProducts)
+                || !result.metrics || !Number.isSafeInteger(result.metrics.todaySalesPaise)
+                || !Number.isSafeInteger(result.metrics.todayOrders)
+                || !Number.isSafeInteger(result.metrics.commissionAccruedPaise)
+                || !Number.isSafeInteger(result.metrics.sellerNetEstimatePaise)) {
+              throw new Error("The seller performance response is invalid.");
+            }
+            renderSellerPerformance(result);
+          } catch (error) {
+            console.error("Could not load V-Shop seller performance.", error);
+            sellerPerformanceStatus.textContent = error.message;
+          }
+        }
+
         async function loadShopDashboard() {
           shopOpenOrderDispatch.hidden = !firebaseUserId || !isLoggedIn || !guestOwnerIdentity();
           if (!firebaseUserId || !isLoggedIn) {
             shopDashboardStatus.textContent = "Sign in with your Vortex account to view your seller listings and orders.";
             shopDashboardProducts.replaceChildren();
             shopDashboardOrders.replaceChildren();
+            shopSellerPerformance.hidden = true;
             return;
           }
           shopDashboardStatus.textContent = "Loading your local listings and orders…";
@@ -20825,6 +20991,7 @@
               throw new Error("The seller dashboard response is invalid.");
             }
             renderShopDashboard(result);
+            await loadShopSellerPerformance();
           } catch (error) {
             console.error("Could not load the V-Shop seller dashboard.", error);
             shopDashboardStatus.textContent = error.message;
@@ -20856,12 +21023,10 @@
             const button = document.querySelector(`#${id}`);
             if (button) button.hidden = !canSell;
           });
+          const sellerPanelButton = document.querySelector("#seller-panel-button");
+          if (sellerPanelButton) sellerPanelButton.hidden = !canSell || ownerIdentity;
+          if (!canSell) shopSellerPerformance.hidden = true;
           document.querySelector("#home-marketing-upload").hidden = !ownerIdentity;
-          if (ownerIdentity && currentView === "shop"
-              && new URLSearchParams(window.location.search).get("openSellerForm") === "1") {
-            history.replaceState(history.state, "", `${window.location.pathname}#shop`);
-            requestAnimationFrame(() => void openShopSellModal());
-          }
         }
 
         const guestStorageKeys = {
@@ -22593,22 +22758,24 @@
             ? [...editingShopProduct.videos] : [];
           document.querySelector("#shop-product-title-input").value = editingShopProduct?.title || "";
           document.querySelector("#shop-product-shop-name-input").value =
-            editingShopProduct?.sellerName || currentUser?.displayName || currentUser?.username || "";
+            editingShopProduct?.sellerName || shopSellerProfile?.businessName
+              || currentUser?.displayName || currentUser?.username || "";
           document.querySelector("#shop-product-price-input").value =
             editingShopProduct ? (editingShopProduct.pricePaise / 100).toFixed(2) : "";
           document.querySelector("#shop-product-mrp-input").value =
             editingShopProduct?.mrpPaise ? (editingShopProduct.mrpPaise / 100).toFixed(2) : "";
           document.querySelector("#shop-product-category-input").value = editingShopProduct?.category || "";
           document.querySelector("#shop-product-market-tier-input").value =
-            editingShopProduct?.marketTier || "local";
+            editingShopProduct?.marketTier || shopSellerProfile?.marketTier || "local";
           document.querySelector("#shop-product-description-input").value =
             editingShopProduct?.description || "";
           document.querySelector("#shop-product-compatibility-input").value =
             editingShopProduct?.compatibility || "";
           document.querySelector("#shop-pickup-address-input").value =
-            editingShopProduct?.pickupAddress || "";
+            editingShopProduct?.pickupAddress || shopSellerProfile?.address || "";
           document.querySelector("#shop-seller-phone-input").value =
-            editingShopProduct?.sellerPhone || currentUser?.phone?.replace(/\D/g, "").slice(-10) || "";
+            editingShopProduct?.sellerPhone || shopSellerProfile?.phone
+              || currentUser?.phone?.replace(/\D/g, "").slice(-10) || "";
           document.querySelector("#shop-photo-continue").disabled = true;
           document.querySelector("#shop-photo-picker-preview")
             .replaceChildren(document.createTextNode("Choose product photos and videos"));
@@ -23157,6 +23324,8 @@
         document.querySelector("#shop-sell-open").addEventListener("click", () => void openShopSellModal());
         document.querySelector("#shop-dashboard-add").addEventListener("click", () => void openShopSellModal());
         shopOpenOrderDispatch.addEventListener("click", () => window.location.assign("/vortex-owner"));
+        document.querySelector("#seller-panel-button").addEventListener("click", () =>
+          showView("earning-store"));
         document.querySelector("#shop-location-open").addEventListener("click", () =>
           void openShopLocationPicker());
         document.querySelector("#shop-location-current").addEventListener("click", requestShopCurrentLocation);

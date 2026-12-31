@@ -660,6 +660,28 @@ def initialize_database():
         )
         connection.execute(
             """
+            CREATE TABLE IF NOT EXISTS vortex_seller_profiles (
+                id TEXT PRIMARY KEY,
+                firebase_uid TEXT UNIQUE,
+                email TEXT NOT NULL COLLATE NOCASE UNIQUE,
+                seller_name TEXT NOT NULL,
+                phone TEXT NOT NULL,
+                address TEXT NOT NULL,
+                image_data TEXT NOT NULL,
+                business_name TEXT NOT NULL,
+                collection_name TEXT NOT NULL,
+                market_tier TEXT NOT NULL CHECK (market_tier IN ('local', 'premium')),
+                commission_paise INTEGER NOT NULL DEFAULT 0 CHECK (commission_paise >= 0),
+                status TEXT NOT NULL DEFAULT 'pending'
+                    CHECK (status IN ('pending', 'approved', 'blocked')),
+                created_by TEXT NOT NULL,
+                created_at INTEGER NOT NULL,
+                updated_at INTEGER NOT NULL
+            )
+            """
+        )
+        connection.execute(
+            """
             CREATE TABLE IF NOT EXISTS blocked_sellers (
                 user_id TEXT PRIMARY KEY,
                 blocked_by TEXT NOT NULL,
@@ -792,6 +814,8 @@ def initialize_database():
                 buyer_name TEXT NOT NULL DEFAULT '',
                 buyer_phone TEXT NOT NULL DEFAULT '',
                 status TEXT NOT NULL DEFAULT 'Awaiting local delivery assignment',
+                commission_paise INTEGER NOT NULL DEFAULT 0 CHECK (commission_paise >= 0),
+                returned_at INTEGER,
                 created_at INTEGER NOT NULL
             )
             """
@@ -882,6 +906,14 @@ def initialize_database():
         if "buyer_phone" not in order_columns:
             connection.execute(
                 "ALTER TABLE shop_orders ADD COLUMN buyer_phone TEXT NOT NULL DEFAULT ''"
+            )
+        if "commission_paise" not in order_columns:
+            connection.execute(
+                "ALTER TABLE shop_orders ADD COLUMN commission_paise INTEGER NOT NULL DEFAULT 0"
+            )
+        if "returned_at" not in order_columns:
+            connection.execute(
+                "ALTER TABLE shop_orders ADD COLUMN returned_at INTEGER"
             )
         connection.execute(
             """
@@ -2902,6 +2934,70 @@ class AadiHandler(BaseHTTPRequestHandler):
             smtp.login(smtp_user, smtp_password)
             smtp.send_message(message)
 
+    @staticmethod
+    def link_approved_seller_profile(uid, firebase_user):
+        email = firebase_user.get("email") if isinstance(firebase_user, dict) else None
+        if (
+            uid == VORTEX_OWNER_UID
+            or not isinstance(email, str)
+            or firebase_user.get("email_verified") is not True
+        ):
+            return False
+        email = email.strip().lower()
+        if not email:
+            return False
+        now = int(time.time() * 1000)
+        with connect_database() as connection:
+            profile = connection.execute(
+                """
+                SELECT id, firebase_uid FROM vortex_seller_profiles
+                WHERE email = ? COLLATE NOCASE AND status = 'approved'
+                """,
+                (email,),
+            ).fetchone()
+            if profile is None or profile["firebase_uid"] not in (None, uid):
+                return False
+            blocked = connection.execute(
+                "SELECT 1 FROM blocked_sellers WHERE user_id = ?",
+                (uid,),
+            ).fetchone()
+            if blocked:
+                return False
+            account = connection.execute(
+                "SELECT role FROM vortex_accounts WHERE firebase_uid = ?",
+                (uid,),
+            ).fetchone()
+            if account is None or account["role"] == "admin":
+                return False
+            connection.execute(
+                """
+                UPDATE vortex_seller_profiles
+                SET firebase_uid = ?, updated_at = ?
+                WHERE id = ? AND status = 'approved'
+                """,
+                (uid, now, profile["id"]),
+            )
+            connection.execute(
+                """
+                INSERT INTO approved_sellers (user_id, approved_by, approved_at)
+                VALUES (?, ?, ?)
+                ON CONFLICT(user_id) DO UPDATE SET
+                    approved_by = excluded.approved_by,
+                    approved_at = excluded.approved_at
+                """,
+                (uid, VORTEX_OWNER_UID, now),
+            )
+            connection.execute(
+                """
+                UPDATE vortex_accounts
+                SET role = 'approved_seller', is_approved_seller = 1,
+                    updated_at = CURRENT_TIMESTAMP
+                WHERE firebase_uid = ?
+                """,
+                (uid,),
+            )
+        return True
+
     def register_vortex_account_device(self):
         if os.environ.get("AADI_PUBLIC_API") != "1":
             return self.send_json(501, {
@@ -2933,6 +3029,9 @@ class AadiHandler(BaseHTTPRequestHandler):
                     )
                 ) else "user",
             )
+            if self.link_approved_seller_profile(uid, firebase_user):
+                result["role"] = "approved_seller"
+                result["isApprovedSeller"] = True
             notification = {"sent": None, "message": ""}
             if result["notificationPending"]:
                 email = firebase_user.get("email")
@@ -3812,8 +3911,29 @@ class AadiHandler(BaseHTTPRequestHandler):
             "upiReference": row["upi_reference"] if "upi_reference" in row.keys() else "",
             "checkoutReference": row["checkout_reference"] if "checkout_reference" in row.keys() else "",
             "status": row["status"],
+            "commissionPaise": row["commission_paise"] if "commission_paise" in row.keys() else 0,
+            "returnedAt": row["returned_at"] if "returned_at" in row.keys() else None,
             "createdAt": row["created_at"],
         }
+
+    @staticmethod
+    def shop_seller_commission(connection, seller_uid, price_paise, quantity):
+        if price_paise <= 20_000:
+            return 0
+        profile = connection.execute(
+            """
+            SELECT commission_paise FROM vortex_seller_profiles
+            WHERE firebase_uid = ? AND status = 'approved'
+            """,
+            (seller_uid,),
+        ).fetchone()
+        if not profile:
+            return 0
+        if profile["commission_paise"] > price_paise:
+            raise ValueError(
+                "The configured commission is higher than this item’s price. Contact the VORTEX owner."
+            )
+        return profile["commission_paise"] * quantity
 
     def get_shop_products(self):
         query = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
@@ -3982,6 +4102,127 @@ class AadiHandler(BaseHTTPRequestHandler):
         except sqlite3.Error as error:
             print(f"[Aadi] Could not load V-Shop dashboard for {uid}: {error}")
             return self.send_json(503, {"error": "Your V-Shop dashboard could not be loaded."})
+
+    def get_shop_seller_dashboard(self):
+        if not self.require_shop_seller_access("Sign in to open your V-Shop seller panel."):
+            return
+        uid = self.firebase_uid()
+        try:
+            now = datetime.datetime.now(
+                datetime.timezone(datetime.timedelta(hours=5, minutes=30))
+            )
+            today_start = int(
+                now.replace(hour=0, minute=0, second=0, microsecond=0).timestamp() * 1000
+            )
+            thirty_days_ago = int(
+                (now - datetime.timedelta(days=30)).timestamp() * 1000
+            )
+            with connect_database() as connection:
+                profile = connection.execute(
+                    """
+                    SELECT id, email, seller_name, phone, address, image_data,
+                           business_name, collection_name, market_tier,
+                           commission_paise, status
+                    FROM vortex_seller_profiles
+                    WHERE firebase_uid = ? AND status = 'approved'
+                    """,
+                    (uid,),
+                ).fetchone()
+                products = connection.execute(
+                    """
+                    SELECT * FROM shop_products
+                    WHERE seller_uid = ? ORDER BY created_at DESC LIMIT 100
+                    """,
+                    (uid,),
+                ).fetchall()
+                orders = connection.execute(
+                    """
+                    SELECT * FROM shop_orders
+                    WHERE seller_uid = ? AND created_at >= ?
+                    ORDER BY created_at DESC LIMIT 300
+                    """,
+                    (uid, today_start),
+                ).fetchall()
+                metrics = connection.execute(
+                    """
+                    SELECT
+                        COUNT(DISTINCT CASE WHEN created_at >= ?
+                            THEN COALESCE(NULLIF(checkout_reference, ''), id) END) AS today_orders,
+                        COALESCE(SUM(CASE WHEN created_at >= ?
+                            AND status NOT IN ('Rejected', 'Returned')
+                            THEN price_paise * quantity ELSE 0 END), 0) AS today_sales_paise,
+                        COALESCE(SUM(CASE WHEN created_at >= ?
+                            AND status NOT IN ('Rejected', 'Returned')
+                            THEN commission_paise ELSE 0 END), 0) AS today_commission_paise,
+                        COALESCE(SUM(CASE WHEN status NOT IN ('Rejected', 'Returned')
+                            THEN commission_paise ELSE 0 END), 0) AS commission_paise,
+                        COALESCE(SUM(CASE WHEN status NOT IN ('Rejected', 'Returned')
+                            THEN price_paise * quantity ELSE 0 END), 0) AS gross_sales_paise
+                    FROM shop_orders WHERE seller_uid = ?
+                    """,
+                    (today_start, today_start, today_start, uid),
+                ).fetchone()
+                returns = connection.execute(
+                    """
+                    SELECT * FROM shop_orders
+                    WHERE seller_uid = ? AND status = 'Returned'
+                    ORDER BY returned_at DESC, created_at DESC LIMIT 100
+                    """,
+                    (uid,),
+                ).fetchall()
+                trending = connection.execute(
+                    """
+                    SELECT product_id, title, SUM(quantity) AS units_sold,
+                           SUM(price_paise * quantity) AS sales_paise
+                    FROM shop_orders
+                    WHERE seller_uid = ? AND created_at >= ?
+                      AND status NOT IN ('Rejected', 'Returned')
+                    GROUP BY product_id, title
+                    ORDER BY units_sold DESC, sales_paise DESC, title COLLATE NOCASE
+                    LIMIT 5
+                    """,
+                    (uid, thirty_days_ago),
+                ).fetchall()
+
+            return self.send_json(200, {
+                "seller": ({
+                    "email": profile["email"],
+                    "name": profile["seller_name"],
+                    "phone": profile["phone"],
+                    "address": profile["address"],
+                    "imageData": profile["image_data"],
+                    "businessName": profile["business_name"],
+                    "collectionName": profile["collection_name"],
+                    "marketTier": profile["market_tier"],
+                    "commissionPaisePerItem": profile["commission_paise"],
+                } if profile else None),
+                "products": [self.shop_public_product(row) | {
+                    "pickupAddress": row["pickup_address"],
+                    "pickupPin": row["pickup_pin"],
+                    "sellerPhone": row["seller_phone"],
+                } for row in products],
+                "todayOrders": [
+                    self.shop_order_record(row) for row in orders
+                ],
+                "returns": [self.shop_order_record(row) for row in returns],
+                "trendingProducts": [{
+                    "productId": row["product_id"],
+                    "title": row["title"],
+                    "unitsSold": row["units_sold"],
+                    "salesPaise": row["sales_paise"],
+                } for row in trending],
+                "metrics": {
+                    "todayOrders": metrics["today_orders"],
+                    "todaySalesPaise": metrics["today_sales_paise"],
+                    "todayCommissionPaise": metrics["today_commission_paise"],
+                    "commissionAccruedPaise": metrics["commission_paise"],
+                    "sellerNetEstimatePaise":
+                        metrics["gross_sales_paise"] - metrics["commission_paise"],
+                },
+            })
+        except sqlite3.Error as error:
+            print(f"[Aadi] Could not load V-Shop seller performance for {uid}: {error}")
+            return self.send_json(503, {"error": "Your seller performance panel could not be loaded."})
 
     def mark_shop_order_notifications_read(self):
         if not self.firebase_authenticated():
@@ -4195,6 +4436,17 @@ class AadiHandler(BaseHTTPRequestHandler):
                     ORDER BY b.blocked_at DESC LIMIT 100
                     """
                 ).fetchall()
+                seller_profiles = connection.execute(
+                    """
+                    SELECT id, firebase_uid, email, seller_name, phone, address,
+                           business_name, collection_name, market_tier,
+                           commission_paise, status, created_at, updated_at
+                    FROM vortex_seller_profiles
+                    ORDER BY CASE status WHEN 'pending' THEN 0 WHEN 'approved' THEN 1 ELSE 2 END,
+                             created_at DESC
+                    LIMIT 200
+                    """
+                ).fetchall()
                 notifications = connection.execute(
                     """
                     SELECT id, kind, payload_json, read_at, created_at
@@ -4232,6 +4484,21 @@ class AadiHandler(BaseHTTPRequestHandler):
                     "reason": row["reason"],
                     "blockedAt": row["blocked_at"],
                 } for row in blocked],
+                "sellerProfiles": [{
+                    "id": row["id"],
+                    "firebaseUid": row["firebase_uid"],
+                    "email": row["email"],
+                    "name": row["seller_name"],
+                    "phone": row["phone"],
+                    "address": row["address"],
+                    "businessName": row["business_name"],
+                    "collectionName": row["collection_name"],
+                    "marketTier": row["market_tier"],
+                    "commissionPaise": row["commission_paise"],
+                    "status": row["status"],
+                    "createdAt": row["created_at"],
+                    "updatedAt": row["updated_at"],
+                } for row in seller_profiles],
                 "notifications": [{
                     "id": row["id"],
                     "kind": row["kind"],
@@ -4242,6 +4509,184 @@ class AadiHandler(BaseHTTPRequestHandler):
         except sqlite3.Error as error:
             print(f"[Aadi] Could not load Vortex owner seller access: {error}")
             return self.send_json(503, {"error": "Seller access could not be loaded."})
+
+    def create_owner_seller_profile(self):
+        if not self.require_admin_access():
+            return
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            if not 1 <= length <= SHOP_REQUEST_MAX_BYTES:
+                raise ValueError("Seller details or image are too large.")
+            request = json.loads(self.rfile.read(length))
+            if not isinstance(request, dict):
+                raise ValueError("Seller details must be an object.")
+            email = request.get("email")
+            name = request.get("name")
+            phone = request.get("phone")
+            address = request.get("address")
+            business_name = request.get("businessName")
+            collection_name = request.get("collectionName")
+            market_tier = request.get("marketTier")
+            commission_rupees = request.get("commissionRupees")
+            image_data = request.get("imageData")
+            if (
+                not isinstance(email, str)
+                or len(email.strip()) > 254
+                or not re.fullmatch(
+                    r"[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+",
+                    email.strip(),
+                )
+            ):
+                raise ValueError("Enter the seller’s valid Google login email.")
+            email = email.strip().lower()
+            if not isinstance(name, str) or not 1 <= len(name.strip()) <= 80:
+                raise ValueError("Seller name must be between 1 and 80 characters.")
+            normalized_phone = re.sub(r"\D", "", phone) if isinstance(phone, str) else ""
+            if normalized_phone.startswith("91") and len(normalized_phone) == 12:
+                normalized_phone = normalized_phone[2:]
+            if not re.fullmatch(r"[6-9]\d{9}", normalized_phone):
+                raise ValueError("Enter a valid 10-digit Indian seller phone number.")
+            if not isinstance(address, str) or not 10 <= len(address.strip()) <= 300:
+                raise ValueError("Seller address must be between 10 and 300 characters.")
+            if not isinstance(business_name, str) or not 1 <= len(business_name.strip()) <= 100:
+                raise ValueError("Business name must be between 1 and 100 characters.")
+            if not isinstance(collection_name, str) or not 1 <= len(collection_name.strip()) <= 80:
+                raise ValueError("Collection name must be between 1 and 80 characters.")
+            if market_tier not in {"local", "premium"}:
+                raise ValueError("Choose Local Market or Premium Market.")
+            if (
+                not isinstance(commission_rupees, str)
+                or not re.fullmatch(r"(?:0|[1-9]\d{0,3})(?:\.\d{1,2})?", commission_rupees.strip())
+            ):
+                raise ValueError("Enter a commission between ₹0 and ₹9,999.99.")
+            rupees, _, paise = commission_rupees.strip().partition(".")
+            commission_paise = int(rupees) * 100 + int((paise + "00")[:2])
+            image_match = (
+                re.fullmatch(
+                    r"data:image/(jpeg|png|webp);base64,([A-Za-z0-9+/]+={0,2})",
+                    image_data,
+                )
+                if isinstance(image_data, str) and len(image_data) <= SHOP_REQUEST_MAX_BYTES
+                else None
+            )
+            if not image_match:
+                raise ValueError("Upload a JPEG, PNG, or WebP seller image smaller than 256 KB.")
+            image_format, encoded_image = image_match.groups()
+            image_bytes = base64.b64decode(encoded_image, validate=True)
+            signatures = {
+                "jpeg": image_bytes.startswith(b"\xff\xd8\xff"),
+                "png": image_bytes.startswith(b"\x89PNG\r\n\x1a\n"),
+                "webp": image_bytes.startswith(b"RIFF") and image_bytes[8:12] == b"WEBP",
+            }
+            if not 1 <= len(image_bytes) <= SHOP_IMAGE_MAX_BYTES or not signatures[image_format]:
+                raise ValueError("The seller image is invalid or larger than 256 KB.")
+
+            now = int(time.time() * 1000)
+            profile_id = f"seller-profile-{uuid.uuid4().hex}"
+            with connect_database() as connection:
+                connection.execute(
+                    """
+                    INSERT INTO vortex_seller_profiles (
+                        id, email, seller_name, phone, address, image_data,
+                        business_name, collection_name, market_tier,
+                        commission_paise, status, created_by, created_at, updated_at
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?)
+                    """,
+                    (
+                        profile_id, email, name.strip(), normalized_phone, address.strip(),
+                        image_data, business_name.strip(), collection_name.strip(),
+                        market_tier, commission_paise, self.firebase_uid(), now, now,
+                    ),
+                )
+            return self.send_json(201, {"id": profile_id, "status": "pending"})
+        except (json.JSONDecodeError, UnicodeDecodeError) as error:
+            return self.send_json(400, {"error": f"Invalid seller details JSON: {error}"})
+        except (ValueError, TypeError) as error:
+            return self.send_json(400, {"error": str(error)})
+        except sqlite3.IntegrityError:
+            return self.send_json(409, {"error": "A seller profile already exists for this email."})
+        except sqlite3.Error as error:
+            print(f"[Aadi] Could not create owner seller profile: {error}")
+            return self.send_json(503, {"error": "The seller profile could not be saved."})
+
+    def resolve_owner_seller_profile(self, profile_id, action):
+        if not self.require_admin_access():
+            return
+        if action not in {"approve", "block"}:
+            return self.send_json(400, {"error": "Choose Approve or Block."})
+        now = int(time.time() * 1000)
+        status = "approved" if action == "approve" else "blocked"
+        try:
+            with connect_database() as connection:
+                connection.execute("BEGIN IMMEDIATE")
+                profile = connection.execute(
+                    "SELECT firebase_uid FROM vortex_seller_profiles WHERE id = ?",
+                    (profile_id,),
+                ).fetchone()
+                if profile is None:
+                    return self.send_json(404, {"error": "This seller profile was not found."})
+                connection.execute(
+                    """
+                    UPDATE vortex_seller_profiles
+                    SET status = ?, updated_at = ? WHERE id = ?
+                    """,
+                    (status, now, profile_id),
+                )
+                uid = profile["firebase_uid"]
+                if uid:
+                    if action == "approve":
+                        connection.execute(
+                            "DELETE FROM blocked_sellers WHERE user_id = ?",
+                            (uid,),
+                        )
+                        connection.execute(
+                            """
+                            INSERT INTO approved_sellers (user_id, approved_by, approved_at)
+                            VALUES (?, ?, ?)
+                            ON CONFLICT(user_id) DO UPDATE SET
+                                approved_by = excluded.approved_by,
+                                approved_at = excluded.approved_at
+                            """,
+                            (uid, self.firebase_uid(), now),
+                        )
+                        connection.execute(
+                            """
+                            UPDATE vortex_accounts
+                            SET role = 'approved_seller', is_approved_seller = 1,
+                                updated_at = CURRENT_TIMESTAMP
+                            WHERE firebase_uid = ?
+                            """,
+                            (uid,),
+                        )
+                    else:
+                        connection.execute(
+                            "DELETE FROM approved_sellers WHERE user_id = ?",
+                            (uid,),
+                        )
+                        connection.execute(
+                            """
+                            INSERT INTO blocked_sellers (user_id, blocked_by, reason, blocked_at)
+                            VALUES (?, ?, 'Seller profile blocked by owner', ?)
+                            ON CONFLICT(user_id) DO UPDATE SET
+                                blocked_by = excluded.blocked_by,
+                                reason = excluded.reason,
+                                blocked_at = excluded.blocked_at
+                            """,
+                            (uid, self.firebase_uid(), now),
+                        )
+                        connection.execute(
+                            """
+                            UPDATE vortex_accounts
+                            SET role = 'user', is_approved_seller = 0,
+                                updated_at = CURRENT_TIMESTAMP
+                            WHERE firebase_uid = ?
+                            """,
+                            (uid,),
+                        )
+            return self.send_json(200, {"id": profile_id, "status": status})
+        except sqlite3.Error as error:
+            print(f"[Aadi] Could not {action} owner seller profile {profile_id}: {error}")
+            return self.send_json(503, {"error": "The seller approval could not be updated."})
 
     def resolve_seller_access_request(self, request_id, action):
         if not self.require_admin_access():
@@ -4682,6 +5127,9 @@ class AadiHandler(BaseHTTPRequestHandler):
                     raise ValueError("This seller is outside the current local delivery area.")
                 delivery_fee = config["deliveryFeePaise"]
                 total = product["price_paise"] + delivery_fee
+                commission_paise = self.shop_seller_commission(
+                    connection, product["seller_uid"], product["price_paise"], 1
+                )
                 order_id = f"VS-{time.strftime('%y%m%d')}-{secrets.token_hex(4).upper()}"
                 created_at = int(time.time() * 1000)
                 connection.execute(
@@ -4692,11 +5140,11 @@ class AadiHandler(BaseHTTPRequestHandler):
                         pickup_address, pickup_pin, seller_phone, drop_address, drop_city,
                         drop_pin, delivery_lat, delivery_lng, area_zone, delivery_date,
                         delivery_slot, buyer_name, buyer_phone, created_at,
-                        payment_method, payment_status
+                        payment_method, payment_status, commission_paise
                     ) VALUES (
                         ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
                         ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
-                        ?, ?, ?, ?, ?, ?
+                        ?, ?, ?, ?, ?, ?, ?
                     )
                     """,
                     (
@@ -4707,7 +5155,7 @@ class AadiHandler(BaseHTTPRequestHandler):
                         drop_address.strip(), config["city"], config["pinCode"],
                         delivery_lat, delivery_lng, area_zone, delivery_date,
                         delivery_slot, buyer_name.strip(), buyer_phone.strip(), created_at,
-                        "COD", "pending",
+                        "COD", "pending", commission_paise,
                     ),
                 )
                 order = connection.execute(
@@ -4735,8 +5183,18 @@ class AadiHandler(BaseHTTPRequestHandler):
                     DESC LIMIT 300
                     """
                 ).fetchall()
+                return_candidates = connection.execute(
+                    """
+                    SELECT * FROM shop_orders
+                    WHERE status = 'Delivered'
+                    ORDER BY created_at DESC LIMIT 100
+                    """
+                ).fetchall()
             return self.send_json(200, {
                 "orders": [self.shop_order_record(row) for row in rows],
+                "returnCandidates": [
+                    self.shop_order_record(row) for row in return_candidates
+                ],
             })
         except sqlite3.Error as error:
             print(f"[Aadi] Could not load owner order queue: {error}")
@@ -4751,6 +5209,7 @@ class AadiHandler(BaseHTTPRequestHandler):
             "packed": ("Accepted", "Packed", "Your VORTEX order is packed."),
             "out-for-delivery": ("Packed", "Out for Delivery", "Your VORTEX order is out for delivery."),
             "delivered": ("Out for Delivery", "Delivered", "Your VORTEX order has been delivered."),
+            "return": ("Delivered", "Returned", "Your VORTEX order item was returned to the VORTEX Center."),
         }
         if action not in transitions:
             return self.send_json(400, {"error": "Choose a valid order status action."})
@@ -4766,7 +5225,7 @@ class AadiHandler(BaseHTTPRequestHandler):
                 if selected is None:
                     return self.send_json(404, {"error": "This order was not found."})
                 checkout_reference = selected["checkout_reference"]
-                if checkout_reference:
+                if checkout_reference and action != "return":
                     orders = connection.execute(
                         """
                         SELECT * FROM shop_orders WHERE checkout_reference = ?
@@ -4795,17 +5254,18 @@ class AadiHandler(BaseHTTPRequestHandler):
                     for order in orders
                 ):
                     return self.send_json(409, {"error": "The checkout group is inconsistent and cannot be updated."})
-                connection.execute(
-                    """
-                    UPDATE shop_orders SET status = ?
-                    WHERE checkout_reference = ? AND ? != ''
-                    """,
-                    (status, checkout_reference, checkout_reference),
-                )
-                if not checkout_reference:
+                if checkout_reference and action != "return":
                     connection.execute(
-                        "UPDATE shop_orders SET status = ? WHERE id = ?",
-                        (status, order_id),
+                        """
+                        UPDATE shop_orders SET status = ?
+                        WHERE checkout_reference = ? AND ? != ''
+                        """,
+                        (status, checkout_reference, checkout_reference),
+                    )
+                else:
+                    connection.execute(
+                        "UPDATE shop_orders SET status = ?, returned_at = ? WHERE id = ?",
+                        (status, now if action == "return" else None, order_id),
                     )
                 connection.execute(
                     """
@@ -5226,6 +5686,9 @@ class AadiHandler(BaseHTTPRequestHandler):
                     delivery_fee = (
                         cart_delivery_fee if index == 0 else 0
                     ) if cart_checkout else config["deliveryFeePaise"]
+                    commission_paise = self.shop_seller_commission(
+                        connection, product["seller_uid"], product["price_paise"], quantity
+                    )
                     connection.execute(
                         """
                         INSERT INTO shop_orders (
@@ -5235,8 +5698,9 @@ class AadiHandler(BaseHTTPRequestHandler):
                             drop_pin, delivery_lat, delivery_lng, area_zone, delivery_slots,
                             delivery_date, delivery_slot, payment_method,
                             payment_id, payment_order_id, payment_status, upi_reference,
-                            checkout_reference, quantity, buyer_name, buyer_phone, created_at
-                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                            checkout_reference, quantity, buyer_name, buyer_phone,
+                            commission_paise, created_at
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                         """,
                         (
                             order_id, product["id"], product["title"], product["seller_uid"],
@@ -5251,7 +5715,8 @@ class AadiHandler(BaseHTTPRequestHandler):
                             upi_reference.strip() if payment_method == "UPI_QR" else "",
                             checkout_reference if cart_checkout else "", quantity,
                             buyer_name.strip() if cart_checkout else "",
-                            buyer_phone.strip() if cart_checkout else "", created_at,
+                            buyer_phone.strip() if cart_checkout else "",
+                            commission_paise, created_at,
                         ),
                     )
                     orders.append(self.shop_order_record(connection.execute(
@@ -6107,6 +6572,8 @@ class AadiHandler(BaseHTTPRequestHandler):
             return self.proxy_aadi_embed()
         if request_path == "/api/shop/dashboard":
             return self.get_shop_dashboard()
+        if request_path == "/api/shop/seller-dashboard":
+            return self.get_shop_seller_dashboard()
         if request_path == "/api/vortex-owner/seller-access":
             return self.get_owner_seller_access()
         if request_path == "/api/vortex-owner/orders":
@@ -6614,6 +7081,17 @@ class AadiHandler(BaseHTTPRequestHandler):
             return self.create_shop_order()
         if request_path == "/api/shop/dashboard/notifications/read":
             return self.mark_shop_order_notifications_read()
+        if request_path == "/api/vortex-owner/seller-profiles":
+            return self.create_owner_seller_profile()
+        seller_profile = re.fullmatch(
+            r"/api/vortex-owner/seller-profiles/(seller-profile-[a-f0-9]{32})/(approve|block)",
+            request_path,
+        )
+        if seller_profile:
+            return self.resolve_owner_seller_profile(
+                seller_profile.group(1),
+                seller_profile.group(2),
+            )
         if request_path == "/api/vortex-owner/seller-access/request":
             return self.request_seller_access()
         seller_request = re.fullmatch(

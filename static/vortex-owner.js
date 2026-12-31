@@ -9,7 +9,7 @@
     firebaseUser: null,
     ownerUid: "",
     pendingRequestId: "",
-    sellerState: { requests: [], approved: [], blocked: [], notifications: [] },
+    sellerState: { requests: [], approved: [], blocked: [], sellerProfiles: [], notifications: [] },
     reports: [],
     orders: [],
     orderFilter: "all",
@@ -26,6 +26,17 @@
     node.classList.add("show");
     window.clearTimeout(toast.timer);
     toast.timer = window.setTimeout(() => node.classList.remove("show"), 3400);
+  }
+
+  function renderReturnCandidates() {
+    const container = $("#return-queue");
+    container.replaceChildren();
+    const groups = groupCheckoutOrders(state.returnCandidates);
+    if (!groups.length) {
+      empty(container, "No delivered items are awaiting return intake.");
+      return;
+    }
+    groups.forEach((order) => container.append(renderOrderCard(order)));
   }
 
   function openModal(id) {
@@ -105,6 +116,8 @@
     const pending = $("#pending-requests");
     const approved = $("#approved-sellers");
     const blocked = $("#blocked-sellers");
+    const pendingProfiles = $("#pending-seller-profiles");
+    const ownerProfiles = $("#owner-seller-profiles");
     pending.replaceChildren();
     approved.replaceChildren();
     blocked.replaceChildren();
@@ -114,6 +127,15 @@
       pendingHeading.textContent =
         `Pending seller requests (${state.sellerState.requests.length})`;
     }
+    const ownerPending = state.sellerState.sellerProfiles.filter((profile) => profile.status === "pending");
+    const profilePendingHeading = $("#pending-seller-profiles-heading");
+    profilePendingHeading.textContent = `Pending owner approvals (${ownerPending.length})`;
+    if (!ownerPending.length) empty(pendingProfiles, "No seller profiles awaiting approval.");
+    ownerPending.forEach((profile) => pendingProfiles.append(renderSellerProfile(profile, true)));
+    const onboardedProfiles = state.sellerState.sellerProfiles.filter((profile) => profile.status !== "pending");
+    if (!onboardedProfiles.length) empty(ownerProfiles, "No owner-onboarded sellers yet.");
+    onboardedProfiles.forEach((profile) => ownerProfiles.append(renderSellerProfile(profile, false)));
+
     if (!state.sellerState.requests.length) empty(pending, "No pending seller requests.");
     state.sellerState.requests.forEach((request) => {
       const row = document.createElement("div");
@@ -146,6 +168,48 @@
         <div class="row-actions"><button type="button" data-unblock-seller="${seller.userId}">Unblock</button></div>`;
       blocked.append(row);
     });
+  }
+
+  function renderSellerProfile(profile, pending) {
+    const row = document.createElement("article");
+    row.className = "seller-row seller-profile-row";
+    const identity = document.createElement("div");
+    const name = document.createElement("strong");
+    name.textContent = profile.businessName || profile.name || "Buldhana seller";
+    const details = document.createElement("small");
+    details.textContent =
+      `${profile.name} · ${profile.email} · ${profile.marketTier === "premium" ? "Premium" : "Local"} Market`;
+    const collection = document.createElement("small");
+    collection.textContent =
+      `${profile.collectionName} · ${profile.phone} · ₹${(Number(profile.commissionPaise) || 0) / 100} per eligible item`;
+    const status = document.createElement("small");
+    status.className = "seller-profile-status";
+    status.textContent = profile.status === "approved"
+      ? (profile.firebaseUid ? "Approved · VORTEX account linked" : "Approved · waiting for seller sign-in")
+      : "Blocked";
+    identity.append(name, details, collection, status);
+    const actions = document.createElement("div");
+    actions.className = "row-actions";
+    if (pending || profile.status === "blocked") {
+      const approve = document.createElement("button");
+      approve.className = "accept";
+      approve.type = "button";
+      approve.dataset.ownerProfileAction = "approve";
+      approve.dataset.ownerProfileId = profile.id;
+      approve.textContent = "Approve";
+      actions.append(approve);
+    }
+    if (profile.status !== "blocked") {
+      const block = document.createElement("button");
+      block.className = "block";
+      block.type = "button";
+      block.dataset.ownerProfileAction = "block";
+      block.dataset.ownerProfileId = profile.id;
+      block.textContent = "Block";
+      actions.append(block);
+    }
+    row.append(identity, actions);
+    return row;
   }
 
   function formatProductPrice(pricePaise) {
@@ -322,6 +386,7 @@
           items: [],
           itemCount: 0,
           totalPaise: 0,
+          commissionPaise: 0,
         };
         groups.set(groupId, group);
       }
@@ -329,6 +394,7 @@
       group.items.push({ title: order.title, quantity: Number(order.quantity) || 1 });
       group.itemCount += Number(order.quantity) || 1;
       group.totalPaise += Number(order.totalPaise) || 0;
+      group.commissionPaise += Number(order.commissionPaise) || 0;
       if (order.paymentStatus === "PAYMENT_PENDING_VERIFICATION") {
         group.paymentStatus = order.paymentStatus;
       }
@@ -387,6 +453,14 @@
       <button type="button" class="${style}" data-order-action="${action}"
         data-order-id="${escapeHtml(order.id)}" data-buyer-uid="${escapeHtml(order.buyerUid)}"
         data-buyer-username="${escapeHtml(order.buyerUsername)}">${label}</button>`).join("");
+    const returns = order.items
+      .filter((item) => item.status === "Delivered")
+      .map((item) => `
+        <button type="button" class="block" data-order-action="return"
+          data-order-id="${escapeHtml(item.orderId)}" data-buyer-uid="${escapeHtml(order.buyerUid)}"
+          data-buyer-username="${escapeHtml(order.buyerUsername)}">Mark returned · ${escapeHtml(item.title)}</button>`)
+      .join("");
+    return buttons + returns;
   }
 
   function renderOrderCard(order) {
@@ -416,6 +490,7 @@
         <small>Order ${escapeHtml(order.id)} · @${escapeHtml(order.buyerUsername)} · ${escapeHtml(order.status)}</small>
         <small>Call: ${contact} · ${escapeHtml(order.dropAddress || "Buldhana 443001")}</small>
         <small>${order.itemCount} item(s) · ${formatOrderAmount(order.totalPaise)} · ${escapeHtml(method)}</small>
+        <small>VORTEX commission ledger: ${formatOrderAmount(order.commissionPaise)} · manual COD settlement</small>
         <small class="${paymentClass}">${escapeHtml(paymentStatus)}${reference}</small>
         <small>Delivery ETA: ${escapeHtml(orderEta(order))}</small>
         <ul class="order-items">${items}</ul>
@@ -483,12 +558,87 @@
 
   async function refreshSellerAccess() {
     try {
-      state.sellerState = await apiFetch("/api/vortex-owner/seller-access");
+      const result = await apiFetch("/api/vortex-owner/seller-access");
+      state.sellerState = {
+        requests: Array.isArray(result.requests) ? result.requests : [],
+        approved: Array.isArray(result.approved) ? result.approved : [],
+        blocked: Array.isArray(result.blocked) ? result.blocked : [],
+        sellerProfiles: Array.isArray(result.sellerProfiles) ? result.sellerProfiles : [],
+        notifications: Array.isArray(result.notifications) ? result.notifications : [],
+      };
       renderSellerAccess();
       $("#access-status").textContent =
         `${state.sellerState.requests.length} pending · ${state.sellerState.notifications.length} notification${state.sellerState.notifications.length === 1 ? "" : "s"}`;
     } catch (error) {
       $("#access-status").textContent = error.message;
+    }
+  }
+
+  async function readSellerImage(file) {
+    if (!file || !/^image\/(jpeg|png|webp)$/.test(file.type) || file.size > 256 * 1024) {
+      throw new Error("Choose a JPEG, PNG or WebP image smaller than 256 KB.");
+    }
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.addEventListener("load", () => {
+        if (typeof reader.result !== "string") {
+          reject(new Error("The selected seller image could not be read."));
+          return;
+        }
+        resolve(reader.result);
+      }, { once: true });
+      reader.addEventListener("error", () => reject(new Error("The selected seller image could not be read.")), { once: true });
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function submitSellerProfile(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const status = $("#seller-onboard-status");
+    const submit = $("#seller-onboard-submit");
+    const fields = new FormData(form);
+    const file = fields.get("image");
+    submit.disabled = true;
+    status.textContent = "Saving seller profile…";
+    try {
+      const imageData = await readSellerImage(file);
+      await apiFetch("/api/vortex-owner/seller-profiles", {
+        method: "POST",
+        body: JSON.stringify({
+          email: fields.get("email"),
+          name: fields.get("name"),
+          phone: fields.get("phone"),
+          address: fields.get("address"),
+          businessName: fields.get("businessName"),
+          collectionName: fields.get("collectionName"),
+          marketTier: fields.get("marketTier"),
+          commissionRupees: fields.get("commissionRupees"),
+          imageData,
+        }),
+      });
+      form.reset();
+      $("#seller-onboard-image-preview").hidden = true;
+      closeModal("seller-onboard-modal");
+      toast("Seller added. Approve their profile when you are ready.");
+      await refreshSellerAccess();
+    } catch (error) {
+      status.textContent = error.message;
+    } finally {
+      submit.disabled = false;
+    }
+  }
+
+  async function resolveSellerProfile(profileId, action) {
+    try {
+      await apiFetch(
+        `/api/vortex-owner/seller-profiles/${encodeURIComponent(profileId)}/${action}`,
+        { method: "POST", body: "{}" },
+      );
+      toast(action === "approve" ? "Seller approved. They can sign in with the invited Google email." : "Seller profile blocked.");
+      await refreshSellerAccess();
+    } catch (error) {
+      toast(error.message);
     }
   }
 
@@ -685,6 +835,7 @@
         packed: "marked packed",
         "out-for-delivery": "marked out for delivery",
         delivered: "marked delivered",
+        return: "marked returned to the VORTEX Center",
       }[action] || "updated";
       toast(`Order ${label}.${deliveryUpdates.length ? ` ${deliveryUpdates.join(" ")}` : ""}`);
     } catch (error) {
@@ -695,9 +846,28 @@
   function bindEvents() {
     $("#request-button").addEventListener("click", requestSellerAccess);
     $("#owner-add-toggle").addEventListener("click", () => {
-      const menu = $("#owner-add-menu");
-      menu.hidden = !menu.hidden;
-      $("#owner-add-toggle").setAttribute("aria-expanded", String(!menu.hidden));
+      $("#seller-onboard-status").textContent = "";
+      $("#seller-onboard-form").reset();
+      $("#seller-onboard-image-preview").hidden = true;
+      openModal("seller-onboard-modal");
+    });
+    $("#seller-onboard-form").addEventListener("submit", (event) => void submitSellerProfile(event));
+    $("#seller-onboard-form").elements.image.addEventListener("change", async (event) => {
+      const image = $("#seller-onboard-image-preview");
+      const file = event.currentTarget.files[0];
+      if (!file) {
+        image.hidden = true;
+        return;
+      }
+      try {
+        image.src = await readSellerImage(file);
+        image.hidden = false;
+        $("#seller-onboard-status").textContent = "";
+      } catch (error) {
+        event.currentTarget.value = "";
+        image.hidden = true;
+        $("#seller-onboard-status").textContent = error.message;
+      }
     });
     $("#refresh-owner-catalog").addEventListener("click", () => void refreshOwnerCatalog(true));
     $("#refresh-orders").addEventListener("click", refreshOrders);
@@ -760,10 +930,9 @@
       }
       const close = target.closest("[data-close]");
       if (close) closeModal(close.dataset.close);
-      if (target.closest("[data-owner-scroll-sellers]")) {
-        $("#owner-add-menu").hidden = true;
-        $("#owner-add-toggle").setAttribute("aria-expanded", "false");
-        $("#seller-access-section").scrollIntoView({ behavior: "smooth", block: "start" });
+      const ownerProfile = target.closest("[data-owner-profile-action]");
+      if (ownerProfile) {
+        void resolveSellerProfile(ownerProfile.dataset.ownerProfileId, ownerProfile.dataset.ownerProfileAction);
       }
       const confirm = target.closest("[data-confirm-request]");
       if (confirm) openConfirm(confirm.dataset.confirmRequest);

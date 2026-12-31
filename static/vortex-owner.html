@@ -22,11 +22,7 @@
     <div class="owner-actions">
       <button type="button" id="request-button">Request</button>
       <div class="owner-quick-actions" id="owner-add-actions" hidden>
-        <button type="button" id="owner-add-toggle" aria-expanded="false" aria-controls="owner-add-menu">＋ Add Seller / Product</button>
-        <div class="owner-add-menu" id="owner-add-menu" hidden>
-          <button type="button" data-owner-scroll-sellers>Review seller requests</button>
-          <a href="/?openSellerForm=1#shop">Add V-Shop product</a>
-        </div>
+        <button type="button" id="owner-add-toggle" aria-haspopup="dialog" aria-controls="seller-onboard-modal">＋ Add Seller / Product</button>
       </div>
     </div>
   </header>
@@ -36,9 +32,17 @@
   <main id="owner-main" hidden>
     <section class="owner-box" id="seller-access-section">
       <header>
-        <div><h2>Seller Team · Buldhana Market</h2><p>Sellers sign in to VORTEX and request access; approve trusted partners here.</p></div>
+        <div><h2>Seller Team · Buldhana Market</h2><p>Invite a seller by their Google login email, then approve access before they can list products.</p></div>
         <span id="access-status" role="status"></span>
       </header>
+      <div class="subsection">
+        <h3 id="pending-seller-profiles-heading">Pending owner approvals (0)</h3>
+        <div id="pending-seller-profiles" class="seller-list"></div>
+      </div>
+      <div class="subsection">
+        <h3>Onboarded sellers</h3>
+        <div id="owner-seller-profiles" class="seller-list"></div>
+      </div>
       <div class="subsection">
         <h3 id="pending-seller-heading">Pending seller requests (0)</h3>
         <div id="pending-requests" class="request-list"></div>
@@ -100,7 +104,39 @@
       <div id="order-queue" class="order-list"></div>
       <p id="order-status" role="status"></p>
     </section>
+    <section class="owner-box" id="return-owner-box" aria-labelledby="return-owner-heading">
+      <header>
+        <div><h2 id="return-owner-heading">Return Intake · Delivered Items</h2><p>Mark an item returned only after it reaches the VORTEX Center. COD refunds/settlement are handled manually.</p></div>
+        <button type="button" id="refresh-return-candidates">Refresh returns</button>
+      </header>
+      <div id="return-queue" class="order-list"></div>
+    </section>
   </main>
+
+  <section class="modal" id="seller-onboard-modal" role="dialog" aria-modal="true" aria-labelledby="seller-onboard-heading" hidden>
+    <form class="modal-card seller-onboard-card" id="seller-onboard-form">
+      <h2 id="seller-onboard-heading">Add a Buldhana seller</h2>
+      <p>Use the seller’s verified Google email. They can open their private seller panel after signing in with this same email and your approval.</p>
+      <div class="seller-form-grid">
+        <label>Seller Google login email<input name="email" type="email" autocomplete="email" maxlength="254" required></label>
+        <label>Seller name<input name="name" type="text" maxlength="80" required></label>
+        <label>Seller phone<input name="phone" type="tel" inputmode="tel" maxlength="16" required></label>
+        <label class="seller-form-wide">Seller address<textarea name="address" minlength="10" maxlength="300" required></textarea></label>
+        <label>Business / shop name<input name="businessName" type="text" maxlength="100" required></label>
+        <label>Seller collection name<input name="collectionName" type="text" maxlength="80" placeholder="e.g. Festival Collection" required></label>
+        <label>Market<select name="marketTier" required><option value="local">Local Market</option><option value="premium">Premium Market</option></select></label>
+        <label>Commission per eligible item (₹)<input name="commissionRupees" type="number" min="0" max="9999.99" step="0.01" value="0" required></label>
+        <label class="seller-form-wide">Seller / shop image<input name="image" type="file" accept="image/jpeg,image/png,image/webp" required><small>JPEG, PNG or WebP · max 256 KB</small></label>
+        <img id="seller-onboard-image-preview" class="seller-onboard-image" alt="Seller image preview" hidden>
+      </div>
+      <p class="seller-onboard-note">Commission is recorded per item priced above ₹200 (quantity included). It is an accrued ledger amount only; COD settlement remains manual and no money is automatically deducted.</p>
+      <p id="seller-onboard-status" role="status"></p>
+      <div class="modal-actions">
+        <button type="submit" id="seller-onboard-submit" class="accept">Save pending seller</button>
+        <button type="button" data-close="seller-onboard-modal">Cancel</button>
+      </div>
+    </form>
+  </section>
 
   <section class="modal" id="confirm-modal" hidden>
     <div class="modal-card">

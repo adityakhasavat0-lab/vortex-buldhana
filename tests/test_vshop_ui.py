@@ -227,8 +227,11 @@ class VShopPageTests(unittest.TestCase):
         self.assertNotIn(">Manage</button>", self.owner_html)
         for marker in (
             'id="owner-add-toggle"',
-            'data-owner-scroll-sellers',
-            'href="/?openSellerForm=1#shop"',
+            'id="seller-onboard-form"',
+            'name="email"',
+            'name="commissionRupees"',
+            'id="pending-seller-profiles"',
+            'id="owner-seller-profiles"',
             'id="owner-store-shelves"',
             'id="refresh-owner-catalog"',
         ):
@@ -239,11 +242,36 @@ class VShopPageTests(unittest.TestCase):
         self.assertIn("if (state.isOwner) void refreshOwnerData();", self.owner_js)
         self.assertIn("product.sellerVerified === true", self.owner_js)
         self.assertIn("product.marketTier === marketTier", self.owner_js)
+        self.assertIn("VORTEX commission ledger", self.owner_js)
         self.assertIn("const key = `${product.marketTier}|${product.sellerUid}`;", self.owner_js)
         self.assertIn('row.className = "owner-shop-products";', self.owner_js)
+        self.assertIn("/api/vortex-owner/seller-profiles", self.owner_js)
+        self.assertIn("Approved · waiting for seller sign-in", self.owner_js)
         self.assertIn("scroll-snap-type: x mandatory", (Path(__file__).resolve().parents[1] / "static" / "vortex-owner.css").read_text(
             encoding="utf-8"
         ))
+
+    def test_approved_seller_panel_shows_private_orders_returns_and_commission_ledger(self):
+        for marker in (
+            'id="shop-seller-performance"',
+            'id="seller-today-sales"',
+            'id="seller-today-orders"',
+            'id="seller-return-list"',
+            'id="seller-trending-list"',
+            'id="seller-total-commission"',
+            'id="seller-panel-button"',
+            "/api/shop/seller-dashboard",
+            "per item priced above ₹200",
+            "not automatically deducted",
+        ):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, self.index)
+        backend = (Path(__file__).resolve().parents[1] / "agent.py").read_text(encoding="utf-8")
+        self.assertIn("link_approved_seller_profile", backend)
+        self.assertIn("commission_paise = self.shop_seller_commission", backend)
+        self.assertIn("status = 'Returned'", backend)
+        self.assertIn('data-order-action="return"', self.owner_js)
+        self.assertIn('id="return-queue"', self.owner_html)
 
     def test_direct_vshop_checkout_collects_contact_and_delivery_schedule(self):
         for marker in (
