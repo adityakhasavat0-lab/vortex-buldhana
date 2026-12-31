@@ -10,10 +10,13 @@
     ownerUid: "",
     pendingRequestId: "",
     sellerState: { requests: [], approved: [], blocked: [], notifications: [] },
+    reports: [],
     orders: [],
     orderFilter: "all",
     isOwner: false,
     ordersLoaded: false,
+    catalogLoadedAt: 0,
+    catalogRequestId: 0,
   };
   const $ = (selector) => document.querySelector(selector);
 
@@ -72,11 +75,10 @@
       state.isOwner = user?.uid === OWNER_UID
         && String(user.email || "").trim().toLowerCase() === OWNER_EMAIL;
       const requestButton = $("#request-button");
-      requestButton.disabled = state.isOwner;
-      requestButton.textContent = state.isOwner ? "Manage" : "Request";
-      requestButton.title = state.isOwner
-        ? "Owner account — manage seller access and orders"
-        : "Request seller access";
+      requestButton.hidden = state.isOwner;
+      $("#owner-add-actions").hidden = !state.isOwner;
+      requestButton.textContent = "Request";
+      requestButton.title = "Request seller access";
       if (!user) {
         $("#owner-main").hidden = true;
         $("#owner-access-denied").hidden = true;
@@ -144,6 +146,124 @@
         <div class="row-actions"><button type="button" data-unblock-seller="${seller.userId}">Unblock</button></div>`;
       blocked.append(row);
     });
+  }
+
+  function formatProductPrice(pricePaise) {
+    const price = Number(pricePaise);
+    if (!Number.isSafeInteger(price) || price < 0) return "Price unavailable";
+    return new Intl.NumberFormat("en-IN", {
+      style: "currency",
+      currency: "INR",
+      maximumFractionDigits: 2,
+    }).format(price / 100);
+  }
+
+  function renderOwnerCatalog(products) {
+    const shelves = $("#owner-store-shelves");
+    const groups = new Map();
+    products.forEach((product) => {
+      const key = `${product.marketTier}|${product.sellerUid}`;
+      if (!groups.has(key)) {
+        groups.set(key, {
+          sellerName: product.sellerName || product.sellerUsername || "V-Shop Seller",
+          marketTier: product.marketTier,
+          products: [],
+        });
+      }
+      groups.get(key).products.push(product);
+    });
+
+    shelves.replaceChildren();
+    if (!groups.size) {
+      empty(shelves, "No verified seller products are listed yet.");
+      return;
+    }
+    groups.forEach((shop) => {
+      const shelf = document.createElement("section");
+      shelf.className = "owner-shop-shelf";
+      const heading = document.createElement("header");
+      heading.className = "owner-shop-heading";
+      const identity = document.createElement("div");
+      const name = document.createElement("strong");
+      name.textContent = shop.sellerName;
+      const categories = [...new Set(shop.products.map((product) => product.category).filter(Boolean))];
+      const subtitle = document.createElement("small");
+      subtitle.textContent = `${shop.products[0].city || "Buldhana"} · ${categories.join(" · ") || "V-Shop"}`;
+      identity.append(name, subtitle);
+      const market = document.createElement("span");
+      market.className = "owner-shop-market";
+      market.dataset.market = shop.marketTier;
+      market.textContent = shop.marketTier === "premium" ? "Premium Market" : "Local Market";
+      heading.append(identity, market);
+
+      const row = document.createElement("div");
+      row.className = "owner-shop-products";
+      row.setAttribute("aria-label", `${shop.sellerName} products`);
+      shop.products.forEach((product) => {
+        const card = document.createElement("article");
+        card.className = "owner-product-card";
+        const image = document.createElement("img");
+        image.alt = product.title || "Seller product";
+        image.loading = "lazy";
+        if (typeof product.imageData === "string" && product.imageData) {
+          image.src = product.imageData;
+        } else {
+          image.hidden = true;
+        }
+        const copy = document.createElement("div");
+        copy.className = "owner-product-card-copy";
+        const title = document.createElement("strong");
+        title.textContent = product.title || "Untitled product";
+        const details = document.createElement("small");
+        details.textContent = product.category || "V-Shop product";
+        const price = document.createElement("b");
+        price.textContent = formatProductPrice(product.pricePaise);
+        copy.append(title, details, price);
+        card.append(image, copy);
+        row.append(card);
+      });
+      shelf.append(heading, row);
+      shelves.append(shelf);
+    });
+  }
+
+  async function refreshOwnerCatalog(force = false) {
+    const status = $("#owner-catalog-status");
+    const refreshButton = $("#refresh-owner-catalog");
+    if (!force && Date.now() - state.catalogLoadedAt < 60_000) return;
+    const requestId = ++state.catalogRequestId;
+    refreshButton.disabled = true;
+    status.classList.remove("owner-catalog-error");
+    status.textContent = "Loading verified seller shops…";
+    try {
+      const markets = ["local", "premium"];
+      const catalogs = await Promise.all(markets.map(async (marketTier) => {
+        const result = await apiFetch(
+          `/api/shop/products?marketTier=${marketTier}&limit=48&offset=0`,
+        );
+        if (!Array.isArray(result.products)) {
+          throw new Error(`The ${marketTier} seller catalog response is invalid.`);
+        }
+        return result.products.filter((product) =>
+          product && product.marketTier === marketTier
+          && product.sellerVerified === true
+          && product.isDemo !== true
+          && typeof product.sellerUid === "string"
+          && product.sellerUid.length > 0
+          && /^shop-[a-f0-9]{32}$/.test(product.id));
+      }));
+      if (requestId !== state.catalogRequestId) return;
+      const products = catalogs.flat();
+      renderOwnerCatalog(products);
+      state.catalogLoadedAt = Date.now();
+      status.textContent = `${products.length} verified listing${products.length === 1 ? "" : "s"}`;
+    } catch (error) {
+      if (requestId !== state.catalogRequestId) return;
+      status.classList.add("owner-catalog-error");
+      status.textContent = `Seller shops could not load: ${error.message}`;
+    } finally {
+      if (requestId === state.catalogRequestId) refreshButton.disabled = false;
+    }
   }
 
   function renderOrders() {
@@ -414,8 +534,61 @@
     }
   }
 
+  function renderContentReports() {
+    const container = $("#content-reports");
+    container.replaceChildren();
+    if (!state.reports.length) {
+      empty(container, "No pending safety reports.");
+      return;
+    }
+    state.reports.forEach((report) => {
+      const row = document.createElement("article");
+      row.className = "report-row";
+      row.innerHTML = `
+        <div>
+          <strong>${escapeHtml(report.targetName || report.targetUsername || "VORTEX user")}</strong>
+          <small>Reported by ${escapeHtml(report.reporterName || "VORTEX user")} · ${escapeHtml(report.reporterUid)}</small>
+          <p>${escapeHtml(report.reason)}</p>
+        </div>
+        <div class="row-actions">
+          <button type="button" class="block" data-report-action="restrict-seller" data-report-id="${escapeHtml(report.id)}">Restrict seller</button>
+          <button type="button" data-report-action="dismiss" data-report-id="${escapeHtml(report.id)}">Dismiss</button>
+        </div>`;
+      container.append(row);
+    });
+  }
+
+  async function refreshContentReports() {
+    const status = $("#moderation-status");
+    status.textContent = "Loading reports…";
+    try {
+      const result = await apiFetch("/api/vortex-owner/reports");
+      state.reports = Array.isArray(result.reports) ? result.reports : [];
+      renderContentReports();
+      status.textContent = `${state.reports.length} pending report${state.reports.length === 1 ? "" : "s"}`;
+    } catch (error) {
+      status.textContent = `Could not load reports: ${error.message}`;
+    }
+  }
+
+  async function resolveContentReport(reportId, action) {
+    try {
+      await apiFetch(`/api/vortex-owner/reports/${encodeURIComponent(reportId)}/${action}`, {
+        method: "POST",
+        body: "{}",
+      });
+      toast(action === "dismiss" ? "Report dismissed." : "Seller access restricted.");
+      await refreshContentReports();
+      await refreshSellerAccess();
+    } catch (error) {
+      toast(error.message);
+    }
+  }
+
   async function refreshOwnerData() {
-    await Promise.all([refreshSellerAccess(), refreshOrders()]);
+    const refreshes = [refreshSellerAccess(), refreshContentReports(), refreshOrders()];
+    if (state.isOwner) refreshes.push(refreshOwnerCatalog());
+    await Promise.all(refreshes);
   }
 
   async function requestSellerAccess() {
@@ -521,7 +694,12 @@
 
   function bindEvents() {
     $("#request-button").addEventListener("click", requestSellerAccess);
-    $("#followers-button").addEventListener("click", () => toast("Followers: 0"));
+    $("#owner-add-toggle").addEventListener("click", () => {
+      const menu = $("#owner-add-menu");
+      menu.hidden = !menu.hidden;
+      $("#owner-add-toggle").setAttribute("aria-expanded", String(!menu.hidden));
+    });
+    $("#refresh-owner-catalog").addEventListener("click", () => void refreshOwnerCatalog(true));
     $("#refresh-orders").addEventListener("click", refreshOrders);
     $("#enable-order-alerts").addEventListener("click", async () => {
       if (!("Notification" in window)) {
@@ -562,6 +740,7 @@
       window.print();
       $("#packing-list-print").hidden = true;
     });
+    $("#refresh-reports").addEventListener("click", () => void refreshContentReports());
     $("#confirm-access").addEventListener("click", () => resolveRequest("confirm"));
     $("#block-access").addEventListener("click", () => resolveRequest("block"));
     $("#google-sign-in").addEventListener("click", async () => {
@@ -575,14 +754,25 @@
     document.addEventListener("click", (event) => {
       const target = event.target;
       if (!(target instanceof Element)) return;
+      if (!target.closest("#owner-add-actions")) {
+        $("#owner-add-menu").hidden = true;
+        $("#owner-add-toggle").setAttribute("aria-expanded", "false");
+      }
       const close = target.closest("[data-close]");
       if (close) closeModal(close.dataset.close);
+      if (target.closest("[data-owner-scroll-sellers]")) {
+        $("#owner-add-menu").hidden = true;
+        $("#owner-add-toggle").setAttribute("aria-expanded", "false");
+        $("#seller-access-section").scrollIntoView({ behavior: "smooth", block: "start" });
+      }
       const confirm = target.closest("[data-confirm-request]");
       if (confirm) openConfirm(confirm.dataset.confirmRequest);
       const block = target.closest("[data-block-seller]");
       if (block) void setSellerBlock(block.dataset.blockSeller, true);
       const unblock = target.closest("[data-unblock-seller]");
       if (unblock) void setSellerBlock(unblock.dataset.unblockSeller, false);
+      const report = target.closest("[data-report-action]");
+      if (report) void resolveContentReport(report.dataset.reportId, report.dataset.reportAction);
       const order = target.closest("[data-order-action]");
       if (order) void resolveOrder(order);
     });
@@ -592,7 +782,7 @@
     bindEvents();
     await initializeAuth();
     window.setInterval(() => {
-      if (state.firebaseUser) void refreshOwnerData();
+      if (state.isOwner) void refreshOwnerData();
     }, 15000);
   }
 

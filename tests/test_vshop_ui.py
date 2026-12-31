@@ -122,6 +122,42 @@ class VShopPageTests(unittest.TestCase):
         self.assertIn('order.paymentStatus === "PAYMENT_PENDING_VERIFICATION"', self.owner_js)
         self.assertIn("order.upiReference", self.owner_js)
 
+    def test_demo_upi_qr_is_unavailable_at_checkout(self):
+        self.assertIn('upiRadio.disabled = shopConfig.upiQrIsDemo', self.index)
+        self.assertIn('Choose Cash on Delivery.', (Path(__file__).resolve().parents[1] / "agent.py").read_text(
+            encoding="utf-8"
+        ))
+
+    def test_privacy_terms_and_authenticated_account_deletion_pages_exist(self):
+        root = Path(__file__).resolve().parents[1]
+        backend = (root / "agent.py").read_text(encoding="utf-8")
+        deletion_page = (root / "static" / "account-deletion.html").read_text(encoding="utf-8")
+        privacy_page = (root / "static" / "privacy.html").read_text(encoding="utf-8")
+        terms_page = (root / "static" / "terms.html").read_text(encoding="utf-8")
+        for route in ("/privacy", "/terms", "/account-deletion"):
+            with self.subTest(route=route):
+                self.assertIn(f'"{route}":', backend)
+        self.assertIn('fetch("/api/account/delete"', deletion_page)
+        self.assertIn('X-Firebase-ID-Token', deletion_page)
+        self.assertIn("within 30 days", privacy_page)
+        self.assertIn("vortexowner7@gmail.com", privacy_page)
+        self.assertIn("/api/moderation/reports", self.index)
+        self.assertIn("dataset.chatReport", self.index)
+        self.assertIn('id="moderation-owner-box"', self.owner_html)
+        self.assertIn("/api/vortex-owner/reports", self.owner_js)
+        self.assertIn("no cash value", terms_page)
+
+    def test_backup_policy_is_conditional_and_documents_retention_and_restore(self):
+        root = Path(__file__).resolve().parents[1]
+        privacy_page = (root / "static" / "privacy.html").read_text(encoding="utf-8")
+        readme = (root / "README.md").read_text(encoding="utf-8")
+        self.assertIn("When encrypted off-site backups are enabled", privacy_page)
+        self.assertIn("up to 395 days", privacy_page)
+        self.assertIn("VORTEX_BACKUP_ENCRYPTION_KEY", readme)
+        self.assertIn("30 dated daily objects and 12 monthly objects", readme)
+        self.assertIn("--confirm-replace", readme)
+        self.assertIn("COPY scripts/railway_data_backup.py", (root / "Dockerfile").read_text(encoding="utf-8"))
+
     def test_checkout_collects_buyer_selected_buldhana_delivery_date_and_slot(self):
         for marker in (
             'id="cart-delivery-date"',
@@ -185,6 +221,29 @@ class VShopPageTests(unittest.TestCase):
         self.assertIn('id="owner-main" hidden', self.owner_html)
         self.assertIn('const OWNER_EMAIL = "adityaking31443@gmail.com"', self.owner_js)
         self.assertIn("user?.uid === OWNER_UID", self.owner_js)
+
+    def test_delivery_desk_has_owner_quick_actions_and_live_verified_shop_shelves(self):
+        self.assertNotIn('id="followers-button"', self.owner_html)
+        self.assertNotIn(">Manage</button>", self.owner_html)
+        for marker in (
+            'id="owner-add-toggle"',
+            'data-owner-scroll-sellers',
+            'href="/?openSellerForm=1#shop"',
+            'id="owner-store-shelves"',
+            'id="refresh-owner-catalog"',
+        ):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, self.owner_html)
+        self.assertIn("requestButton.hidden = state.isOwner;", self.owner_js)
+        self.assertIn("if (state.isOwner) refreshes.push(refreshOwnerCatalog());", self.owner_js)
+        self.assertIn("if (state.isOwner) void refreshOwnerData();", self.owner_js)
+        self.assertIn("product.sellerVerified === true", self.owner_js)
+        self.assertIn("product.marketTier === marketTier", self.owner_js)
+        self.assertIn("const key = `${product.marketTier}|${product.sellerUid}`;", self.owner_js)
+        self.assertIn('row.className = "owner-shop-products";', self.owner_js)
+        self.assertIn("scroll-snap-type: x mandatory", (Path(__file__).resolve().parents[1] / "static" / "vortex-owner.css").read_text(
+            encoding="utf-8"
+        ))
 
     def test_direct_vshop_checkout_collects_contact_and_delivery_schedule(self):
         for marker in (

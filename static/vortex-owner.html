@@ -20,17 +20,23 @@
       </div>
     </div>
     <div class="owner-actions">
-      <button type="button" id="followers-button">Followers <span id="followers-count">0</span></button>
       <button type="button" id="request-button">Request</button>
+      <div class="owner-quick-actions" id="owner-add-actions" hidden>
+        <button type="button" id="owner-add-toggle" aria-expanded="false" aria-controls="owner-add-menu">＋ Add Seller / Product</button>
+        <div class="owner-add-menu" id="owner-add-menu" hidden>
+          <button type="button" data-owner-scroll-sellers>Review seller requests</button>
+          <a href="/?openSellerForm=1#shop">Add V-Shop product</a>
+        </div>
+      </div>
     </div>
   </header>
 
   <p class="owner-access-denied" id="owner-access-denied" role="status" hidden>This private delivery desk is available only to the configured Aditya owner account.</p>
 
   <main id="owner-main" hidden>
-    <section class="owner-box">
+    <section class="owner-box" id="seller-access-section">
       <header>
-        <div><h2>Approved Sellers / Access Control</h2><p>Confirm partner seller requests and block spam accounts.</p></div>
+        <div><h2>Seller Team · Buldhana Market</h2><p>Sellers sign in to VORTEX and request access; approve trusted partners here.</p></div>
         <span id="access-status" role="status"></span>
       </header>
       <div class="subsection">
@@ -45,6 +51,28 @@
         <h3>Blocked accounts</h3>
         <div id="blocked-sellers" class="seller-list"></div>
       </div>
+    </section>
+
+    <section class="owner-box" id="owner-catalog-section" aria-labelledby="owner-catalog-heading">
+      <header>
+        <div><h2 id="owner-catalog-heading">Seller Shops &amp; Products</h2><p>Live, verified seller listings · swipe each shop row.</p></div>
+        <div class="owner-order-controls">
+          <span id="owner-catalog-status" role="status" aria-live="polite">Loading seller shops…</span>
+          <button type="button" id="refresh-owner-catalog">Refresh shops</button>
+        </div>
+      </header>
+      <div class="owner-store-shelves" id="owner-store-shelves" aria-live="polite"></div>
+    </section>
+
+    <section class="owner-box" id="moderation-owner-box">
+      <header>
+        <div><h2>Safety Reports</h2><p>Private reports submitted from authenticated VORTEX chats.</p></div>
+        <div class="owner-order-controls">
+          <span id="moderation-status" role="status"></span>
+          <button type="button" id="refresh-reports">Refresh</button>
+        </div>
+      </header>
+      <div id="content-reports" class="report-list"></div>
     </section>
 
     <section class="owner-box" id="dispatch-owner-box">

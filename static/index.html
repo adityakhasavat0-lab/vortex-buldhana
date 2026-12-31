@@ -158,6 +158,9 @@
       .top-actions > .aditya-dispatch-button { order: 3; }
       .top-actions > #header-wallet-badge { order: 4; }
       .top-actions > #direct-chat { order: 5; }
+      .top-actions > #notification-bell,
+      .top-actions > #open-search,
+      .top-actions > #direct-chat { display: none !important; }
       .vortex-user-icon { position: relative; display: grid; width: 23px; height: 23px; place-items: center; }
       .vortex-user-icon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8; }
       .vortex-user-icon b { position: absolute; right: -4px; bottom: -3px; display: grid; width: 12px; height: 12px; place-items: center; border: 1px solid var(--surface); border-radius: 50%; background: var(--accent); color: #fff; font-size: 7px; line-height: 1; }
@@ -1656,6 +1659,7 @@
       .dm-thread-recipient-actions { display: flex; flex: 0 0 auto; gap: 6px; }
       .dm-thread-recipient-actions button { min-height: 30px; padding: 5px 9px; border: 1px solid #ffffff26; border-radius: 999px; background: #ffffff0d; color: #eee; cursor: pointer; font: inherit; font-size: 10px; }
       .dm-thread-recipient-actions button[data-chat-block] { color: #ff9eae; }
+      .dm-thread-recipient-actions button[data-chat-report] { color: #e8c7ff; }
       .dm-typing-status { min-height: 16px; padding: 3px 12px; color: #8de9f1; font-size: 11px; }
       .dm-block-notice { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 11px; border: 1px solid #ff8ca655; border-radius: 10px; background: #401c2a88; color: #ffd5df; font-size: 11px; }
       .dm-block-notice button { min-height: 30px; padding: 5px 9px; border: 1px solid #ff8ca655; border-radius: 8px; background: #6b273e; color: white; cursor: pointer; font: inherit; font-size: 10px; }
@@ -2955,7 +2959,9 @@
     .home-trust-strip { display: flex; min-width: 0; align-items: center; justify-content: center; gap: 8px; padding: 9px 12px; border: 1px solid #50e4a644; border-radius: 999px; background: linear-gradient(90deg, #15352d, #172b31, #201934); color: #d4ffe8; box-shadow: 0 0 18px #50e4a616; font-size: 10px; font-weight: 750; text-align: center; }
     .home-trust-strip i { margin: 0 3px; color: #8fe8be; font-style: normal; }
     .home-trust-icon { color: #95f0c1; font-size: 14px; }
-    .home-hero { min-width: 0; overflow: hidden; border: 1px solid var(--border); border-radius: 20px; background: var(--surface); box-shadow: var(--card-glow); }
+    .home-hero { position: relative; min-width: 0; overflow: hidden; border: 1px solid var(--border); border-radius: 20px; background: var(--surface); box-shadow: var(--card-glow); }
+    .home-marketing-upload { position: absolute; z-index: 3; top: 11px; right: 11px; display: grid; width: 35px; height: 35px; place-items: center; border: 1px solid #c4b5fd88; border-radius: 12px; background: linear-gradient(145deg, #7c3aed, #0891b2); color: #fff; cursor: pointer; font: inherit; font-size: 21px; font-weight: 800; box-shadow: 0 0 20px #8b5cf633; }
+    .home-marketing-upload[hidden] { display: none !important; }
     .home-hero-track { display: flex; overflow-x: auto; overscroll-behavior-inline: contain; scroll-snap-type: x mandatory; scrollbar-width: none; touch-action: pan-x pan-y; }
     .home-hero-track::-webkit-scrollbar, .home-category-chips::-webkit-scrollbar { display: none; }
     .home-hero-card { position: relative; display: grid; flex: 0 0 100%; min-width: 0; min-height: 224px; align-content: space-between; justify-items: start; gap: 14px; overflow: hidden; padding: 20px; scroll-snap-align: start; isolation: isolate; }
@@ -2988,14 +2994,23 @@
     .home-section-heading > span { flex: 0 0 auto; color: var(--muted); font-size: 8px; }
     .home-category-chips { display: flex; gap: 7px; overflow-x: auto; margin-top: 9px; padding: 1px 1px 4px; scrollbar-width: none; overscroll-behavior-inline: contain; }
     .home-category-chips button { display: flex; flex: 0 0 auto; min-height: 32px; align-items: center; gap: 6px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 20px; background: var(--surface); color: var(--text); cursor: pointer; font: inherit; font-size: 9px; font-weight: 750; white-space: nowrap; }
+    .home-category-chips button[aria-pressed="true"] { border-color: #a78bfa; background: #7c3aed38; color: #e9ddff; }
     .home-category-chips button span { color: #b8a5ff; font-size: 12px; }
     .home-products-section, .home-social-section { min-width: 0; padding: 13px; border: 1px solid var(--border); border-radius: 16px; background: linear-gradient(135deg, #111521, var(--surface)); box-shadow: var(--card-glow); }
     .home-live-label { display: flex; align-items: center; gap: 5px; color: #7ce8b3 !important; font-weight: 900; letter-spacing: .08em; }
     .home-live-label i { width: 6px; height: 6px; border-radius: 50%; background: #55e8a1; box-shadow: 0 0 8px #55e8a1; }
     .home-products-status { margin: 10px 0 0; color: var(--muted); font-size: 10px; }
     .home-retry-button { margin-top: 8px; padding: 6px 9px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-raised); color: var(--text); cursor: pointer; font: inherit; font-size: 9px; }
-    .home-products-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
-    .home-product-card { display: grid; min-width: 0; overflow: hidden; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-raised); }
+    .home-products-grid { display: grid; gap: 12px; margin-top: 10px; }
+    .home-market-shelves { display: grid; gap: 10px; min-width: 0; padding: 11px; border: 1px solid var(--border); border-radius: 13px; background: #090b1299; }
+    .home-market-shelves > header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .home-market-shelves > header strong { font-size: 11px; }
+    .home-market-shelves > header span { color: var(--muted); font-size: 8px; }
+    .home-category-shelf { display: grid; gap: 7px; min-width: 0; }
+    .home-category-shelf h3 { margin: 0; color: #ded5ff; font-size: 10px; }
+    .home-product-row { display: flex; gap: 8px; overflow-x: auto; overscroll-behavior-inline: contain; padding: 1px 1px 5px; scroll-snap-type: x mandatory; scrollbar-width: none; touch-action: pan-x pan-y; }
+    .home-product-row::-webkit-scrollbar { display: none; }
+    .home-product-card { display: grid; flex: 0 0 142px; min-width: 0; overflow: hidden; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-raised); scroll-snap-align: start; }
     .home-product-media { position: relative; display: grid; overflow: hidden; aspect-ratio: 1 / 1; place-items: center; background: radial-gradient(circle at 50% 38%, #39324e, #191923 68%); color: #c4b5fd; }
     .home-product-media img { display: block; width: 100%; height: 100%; object-fit: cover; }
     .home-product-placeholder { font-size: 29px; }
@@ -3029,7 +3044,7 @@
       .home-hero-card { min-height: 270px; padding: 28px; }
       .home-market-grid { gap: 14px; }
       .home-market-card { min-height: 154px; padding: 16px; }
-      .home-products-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+      .home-product-card { flex-basis: 166px; }
       .home-products-section, .home-social-section { padding: 17px; }
     }
     @media (max-width: 620px) {
@@ -3323,6 +3338,7 @@
             </div>
 
             <section class="home-hero" aria-label="VORTEX offers">
+              <button type="button" class="home-marketing-upload" id="home-marketing-upload" aria-label="Upload a marketing product" title="Upload a marketing product" hidden>＋</button>
               <div class="home-hero-track" id="home-hero-track">
                 <article class="home-hero-card home-hero-local" data-home-hero-slide="0">
                   <span class="home-hero-kicker">YOUR TOWN. YOUR MARKET.</span>
@@ -3368,16 +3384,17 @@
             <section class="home-shortcuts" aria-labelledby="home-shortcuts-title">
               <div class="home-section-heading"><h2 id="home-shortcuts-title">Shop by category</h2><span>Quick picks</span></div>
               <div class="home-category-chips" role="group" aria-label="V-Shop category shortcuts">
-                <button type="button" data-home-trending="true"><span aria-hidden="true">↗</span> Trending</button>
+                <button type="button" data-home-trending="true" aria-pressed="true"><span aria-hidden="true">↗</span> Trending</button>
                 <button type="button" data-home-category="Electronics"><span aria-hidden="true">⌘</span> Electronics</button>
                 <button type="button" data-home-category="Fashion"><span aria-hidden="true">◇</span> Fashion</button>
                 <button type="button" data-home-category="Second-Hand"><span aria-hidden="true">◉</span> Second-Hand</button>
+                <button type="button" data-home-category="Homemade"><span aria-hidden="true">✦</span> Homemade</button>
               </div>
             </section>
 
             <section class="home-products-section" aria-labelledby="home-products-title">
-              <div class="home-section-heading"><div><h2 id="home-products-title">Trending in Buldhana</h2><p>Top-selling picks from VORTEX sellers</p></div><span class="home-live-label"><i></i> LIVE</span></div>
-              <p class="home-products-status" id="home-products-status" role="status" aria-live="polite">Loading trending picks…</p>
+              <div class="home-section-heading"><div><h2 id="home-products-title">Buldhana Market Picks</h2><p>Swipe through verified Local and Premium shops</p></div></div>
+              <p class="home-products-status" id="home-products-status" role="status" aria-live="polite">Loading Buldhana shop shelves…</p>
               <button type="button" class="home-retry-button" id="home-products-retry" hidden>Try again</button>
               <div class="home-products-grid" id="home-products-grid" aria-live="polite"></div>
               <article class="home-empty-state" id="home-products-empty" hidden>
@@ -4201,11 +4218,16 @@
                 <div class="settings-actions">
                   <button type="button" id="add-account-button">Add / Switch Account</button>
                 </div>
+                <div class="settings-actions">
+                  <button type="button" id="delete-account-button" class="settings-danger">Delete my VORTEX account</button>
+                  <a href="/account-deletion" target="_blank" rel="noopener">Account deletion help</a>
+                </div>
               </fieldset>
               <fieldset class="settings-group">
                 <legend>Privacy</legend>
                 <label><input type="checkbox" name="privateProfile"> Private profile</label>
                 <label><input type="checkbox" name="notifications"> Activity notifications</label>
+                <p class="settings-note">Read the <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a> and <a href="/terms" target="_blank" rel="noopener">Terms of Service</a>.</p>
               </fieldset>
               <fieldset class="settings-group">
                 <legend>App Preferences</legend>
@@ -4396,7 +4418,7 @@
             </div>
             <div class="cart-payment-options" role="group" aria-label="Payment mode">
               <label><input type="radio" name="cart-payment" value="COD" checked> Cash on Delivery (COD)</label>
-              <label><input type="radio" name="cart-payment" value="UPI_QR"> UPI QR</label>
+              <label><input type="radio" name="cart-payment" value="UPI_QR"><span id="cart-upi-option-label">UPI QR</span></label>
             </div>
             <section class="cart-upi-qr-panel" id="cart-upi-qr-panel" aria-label="UPI payment QR" hidden>
               <img id="cart-upi-qr-image" alt="Owner-configured UPI payment QR">
@@ -4411,7 +4433,7 @@
             <label class="cart-upi-reference" id="cart-upi-reference-label" for="cart-upi-reference" hidden>Optional UTR / payment reference
               <input id="cart-upi-reference" maxlength="50" pattern="[A-Za-z0-9/-]{1,50}" autocomplete="off" placeholder="Enter UTR after paying">
             </label>
-            <p class="cart-checkout-help">UPI orders remain PAYMENT_PENDING_VERIFICATION until checked by the owner; never marked paid automatically. You can switch back to COD before placing your order. Delivery is limited to Buldhana PIN 443001.</p>
+            <p class="cart-checkout-help" id="cart-checkout-help"></p>
             <p id="cart-checkout-status" role="status" aria-live="polite"></p>
             <button type="submit" id="cart-checkout-submit">Place order</button>
           </form>
@@ -5153,6 +5175,21 @@
             && pathPattern.test(mediaUrl.pathname);
         } catch (error) {
           return false;
+        }
+      }
+      async function submitChatUserReport(thread) {
+        const reason = window.prompt(
+          `Why are you reporting @${thread.username.replace(/^profile:/, "")}? Include a brief safety concern.`,
+        );
+        if (reason === null) return;
+        try {
+          await guestApiFetch("/api/moderation/reports", {
+            method: "POST",
+            body: JSON.stringify({ targetUid: thread.userId, reason }),
+          });
+          showReelFeedback("Safety report sent to the VORTEX owner.");
+        } catch (error) {
+          showReelFeedback(`Could not send this safety report: ${error.message}`);
         }
       }
 
@@ -16904,6 +16941,13 @@
           blockButton.disabled = blockedByOther;
           blockButton.setAttribute("aria-label", blockedByOther ? "This user has blocked this conversation" : threadBlocked ? "Unblock this user" : "Block this user");
           recipientActions.append(blockButton);
+          if (thread.firebaseConversationId && thread.userId && thread.userId !== firebaseUserId) {
+            const reportButton = document.createElement("button");
+            reportButton.type = "button";
+            reportButton.dataset.chatReport = "true";
+            reportButton.textContent = "Report user";
+            recipientActions.append(reportButton);
+          }
           recipient.append(recipientActions);
           if (!canCall) {
             const callNote = document.createElement("p");
@@ -20609,6 +20653,20 @@
           return card;
         }
 
+        function appendHomeProductShelf(parent, title, products) {
+          if (!products.length) return;
+          const shelf = document.createElement("section");
+          shelf.className = "home-category-shelf";
+          const heading = document.createElement("h3");
+          heading.textContent = title;
+          const row = document.createElement("div");
+          row.className = "home-product-row";
+          row.setAttribute("aria-label", `${title} products`);
+          products.slice(0, 8).forEach((product) => row.append(createHomeProductCard(product)));
+          shelf.append(heading, row);
+          parent.append(shelf);
+        }
+
         async function loadHomeProducts() {
           const requestId = ++homeProductRequestId;
           const status = document.querySelector("#home-products-status");
@@ -20616,37 +20674,77 @@
           const grid = document.querySelector("#home-products-grid");
           const empty = document.querySelector("#home-products-empty");
           status.hidden = false;
-          status.textContent = "Loading trending picks…";
+          status.textContent = "Loading Buldhana shop shelves…";
           retry.hidden = true;
           empty.hidden = true;
           grid.replaceChildren();
           homeProductsById.clear();
           try {
-            const response = await fetch(
-              "/api/shop/products?featured=1&trending=1&limit=4&offset=0",
-              { cache: "no-store" },
-            );
-            const result = await readVortexApiJson(response, "Trending products");
-            if (!Array.isArray(result.products)) throw new Error("The trending products response is invalid.");
+            const markets = [
+              { tier: "local", label: "Local Market" },
+              { tier: "premium", label: "Premium Market" },
+            ];
+            const marketProducts = await Promise.all(markets.map(async (market) => {
+              const params = new URLSearchParams({
+                featured: "1",
+                trending: "1",
+                marketTier: market.tier,
+                limit: "48",
+                offset: "0",
+              });
+              const response = await fetch(`/api/shop/products?${params}`, { cache: "no-store" });
+              const result = await readVortexApiJson(response, `${market.label} products`);
+              if (!Array.isArray(result.products)) {
+                throw new Error(`The ${market.label} product response is invalid.`);
+              }
+              return { ...market, products: result.products };
+            }));
             if (requestId !== homeProductRequestId) return;
-            const products = result.products.filter((product) =>
-              product && typeof product.id === "string"
-              && /^shop-[a-f0-9]{32}$/.test(product.id)
-              && product.isDemo !== true);
-            if (!products.length) {
+            let totalProducts = 0;
+            marketProducts.forEach((market) => {
+              const products = market.products.filter((product) =>
+                product && typeof product.id === "string"
+                && /^shop-[a-f0-9]{32}$/.test(product.id)
+                && product.marketTier === market.tier
+                && product.sellerVerified === true
+                && product.isDemo !== true);
+              if (!products.length) return;
+              totalProducts += products.length;
+              const section = document.createElement("section");
+              section.className = "home-market-shelves";
+              section.dataset.homeMarketShelves = market.tier;
+              const header = document.createElement("header");
+              const marketName = document.createElement("strong");
+              marketName.textContent = market.label;
+              const count = document.createElement("span");
+              count.textContent = `${products.length} verified pick${products.length === 1 ? "" : "s"}`;
+              header.append(marketName, count);
+              section.append(header);
+              products.forEach((product) => homeProductsById.set(product.id, product));
+              appendHomeProductShelf(section, `Trending in ${market.label}`, products);
+              [
+                ["Fashion", "Fashion"],
+                ["Electronics", "Electronics"],
+                ["Homemade", "Homemade"],
+              ].forEach(([category, label]) => {
+                appendHomeProductShelf(
+                  section,
+                  `${label} · ${market.label}`,
+                  products.filter((product) => product.category === category),
+                );
+              });
+              grid.append(section);
+            });
+            if (!totalProducts) {
               status.hidden = true;
               empty.hidden = false;
               return;
             }
-            products.forEach((product) => {
-              homeProductsById.set(product.id, product);
-              grid.append(createHomeProductCard(product));
-            });
             status.hidden = true;
           } catch (error) {
             if (requestId !== homeProductRequestId) return;
-            console.warn("Could not load VORTEX Home trending products; showing a retry state.", error);
-            status.textContent = `Trending products could not load: ${error.message}`;
+            console.warn("Could not load VORTEX Home market shelves; showing a retry state.", error);
+            status.textContent = `Market shelves could not load: ${error.message}`;
             retry.hidden = false;
           }
         }
@@ -20756,6 +20854,12 @@
             const button = document.querySelector(`#${id}`);
             if (button) button.hidden = !canSell;
           });
+          document.querySelector("#home-marketing-upload").hidden = !ownerIdentity;
+          if (ownerIdentity && currentView === "shop"
+              && new URLSearchParams(window.location.search).get("openSellerForm") === "1") {
+            history.replaceState(history.state, "", `${window.location.pathname}#shop`);
+            requestAnimationFrame(() => void openShopSellModal());
+          }
         }
 
         const guestStorageKeys = {
@@ -21703,10 +21807,19 @@
               document.querySelector("#cart-delivery-address").value =
                 guestState.addresses[0].text;
             }
+            const upiRadio = document.querySelector('input[name="cart-payment"][value="UPI_QR"]');
+            upiRadio.disabled = shopConfig.upiQrIsDemo;
+            document.querySelector("#cart-upi-option-label").textContent = shopConfig.upiQrIsDemo
+              ? "UPI QR (not available yet)"
+              : "UPI QR";
+            document.querySelector("#cart-checkout-help").textContent = shopConfig.upiQrIsDemo
+              ? "UPI is unavailable until the owner configures a real merchant QR. Choose COD. Delivery is limited to Buldhana PIN 443001."
+              : "UPI orders remain PAYMENT_PENDING_VERIFICATION until checked by the owner; never marked paid automatically. Delivery is limited to Buldhana PIN 443001.";
             const payment = document.querySelector(
               `input[name="cart-payment"][value="${guestState.payment === "UPI" ? "UPI_QR" : "COD"}"]`,
             );
-            if (payment) payment.checked = true;
+            if (payment && !payment.disabled) payment.checked = true;
+            if (upiRadio.disabled) document.querySelector('input[name="cart-payment"][value="COD"]').checked = true;
             const subtotal = selected.reduce((total, item) =>
               total + (Number(guestCartResolvedProduct(item, productMap)?.pricePaise) || 0) * item.quantity, 0);
             const fee = subtotal > 0 && subtotal < 19_900 ? 1_500 : 0;
@@ -22083,6 +22196,12 @@
           homeView.addEventListener("click", (event) => {
             const target = event.target instanceof Element ? event.target : null;
             if (!target) return;
+            if (target.closest("#home-marketing-upload")) {
+              if (!guestOwnerIdentity()) return;
+              showView("shop");
+              void openShopSellModal();
+              return;
+            }
             const heroShop = target.closest("[data-home-shop]");
             if (heroShop) {
               const market = heroShop.dataset.homeShop;
@@ -22097,6 +22216,9 @@
             const trendingShortcut = target.closest("[data-home-trending]");
             const categoryShortcut = target.closest("[data-home-category]");
             if (trendingShortcut || categoryShortcut) {
+              homeView.querySelectorAll(".home-category-chips button").forEach((button) => {
+                button.setAttribute("aria-pressed", String(button === trendingShortcut || button === categoryShortcut));
+              });
               openShopFilter("local", categoryShortcut?.dataset.homeCategory || "", Boolean(trendingShortcut));
               return;
             }
@@ -28138,6 +28260,57 @@
           }
           openAuthModal("Sign in to add or switch to another local account.", "login");
         });
+        document.querySelector("#delete-account-button").addEventListener("click", async (event) => {
+          if (!hasConnectedFirebaseAccount()) {
+            if (!requireActivation("Delete your VORTEX account")) return;
+            if (!hasConnectedFirebaseAccount()) return;
+          }
+          const confirmed = window.confirm(
+            "Permanently delete this VORTEX account? Your profile, user content, listings, and media will be removed. Active shop orders will be cancelled and identifying details removed; legally required order records may be retained in anonymized form."
+          );
+          if (!confirmed) return;
+          const button = event.currentTarget;
+          const deletedUid = firebaseUserId;
+          button.disabled = true;
+          try {
+            const response = await fetch("/api/account/delete", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ confirm: true }),
+              cache: "no-store"
+            });
+            let result;
+            try {
+              result = await response.json();
+            } catch (error) {
+              throw new Error(`The account deletion service returned invalid JSON: ${error.message}`);
+            }
+            if (!response.ok || result.deleted !== true) {
+              throw new Error(result.error || `Account deletion failed (${response.status}).`);
+            }
+            accountRegistry.accounts = accountRegistry.accounts.filter((account) => account.id !== deletedUid);
+            accountRegistry.activeId = "guest";
+            localStorage.removeItem(`${demoAllocationStorageKey}:${deletedUid}`);
+            localStorage.removeItem(`${demoInstallKeyStorageKey}:${deletedUid}`);
+            persistAccountRegistry();
+            let signOutError = "";
+            try {
+              await window.VortexFirebaseAuth.signOutCurrentUser();
+            } catch (error) {
+              console.error("The VORTEX account was deleted, but this device could not sign out.", error);
+              signOutError = ` Close VORTEX and reopen it to finish signing out: ${error.message}`;
+            }
+            clearLocalAuthentication();
+            showReelFeedback(
+              `Your VORTEX account has been deleted and ${result.anonymizedOrderRecords} order record(s) anonymized.${signOutError}`
+            );
+          } catch (error) {
+            console.error("Could not delete the signed-in VORTEX account.", error);
+            showReelFeedback(`Account deletion failed: ${error.message}`);
+          } finally {
+            button.disabled = false;
+          }
+        });
         document.querySelector("#factory-reset-button").addEventListener("click", async () => {
           const confirmed = window.confirm(
             "Reset all Vortex app data on this device? This removes local profiles, settings, posts, V-Coins, store activity, AI state, and Live history. This cannot be undone."
@@ -28538,6 +28711,7 @@
           const profileSetupButton = target?.closest("[data-firebase-profile-setup]");
           const callButton = target?.closest("[data-rtc-call]");
           const chatBlockButton = target?.closest("[data-chat-block]");
+          const chatReportButton = target?.closest("[data-chat-report]");
           const chatUnblockButton = target?.closest("[data-chat-unblock]");
           const chatContinueButton = target?.closest("[data-chat-continue]");
           const emojiToggle = target?.closest("[data-dm-emoji-toggle]");
@@ -28553,6 +28727,10 @@
             const thread = dmThreads.find((item) => item.userId === activeChatUserId)
               || dmThreads.find((item) => item.username === activeMessageThread);
             if (thread) openDmBlockDialog(thread);
+          } else if (chatReportButton) {
+            const thread = dmThreads.find((item) => item.userId === activeChatUserId)
+              || dmThreads.find((item) => item.username === activeMessageThread);
+            if (thread) void submitChatUserReport(thread);
           } else if (chatUnblockButton) {
             const thread = dmThreads.find((item) => item.userId === activeChatUserId)
               || dmThreads.find((item) => item.username === activeMessageThread);
