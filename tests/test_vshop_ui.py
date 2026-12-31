@@ -82,10 +82,20 @@ class VShopPageTests(unittest.TestCase):
         self.assertIn("button.disabled = true;", approval)
         self.assertIn('button.setAttribute("aria-busy", "true");', approval)
         self.assertIn("Seller approved. Their V-Shop panel is now enabled.", approval)
+        self.assertIn('$("#access-status").textContent = `Seller request update failed:', approval)
         self.assertIn('data-approve-request="${request.id}">Approve</button>', self.owner_js)
-        self.assertIn('resolveRequest("confirm", approveRequest.dataset.approveRequest, approveRequest)', self.owner_js)
+        self.assertIn('approveButton.addEventListener("click"', self.owner_js)
+        self.assertIn('resolveRequest("confirm", request.id, approveButton)', self.owner_js)
         self.assertIn('data-block-request="${request.id}">Block</button>', self.owner_js)
+        self.assertIn('row.querySelector("[data-block-request]").addEventListener("click"', self.owner_js)
         self.assertNotIn('id="confirm-access"', self.owner_html)
+
+    def test_owner_poll_keeps_unchanged_seller_request_buttons_attached(self):
+        refresh = self.owner_js.split("async function refreshSellerAccess()", 1)[1]
+        refresh = refresh.split("async function readSellerImage", 1)[0]
+        self.assertIn("sellerStateRendered: false,", self.owner_js)
+        self.assertIn("JSON.stringify(state.sellerState) !== JSON.stringify(nextSellerState)", refresh)
+        self.assertIn("state.sellerStateRendered = true;", refresh)
 
     def test_checkout_ui_uses_server_delivery_policy_for_cart_and_single_item(self):
         self.assertIn("freeDeliveryThresholdPaise: 19900", self.index)

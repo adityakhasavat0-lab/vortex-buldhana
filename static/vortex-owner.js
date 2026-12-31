@@ -9,6 +9,7 @@
     firebaseUser: null,
     ownerUid: "",
     pendingRequestId: "",
+    sellerStateRendered: false,
     sellerState: { requests: [], approved: [], blocked: [], sellerProfiles: [], notifications: [] },
     reports: [],
     orders: [],
@@ -169,6 +170,11 @@
           <button type="button" class="accept" data-approve-request="${request.id}">Approve</button>
           <button type="button" class="block" data-block-request="${request.id}">Block</button>
         </div>`;
+      const approveButton = row.querySelector("[data-approve-request]");
+      approveButton.addEventListener("click", () =>
+        void resolveRequest("confirm", request.id, approveButton));
+      row.querySelector("[data-block-request]").addEventListener("click", () =>
+        openBlockConfirm(request.id));
       pending.append(row);
     });
 
@@ -713,14 +719,19 @@
   async function refreshSellerAccess() {
     try {
       const result = await apiFetch("/api/vortex-owner/seller-access");
-      state.sellerState = {
+      const nextSellerState = {
         requests: Array.isArray(result.requests) ? result.requests : [],
         approved: Array.isArray(result.approved) ? result.approved : [],
         blocked: Array.isArray(result.blocked) ? result.blocked : [],
         sellerProfiles: Array.isArray(result.sellerProfiles) ? result.sellerProfiles : [],
         notifications: Array.isArray(result.notifications) ? result.notifications : [],
       };
-      renderSellerAccess();
+      if (!state.sellerStateRendered
+          || JSON.stringify(state.sellerState) !== JSON.stringify(nextSellerState)) {
+        state.sellerState = nextSellerState;
+        renderSellerAccess();
+        state.sellerStateRendered = true;
+      }
       $("#access-status").textContent =
         `${state.sellerState.requests.length} pending · ${state.sellerState.notifications.length} notification${state.sellerState.notifications.length === 1 ? "" : "s"}`;
     } catch (error) {
@@ -983,6 +994,9 @@
     button.disabled = true;
     button.setAttribute("aria-busy", "true");
     button.textContent = action === "confirm" ? "Approving…" : "Blocking…";
+    $("#access-status").textContent = action === "confirm"
+      ? "Approving seller request…"
+      : "Blocking seller request…";
     try {
       const result = await apiFetch(
         `/api/vortex-owner/seller-access/requests/${selectedRequestId}/${action}`,
@@ -997,6 +1011,8 @@
       toast(action === "confirm" ? "Seller approved. Their V-Shop panel is now enabled." : "Seller request blocked.");
       await refreshSellerAccess();
     } catch (error) {
+      console.error("Could not resolve seller-access request.", error);
+      $("#access-status").textContent = `Seller request update failed: ${error.message}`;
       toast(error.message);
     } finally {
       button.disabled = false;
@@ -1171,16 +1187,6 @@
       const ownerProfile = target.closest("[data-owner-profile-action]");
       if (ownerProfile) {
         void resolveSellerProfile(ownerProfile.dataset.ownerProfileId, ownerProfile.dataset.ownerProfileAction);
-      }
-      const approveRequest = target.closest("[data-approve-request]");
-      if (approveRequest) {
-        void resolveRequest("confirm", approveRequest.dataset.approveRequest, approveRequest);
-        return;
-      }
-      const blockRequest = target.closest("[data-block-request]");
-      if (blockRequest) {
-        openBlockConfirm(blockRequest.dataset.blockRequest);
-        return;
       }
       const block = target.closest("[data-block-seller]");
       if (block) void setSellerBlock(block.dataset.blockSeller, true);
