@@ -68,6 +68,32 @@
       <div class="owner-store-shelves" id="owner-store-shelves" aria-live="polite"></div>
     </section>
 
+    <section class="owner-box" id="owner-finance-section" aria-labelledby="owner-finance-heading">
+      <header>
+        <div><h2 id="owner-finance-heading">Seller Settlements &amp; Delivery Payroll</h2><p>Auditable balances · only delivered and payment-confirmed orders become seller payable.</p></div>
+        <button type="button" id="refresh-owner-finance">Refresh ledger</button>
+      </header>
+      <div class="subsection">
+        <h3>Seller balances</h3>
+        <div id="owner-seller-finance" class="finance-list" aria-live="polite"></div>
+      </div>
+      <div class="subsection">
+        <h3>Delivery team · <span id="payroll-period"></span></h3>
+        <form id="rider-create-form" class="finance-form">
+          <label>Rider name<input name="name" maxlength="80" required></label>
+          <label>Mobile number<input name="phone" type="tel" inputmode="numeric" maxlength="10" pattern="[6-9][0-9]{9}" required></label>
+          <label>Monthly salary (₹)<input name="monthlySalaryRupees" type="number" min="0" max="1000000" step="0.01" value="0" required></label>
+          <button type="submit" class="accept">Add delivery rider</button>
+        </form>
+        <div id="owner-rider-finance" class="finance-list" aria-live="polite"></div>
+      </div>
+      <div class="subsection">
+        <h3>Recent recorded payouts</h3>
+        <div id="owner-finance-history" class="finance-list" aria-live="polite"></div>
+        <p class="finance-note">Payout and salary entries record payments you have already made; they do not initiate bank transfers. COD is not seller-payable until cash is reconciled at the VORTEX Center.</p>
+      </div>
+    </section>
+
     <section class="owner-box" id="moderation-owner-box">
       <header>
         <div><h2>Safety Reports</h2><p>Private reports submitted from authenticated VORTEX chats.</p></div>

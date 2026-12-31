@@ -22,6 +22,7 @@
   const $$ = (selector) => [...document.querySelectorAll(selector)];
   const auth = window.VortexFirebaseAuth;
   let phoneVerificationId = "";
+  let nativeApiBaseUrlPromise;
 
   function readJson(key, fallback) {
     try {
@@ -86,7 +87,28 @@
       const token = await auth.getIdToken();
       headers.set("Authorization", `Bearer ${token}`);
     }
-    const response = await fetch(path, { ...options, headers, cache: "no-store" });
+    let requestUrl = path;
+    if (window.Capacitor?.isNativePlatform?.() === true) {
+      if (!nativeApiBaseUrlPromise) {
+        nativeApiBaseUrlPromise = fetch("/vortex-config.json", { cache: "no-store" })
+          .then(async (configResponse) => {
+            if (!configResponse.ok) {
+              throw new Error(`VORTEX API config could not be loaded (${configResponse.status}).`);
+            }
+            const config = await configResponse.json();
+            if (typeof config.apiBaseUrl !== "string" || !config.apiBaseUrl) {
+              throw new Error("The packaged VORTEX API URL is missing.");
+            }
+            const apiBaseUrl = new URL(config.apiBaseUrl);
+            if (apiBaseUrl.protocol !== "https:") {
+              throw new Error("The packaged VORTEX API URL must use HTTPS.");
+            }
+            return apiBaseUrl;
+          });
+      }
+      requestUrl = new URL(path, await nativeApiBaseUrlPromise).href;
+    }
+    const response = await fetch(requestUrl, { ...options, headers, cache: "no-store" });
     let result;
     try {
       result = await response.json();
@@ -153,7 +175,7 @@
 
   async function loadConfig() {
     try {
-      state.config = await (await fetch("/api/shop/config", { cache: "no-store" })).json();
+      state.config = await apiFetch("/api/shop/config");
     } catch {
       state.config = { city: "Buldhana", pinCode: "443001", deliveryFeePaise: 5000 };
     }
@@ -164,7 +186,7 @@
     if (state.category !== "All") params.set("category", state.category);
     if (state.marketTier) params.set("marketTier", state.marketTier);
     if (state.query) params.set("q", state.query);
-    const result = await fetch(`/api/shop/products?${params}`, { cache: "no-store" }).then((response) => response.json());
+    const result = await apiFetch(`/api/shop/products?${params}`);
     if (!result.products) throw new Error(result.error || "Products could not be loaded.");
     state.products = result.products;
     renderProducts();
@@ -390,7 +412,7 @@
       if (paymentMethod === "RAZORPAY") {
         const payment = await apiFetch("/api/marketplace/payment/order", {
           method: "POST",
-          body: JSON.stringify({ amountPaise: cartTotal() }),
+          body: JSON.stringify({ productIds: state.cart }),
         });
         if (!window.Razorpay) throw new Error("Razorpay Checkout could not load.");
         const checkout = new window.Razorpay({
@@ -675,6 +697,13 @@
     renderCategories();
     bindEvents();
     await loadConfig();
+    try {
+      const paymentConfig = await apiFetch("/api/marketplace/payment/config");
+      $("#payment-razorpay-option").hidden = paymentConfig.razorpayAvailable !== true;
+    } catch (error) {
+      $("#payment-razorpay-option").hidden = true;
+      console.error("Razorpay is unavailable because payment configuration could not be checked.", error);
+    }
     await initializeAuth();
     try {
       await loadProducts();

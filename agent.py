@@ -5,6 +5,7 @@ import base64
 import errno
 import difflib
 import datetime
+from decimal import Decimal, InvalidOperation
 from email.message import EmailMessage
 import gzip
 from html.parser import HTMLParser
@@ -145,6 +146,24 @@ def nearest_shop_area_zone(latitude, longitude):
     return min(SHOP_AREA_ZONES, key=distance_squared)[0]
 
 
+def parse_rupees_to_paise(value, label, allow_zero=False, maximum_paise=100_000_000):
+    if isinstance(value, bool) or value is None:
+        raise ValueError(f"Enter a valid {label} amount in rupees.")
+    try:
+        amount = Decimal(str(value).strip())
+    except (InvalidOperation, ValueError):
+        raise ValueError(f"Enter a valid {label} amount in rupees.") from None
+    if not amount.is_finite() or amount < 0 or (amount == 0 and not allow_zero):
+        raise ValueError(f"Enter a valid {label} amount in rupees.")
+    try:
+        paise = int(amount.quantize(Decimal("0.01")) * 100)
+    except InvalidOperation:
+        raise ValueError(f"Enter a valid {label} amount in rupees.") from None
+    if amount != Decimal(paise) / 100 or paise > maximum_paise:
+        raise ValueError(f"The {label} amount is outside the supported range.")
+    return paise
+
+
 def read_local_demo_profiles(path=LOCAL_DEMO_PROFILES_PATH):
     catalog = json.loads(path.read_text(encoding="utf-8"))
     if (
@@ -267,6 +286,9 @@ APP_UPDATE_QR_PATH = ROOT / "data" / "vortex-app-qr.png"
 PWA_ASSETS = {
     "/manifest.json": ("manifest.json", "application/manifest+json; charset=utf-8", "no-cache"),
     "/sw.js": ("sw.js", "application/javascript; charset=utf-8", "no-cache"),
+    "/privacy": ("privacy.html", "text/html; charset=utf-8", "no-cache"),
+    "/terms": ("terms.html", "text/html; charset=utf-8", "no-cache"),
+    "/account-deletion": ("account-deletion.html", "text/html; charset=utf-8", "no-cache"),
     "/aadi-assistant.css": ("aadi-assistant.css", "text/css; charset=utf-8", "no-cache"),
     "/aadi-assistant.js": ("aadi-assistant.js", "application/javascript; charset=utf-8", "no-cache"),
     "/aadi-embed.css": ("aadi-assistant.css", "text/css; charset=utf-8", "no-cache"),
@@ -816,8 +838,122 @@ def initialize_database():
                 status TEXT NOT NULL DEFAULT 'Awaiting local delivery assignment',
                 commission_paise INTEGER NOT NULL DEFAULT 0 CHECK (commission_paise >= 0),
                 returned_at INTEGER,
+                delivery_rider_id TEXT NOT NULL DEFAULT '',
+                delivery_rider_name TEXT NOT NULL DEFAULT '',
+                cash_handover_at INTEGER,
+                cash_handover_by TEXT NOT NULL DEFAULT '',
                 created_at INTEGER NOT NULL
             )
+            """
+        )
+        connection.execute(
+            """
+            CREATE TABLE IF NOT EXISTS vortex_seller_ledger (
+                id TEXT PRIMARY KEY,
+                seller_uid TEXT NOT NULL,
+                entry_type TEXT NOT NULL CHECK (entry_type IN (
+                    'sale', 'commission', 'return_sale',
+                    'commission_reversal', 'payout', 'adjustment'
+                )),
+                source_key TEXT NOT NULL UNIQUE,
+                order_id TEXT NOT NULL DEFAULT '',
+                payout_id TEXT NOT NULL DEFAULT '',
+                amount_paise INTEGER NOT NULL,
+                note TEXT NOT NULL DEFAULT '',
+                created_by TEXT NOT NULL,
+                created_at INTEGER NOT NULL
+            )
+            """
+        )
+        connection.execute(
+            """
+            CREATE INDEX IF NOT EXISTS vortex_seller_ledger_seller_created
+            ON vortex_seller_ledger(seller_uid, created_at DESC)
+            """
+        )
+        connection.execute(
+            """
+            CREATE TABLE IF NOT EXISTS vortex_seller_payouts (
+                id TEXT PRIMARY KEY,
+                seller_uid TEXT NOT NULL,
+                amount_paise INTEGER NOT NULL CHECK (amount_paise > 0),
+                payment_method TEXT NOT NULL CHECK (payment_method IN ('UPI', 'Bank transfer', 'Cash')),
+                reference TEXT NOT NULL DEFAULT '',
+                note TEXT NOT NULL DEFAULT '',
+                paid_by TEXT NOT NULL,
+                paid_at INTEGER NOT NULL
+            )
+            """
+        )
+        connection.execute(
+            """
+            CREATE INDEX IF NOT EXISTS vortex_seller_payouts_seller_paid
+            ON vortex_seller_payouts(seller_uid, paid_at DESC)
+            """
+        )
+        connection.execute(
+            """
+            CREATE TABLE IF NOT EXISTS vortex_delivery_riders (
+                id TEXT PRIMARY KEY,
+                name TEXT NOT NULL,
+                phone TEXT NOT NULL,
+                monthly_salary_paise INTEGER NOT NULL CHECK (monthly_salary_paise >= 0),
+                active INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0, 1)),
+                created_at INTEGER NOT NULL,
+                updated_at INTEGER NOT NULL
+            )
+            """
+        )
+        connection.execute(
+            """
+            CREATE TABLE IF NOT EXISTS vortex_rider_payroll_periods (
+                rider_id TEXT NOT NULL,
+                period_month TEXT NOT NULL,
+                base_salary_paise INTEGER NOT NULL CHECK (base_salary_paise >= 0),
+                created_at INTEGER NOT NULL,
+                PRIMARY KEY (rider_id, period_month)
+            )
+            """
+        )
+        connection.execute(
+            """
+            CREATE TABLE IF NOT EXISTS vortex_rider_payroll_adjustments (
+                id TEXT PRIMARY KEY,
+                rider_id TEXT NOT NULL,
+                period_month TEXT NOT NULL,
+                adjustment_type TEXT NOT NULL CHECK (
+                    adjustment_type IN ('bonus', 'advance', 'deduction')
+                ),
+                amount_paise INTEGER NOT NULL CHECK (amount_paise > 0),
+                note TEXT NOT NULL,
+                created_by TEXT NOT NULL,
+                created_at INTEGER NOT NULL
+            )
+            """
+        )
+        connection.execute(
+            """
+            CREATE INDEX IF NOT EXISTS vortex_rider_adjustments_period
+            ON vortex_rider_payroll_adjustments(rider_id, period_month, created_at)
+            """
+        )
+        connection.execute(
+            """
+            CREATE TABLE IF NOT EXISTS vortex_rider_payments (
+                id TEXT PRIMARY KEY,
+                rider_id TEXT NOT NULL,
+                period_month TEXT NOT NULL,
+                amount_paise INTEGER NOT NULL CHECK (amount_paise > 0),
+                reference TEXT NOT NULL,
+                paid_by TEXT NOT NULL,
+                paid_at INTEGER NOT NULL
+            )
+            """
+        )
+        connection.execute(
+            """
+            CREATE INDEX IF NOT EXISTS vortex_rider_payments_period
+            ON vortex_rider_payments(rider_id, period_month, paid_at DESC)
             """
         )
         connection.execute(
@@ -833,6 +969,18 @@ def initialize_database():
                 buyer_uid TEXT NOT NULL,
                 phone_key TEXT NOT NULL DEFAULT '',
                 created_at INTEGER NOT NULL
+            )
+            """
+        )
+        connection.execute(
+            """
+            CREATE TABLE IF NOT EXISTS shop_payment_sessions (
+                razorpay_order_id TEXT PRIMARY KEY,
+                buyer_uid TEXT NOT NULL,
+                items_json TEXT NOT NULL,
+                amount_paise INTEGER NOT NULL CHECK (amount_paise >= 100),
+                created_at INTEGER NOT NULL,
+                consumed_at INTEGER
             )
             """
         )
@@ -914,6 +1062,22 @@ def initialize_database():
         if "returned_at" not in order_columns:
             connection.execute(
                 "ALTER TABLE shop_orders ADD COLUMN returned_at INTEGER"
+            )
+        if "delivery_rider_id" not in order_columns:
+            connection.execute(
+                "ALTER TABLE shop_orders ADD COLUMN delivery_rider_id TEXT NOT NULL DEFAULT ''"
+            )
+        if "delivery_rider_name" not in order_columns:
+            connection.execute(
+                "ALTER TABLE shop_orders ADD COLUMN delivery_rider_name TEXT NOT NULL DEFAULT ''"
+            )
+        if "cash_handover_at" not in order_columns:
+            connection.execute(
+                "ALTER TABLE shop_orders ADD COLUMN cash_handover_at INTEGER"
+            )
+        if "cash_handover_by" not in order_columns:
+            connection.execute(
+                "ALTER TABLE shop_orders ADD COLUMN cash_handover_by TEXT NOT NULL DEFAULT ''"
             )
         connection.execute(
             """
@@ -1211,6 +1375,263 @@ def update_vortex_account_profile(firebase_uid, profile):
         if result.rowcount != 1:
             raise LookupError("The Vortex account has not been registered on this server yet.")
     return clean_profile
+
+
+def _firebase_database_key(value, label):
+    if (
+        not isinstance(value, str)
+        or not value
+        or len(value.encode("utf-8")) > 768
+        or any(character in value for character in ".#$[]/")
+    ):
+        raise ValueError(f"The Firebase {label} is invalid for account deletion.")
+    return value
+
+
+def build_firebase_account_deletion_updates(
+    firebase_uid,
+    public_user,
+    user_chats,
+    conversations,
+    notifications,
+    user_calls,
+    calls,
+):
+    uid = _firebase_database_key(firebase_uid, "user ID")
+    updates = {
+        f"accountSync/{uid}": None,
+        f"users/{uid}": None,
+        f"notifications/{uid}": None,
+        f"userCalls/{uid}": None,
+        f"userChats/{uid}": None,
+    }
+    username_key = public_user.get("usernameKey") if isinstance(public_user, dict) else None
+    if username_key:
+        updates[f"usernames/{_firebase_database_key(username_key, 'username index')}"] = None
+
+    if not isinstance(user_chats, dict) or not isinstance(conversations, dict):
+        raise ValueError("The Firebase chat index is invalid for account deletion.")
+    for other_uid, conversation_id in user_chats.items():
+        other_uid = _firebase_database_key(other_uid, "chat participant ID")
+        conversation_id = _firebase_database_key(conversation_id, "conversation ID")
+        conversation = conversations.get(conversation_id)
+        updates[f"userChats/{other_uid}/{uid}"] = None
+        if not isinstance(conversation, dict):
+            continue
+        members = conversation.get("members", {})
+        messages = conversation.get("messages", {})
+        if not isinstance(members, dict) or not isinstance(messages, dict):
+            raise ValueError("A Firebase conversation is invalid for account deletion.")
+        remaining_members = [
+            _firebase_database_key(member_uid, "chat participant ID")
+            for member_uid, is_member in members.items()
+            if member_uid != uid and is_member is True
+        ]
+        if not remaining_members:
+            updates[f"conversations/{conversation_id}"] = None
+            continue
+        updates[f"conversations/{conversation_id}/members/{uid}"] = None
+        updates[f"conversations/{conversation_id}/typing/{uid}"] = None
+        block_state = conversation.get("blockState")
+        if isinstance(block_state, dict) and block_state.get("blockedBy") == uid:
+            updates[f"conversations/{conversation_id}/blockState"] = None
+        for message_id, message in messages.items():
+            if isinstance(message, dict) and message.get("senderId") == uid:
+                message_id = _firebase_database_key(message_id, "message ID")
+                updates[f"conversations/{conversation_id}/messages/{message_id}"] = None
+
+    if not isinstance(notifications, dict):
+        raise ValueError("The Firebase notification index is invalid for account deletion.")
+    for recipient_uid, entries in notifications.items():
+        recipient_uid = _firebase_database_key(recipient_uid, "notification recipient ID")
+        if recipient_uid == uid:
+            continue
+        if not isinstance(entries, dict):
+            raise ValueError("A Firebase notification list is invalid for account deletion.")
+        for notification_id, notification in entries.items():
+            if isinstance(notification, dict) and notification.get("senderId") == uid:
+                notification_id = _firebase_database_key(notification_id, "notification ID")
+                updates[f"notifications/{recipient_uid}/{notification_id}"] = None
+
+    if not isinstance(user_calls, dict) or not isinstance(calls, dict):
+        raise ValueError("The Firebase call index is invalid for account deletion.")
+    for call_id in user_calls:
+        call_id = _firebase_database_key(call_id, "call ID")
+        updates[f"calls/{call_id}"] = None
+        call = calls.get(call_id)
+        if isinstance(call, dict):
+            for participant_uid in (call.get("callerId"), call.get("recipientId")):
+                if participant_uid and participant_uid != uid:
+                    participant_uid = _firebase_database_key(participant_uid, "call participant ID")
+                    updates[f"userCalls/{participant_uid}/{call_id}"] = None
+    return updates
+
+
+def delete_vortex_account_local_data(firebase_uid):
+    uid = _firebase_database_key(firebase_uid, "user ID")
+    with connect_database() as connection:
+        connection.execute("BEGIN IMMEDIATE")
+        account = connection.execute(
+            "SELECT install_key FROM vortex_accounts WHERE firebase_uid = ?",
+            (uid,),
+        ).fetchone()
+        orders = connection.execute(
+            """
+            SELECT id, checkout_reference FROM shop_orders
+            WHERE buyer_uid = ? OR seller_uid = ?
+            """,
+            (uid, uid),
+        ).fetchall()
+        related_order_ids = {
+            value
+            for row in orders
+            for value in (row["id"], row["checkout_reference"])
+            if value
+        }
+        connection.execute(
+            """
+            DELETE FROM owner_messages
+            WHERE sender_uid = ? OR recipient_uid = ?
+                OR order_id IN (
+                    SELECT id FROM shop_orders WHERE buyer_uid = ? OR seller_uid = ?
+                )
+                OR order_id IN (
+                    SELECT checkout_reference FROM shop_orders
+                    WHERE buyer_uid = ? OR seller_uid = ?
+                )
+            """,
+            (uid, uid, uid, uid, uid, uid),
+        )
+        reports_table = connection.execute(
+            "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'vortex_content_reports'"
+        ).fetchone()
+        if reports_table:
+            connection.execute(
+                "DELETE FROM vortex_content_reports WHERE reporter_uid = ? OR target_uid = ?",
+                (uid, uid),
+            )
+        notification_ids = []
+        for row in connection.execute(
+            "SELECT id, recipient_uid, payload_json FROM owner_notifications"
+        ):
+            remove_notification = row["recipient_uid"] == uid
+            try:
+                payload = json.loads(row["payload_json"])
+            except (TypeError, json.JSONDecodeError) as error:
+                raise sqlite3.DatabaseError(
+                    "An owner notification could not be checked during account deletion."
+                ) from error
+            if isinstance(payload, dict):
+                remove_notification = remove_notification or any(
+                    value == uid or value in related_order_ids
+                    for value in payload.values()
+                    if isinstance(value, str)
+                )
+            if remove_notification:
+                notification_ids.append((row["id"],))
+        connection.executemany(
+            "DELETE FROM owner_notifications WHERE id = ?",
+            notification_ids,
+        )
+        connection.execute(
+            """
+            UPDATE shop_orders SET
+                buyer_uid = CASE WHEN buyer_uid = ? THEN '' ELSE buyer_uid END,
+                buyer_username = CASE WHEN buyer_uid = ? THEN 'deleted-account' ELSE buyer_username END,
+                buyer_name = CASE WHEN buyer_uid = ? THEN '' ELSE buyer_name END,
+                buyer_phone = CASE WHEN buyer_uid = ? THEN '' ELSE buyer_phone END,
+                drop_address = CASE WHEN buyer_uid = ? THEN '' ELSE drop_address END,
+                drop_city = CASE WHEN buyer_uid = ? THEN '' ELSE drop_city END,
+                drop_pin = CASE WHEN buyer_uid = ? THEN '' ELSE drop_pin END,
+                delivery_lat = CASE WHEN buyer_uid = ? THEN NULL ELSE delivery_lat END,
+                delivery_lng = CASE WHEN buyer_uid = ? THEN NULL ELSE delivery_lng END,
+                area_zone = CASE WHEN buyer_uid = ? THEN '' ELSE area_zone END,
+                seller_uid = CASE WHEN seller_uid = ? THEN '' ELSE seller_uid END,
+                seller_username = CASE WHEN seller_uid = ? THEN 'deleted-account' ELSE seller_username END,
+                seller_phone = CASE WHEN seller_uid = ? THEN '' ELSE seller_phone END,
+                pickup_address = CASE WHEN seller_uid = ? THEN '' ELSE pickup_address END,
+                pickup_pin = CASE WHEN seller_uid = ? THEN '' ELSE pickup_pin END,
+                payment_id = CASE WHEN buyer_uid = ? THEN '' ELSE payment_id END,
+                payment_order_id = CASE WHEN buyer_uid = ? THEN '' ELSE payment_order_id END,
+                upi_reference = CASE WHEN buyer_uid = ? THEN '' ELSE upi_reference END,
+                status = CASE
+                    WHEN LOWER(status) IN ('delivered', 'cancelled', 'cancelled - account deletion')
+                        THEN status
+                    ELSE 'Cancelled - account deletion'
+                END
+            WHERE buyer_uid = ? OR seller_uid = ?
+            """,
+            (uid,) * 18 + (uid, uid),
+        )
+        connection.execute("DELETE FROM shop_products WHERE seller_uid = ?", (uid,))
+        connection.execute("DELETE FROM seller_access_requests WHERE requester_uid = ?", (uid,))
+        connection.execute("DELETE FROM approved_sellers WHERE user_id = ?", (uid,))
+        connection.execute("DELETE FROM blocked_sellers WHERE user_id = ?", (uid,))
+        connection.execute("DELETE FROM vortex_seller_profiles WHERE firebase_uid = ?", (uid,))
+        connection.execute(
+            "UPDATE vortex_seller_ledger SET seller_uid = 'deleted-account', created_by = 'deleted-account', note = '' WHERE seller_uid = ? OR created_by = ?",
+            (uid, uid),
+        )
+        connection.execute(
+            "UPDATE vortex_seller_payouts SET seller_uid = 'deleted-account', paid_by = 'deleted-account', reference = '', note = '' WHERE seller_uid = ? OR paid_by = ?",
+            (uid, uid),
+        )
+        connection.execute("DELETE FROM vortex_account_devices WHERE firebase_uid = ?", (uid,))
+        connection.execute("DELETE FROM vortex_telegram_media WHERE firebase_uid = ?", (uid,))
+        connection.execute("DELETE FROM shop_checkout_rate_limits WHERE buyer_uid = ?", (uid,))
+        connection.execute("DELETE FROM shop_payment_sessions WHERE buyer_uid = ?", (uid,))
+        connection.execute("DELETE FROM owner_notifications WHERE recipient_uid = ?", (uid,))
+        if account is not None:
+            connection.execute(
+                "DELETE FROM demo_id_allocations WHERE install_key = ?",
+                (account["install_key"],),
+            )
+        connection.execute("DELETE FROM vortex_accounts WHERE firebase_uid = ?", (uid,))
+    return len(orders)
+
+
+def delete_local_account_upload_files(firebase_uid):
+    uid = _firebase_database_key(firebase_uid, "user ID")
+    if UPLOAD_STAGING_DIR.is_dir():
+        for manifest_path in UPLOAD_STAGING_DIR.glob("*.json"):
+            try:
+                manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError) as error:
+                raise ValueError("An upload manifest could not be inspected during account deletion.") from error
+            if not isinstance(manifest, dict) or manifest.get("firebaseUid") != uid:
+                continue
+            upload_id = manifest_path.stem
+            if not re.fullmatch(r"[a-f0-9]{32}", upload_id):
+                raise ValueError("An account upload manifest has an invalid ID.")
+            chunk_count = manifest.get("chunkCount")
+            if isinstance(chunk_count, bool) or not isinstance(chunk_count, int) or not 0 <= chunk_count <= 10000:
+                raise ValueError("An account upload manifest has an invalid chunk count.")
+            for chunk_index in range(chunk_count):
+                chunk_name = f"{upload_id}.{chunk_index:08d}.part"
+                (UPLOAD_STAGING_DIR / chunk_name).unlink(missing_ok=True)
+                (UPLOAD_STAGING_DIR / f"{chunk_name}.tmp").unlink(missing_ok=True)
+            manifest_path.unlink()
+
+    if UPLOAD_DIR.is_dir():
+        for metadata_path in UPLOAD_DIR.glob("*.json"):
+            try:
+                metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError) as error:
+                raise ValueError("Upload metadata could not be inspected during account deletion.") from error
+            if not isinstance(metadata, dict) or metadata.get("firebaseUid") != uid:
+                continue
+            upload_id = metadata_path.stem
+            if not re.fullmatch(r"[a-f0-9]{32}", upload_id):
+                raise ValueError("An account upload record has an invalid ID.")
+            storage_backend = metadata.get("storageBackend", "local")
+            if storage_backend not in {"local", "firebase", "telegram"}:
+                raise ValueError("An account upload record uses an unsupported storage backend.")
+            if storage_backend == "local":
+                extension = metadata.get("extension", "")
+                if not isinstance(extension, str) or not re.fullmatch(r"[a-z0-9]{1,10}", extension):
+                    raise ValueError("An account upload record has an invalid file extension.")
+                (UPLOAD_DIR / f"{upload_id}.{extension}").unlink(missing_ok=True)
+            metadata_path.unlink()
 
 
 def demo_id_relations(install_key, kind, offset, limit):
@@ -2721,6 +3142,116 @@ class AadiHandler(BaseHTTPRequestHandler):
         claims = getattr(self, "_firebase_user", None)
         return str(claims.get("uid", claims.get("sub", ""))) if isinstance(claims, dict) else ""
 
+    def delete_firebase_account_data(self, firebase_uid):
+        from firebase_admin import db, get_app
+
+        uid = _firebase_database_key(firebase_uid, "user ID")
+        root = db.reference("/", app=get_app("vortex"))
+        public_user = root.child("users").child(uid).get() or {}
+        user_chats = root.child("userChats").child(uid).get() or {}
+        notifications = root.child("notifications").get() or {}
+        user_calls = root.child("userCalls").child(uid).get() or {}
+        conversations = {}
+        if isinstance(user_chats, dict):
+            for conversation_id in user_chats.values():
+                safe_id = _firebase_database_key(conversation_id, "conversation ID")
+                if safe_id not in conversations:
+                    conversations[safe_id] = root.child("conversations").child(safe_id).get()
+        calls = {}
+        if isinstance(user_calls, dict):
+            for call_id in user_calls:
+                safe_id = _firebase_database_key(call_id, "call ID")
+                calls[safe_id] = root.child("calls").child(safe_id).get()
+        updates = build_firebase_account_deletion_updates(
+            uid,
+            public_user,
+            user_chats,
+            conversations,
+            notifications,
+            user_calls,
+            calls,
+        )
+        items = list(updates.items())
+        for start in range(0, len(items), 400):
+            root.update(dict(items[start:start + 400]))
+
+    def write_account_deletion_tombstone(self, firebase_uid):
+        from firebase_admin import db, get_app
+
+        uid_hash = hashlib.sha256(
+            _firebase_database_key(firebase_uid, "user ID").encode("utf-8")
+        ).hexdigest()
+        now_ms = int(time.time() * 1000)
+        db.reference("accountDeletionTombstones", app=get_app("vortex")).child(uid_hash).set({
+            "uidHash": uid_hash,
+            "deletedAt": now_ms,
+            "expiresAt": now_ms + 395 * 24 * 60 * 60 * 1000,
+        })
+
+    def delete_account_upload_data(self, firebase_uid):
+        uid = _firebase_database_key(firebase_uid, "user ID")
+        with connect_database() as connection:
+            telegram_uploads = connection.execute(
+                """
+                SELECT chat_id, message_id FROM vortex_telegram_media
+                WHERE firebase_uid = ?
+                """,
+                (uid,),
+            ).fetchall()
+        for upload in telegram_uploads:
+            if upload["message_id"] is None:
+                raise ValueError("A Telegram media upload is missing its message ID.")
+            telegram_storage.delete_message(upload["chat_id"], upload["message_id"])
+
+        if os.environ.get("VORTEX_STORAGE_BUCKET", "").strip():
+            bucket = self.firebase_storage_bucket()
+            for prefix in (
+                f"vortex-uploads/{uid}/",
+                f"vortex-upload-chunks/{uid}/",
+                f"vortex-upload-staging/{uid}/",
+            ):
+                names = [blob.name for blob in bucket.list_blobs(prefix=prefix)]
+                self.delete_firebase_upload_staging(bucket, names)
+
+        delete_local_account_upload_files(uid)
+
+    def delete_vortex_account(self):
+        if os.environ.get("AADI_PUBLIC_API") != "1":
+            return self.send_json(501, {
+                "error": "Account deletion is available through the authenticated VORTEX cloud service."
+            })
+        uid = self.firebase_uid()
+        if not uid:
+            return self.send_json(401, {"error": "Sign in to the VORTEX account you want to delete."})
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            if length < 1 or length > 1024:
+                raise ValueError("Confirm account deletion before continuing.")
+            request_data = json.loads(self.rfile.read(length))
+            if not isinstance(request_data, dict) or request_data.get("confirm") is not True:
+                raise ValueError("Confirm account deletion before continuing.")
+        except (json.JSONDecodeError, UnicodeDecodeError, ValueError) as error:
+            return self.send_json(400, {"error": str(error)})
+        try:
+            from firebase_admin import auth as firebase_auth, get_app
+
+            firebase_app = get_app("vortex")
+            firebase_auth.revoke_refresh_tokens(uid, app=firebase_app)
+            self.write_account_deletion_tombstone(uid)
+            self.delete_firebase_account_data(uid)
+            self.delete_account_upload_data(uid)
+            deleted_order_count = delete_vortex_account_local_data(uid)
+            firebase_auth.delete_user(uid, app=firebase_app)
+            return self.send_json(200, {
+                "deleted": True,
+                "anonymizedOrderRecords": deleted_order_count,
+            })
+        except Exception as error:
+            print(f"[Aadi] VORTEX account deletion failed ({type(error).__name__}).")
+            return self.send_json(503, {
+                "error": "Account deletion could not be completed. Contact vortexowner7@gmail.com and retry."
+            })
+
     def vortex_account_role(self):
         uid = self.firebase_uid()
         if not uid:
@@ -3913,8 +4444,119 @@ class AadiHandler(BaseHTTPRequestHandler):
             "status": row["status"],
             "commissionPaise": row["commission_paise"] if "commission_paise" in row.keys() else 0,
             "returnedAt": row["returned_at"] if "returned_at" in row.keys() else None,
+            "deliveryRiderId": row["delivery_rider_id"] if "delivery_rider_id" in row.keys() else "",
+            "deliveryRiderName": row["delivery_rider_name"] if "delivery_rider_name" in row.keys() else "",
+            "cashHandoverAt": row["cash_handover_at"] if "cash_handover_at" in row.keys() else None,
             "createdAt": row["created_at"],
         }
+
+    @staticmethod
+    def insert_seller_order_ledger(connection, order, actor_uid):
+        order_id = order["id"]
+        source_prefix = f"order:{order_id}"
+        sale = connection.execute(
+            "SELECT id FROM vortex_seller_ledger WHERE source_key = ?",
+            (f"{source_prefix}:sale",),
+        ).fetchone()
+        if order["status"] == "Returned":
+            if not sale:
+                return
+            connection.execute(
+                """
+                INSERT OR IGNORE INTO vortex_seller_ledger (
+                    id, seller_uid, entry_type, source_key, order_id,
+                    amount_paise, note, created_by, created_at
+                ) VALUES (?, ?, 'return_sale', ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    f"seller-ledger-{uuid.uuid4().hex}",
+                    order["seller_uid"],
+                    f"{source_prefix}:return-sale",
+                    order_id,
+                    -(order["price_paise"] * order["quantity"]),
+                    f"Reversal for returned order {order_id}",
+                    actor_uid,
+                    int(time.time() * 1000),
+                ),
+            )
+            if order["commission_paise"]:
+                connection.execute(
+                    """
+                    INSERT OR IGNORE INTO vortex_seller_ledger (
+                        id, seller_uid, entry_type, source_key, order_id,
+                        amount_paise, note, created_by, created_at
+                    ) VALUES (?, ?, 'commission_reversal', ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        f"seller-ledger-{uuid.uuid4().hex}",
+                        order["seller_uid"],
+                        f"{source_prefix}:return-commission",
+                        order_id,
+                        order["commission_paise"],
+                        f"Commission reversal for returned order {order_id}",
+                        actor_uid,
+                        int(time.time() * 1000),
+                    ),
+                )
+            return
+        if (
+            order["status"] != "Delivered"
+            or order["payment_status"] != "paid"
+            or (order["payment_method"] == "COD" and not order["cash_handover_at"])
+        ):
+            return
+        connection.execute(
+            """
+            INSERT OR IGNORE INTO vortex_seller_ledger (
+                id, seller_uid, entry_type, source_key, order_id,
+                amount_paise, note, created_by, created_at
+            ) VALUES (?, ?, 'sale', ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                f"seller-ledger-{uuid.uuid4().hex}",
+                order["seller_uid"],
+                f"{source_prefix}:sale",
+                order_id,
+                order["price_paise"] * order["quantity"],
+                f"Delivered and paid order {order_id}",
+                actor_uid,
+                int(time.time() * 1000),
+            ),
+        )
+        if order["commission_paise"]:
+            connection.execute(
+                """
+                INSERT OR IGNORE INTO vortex_seller_ledger (
+                    id, seller_uid, entry_type, source_key, order_id,
+                    amount_paise, note, created_by, created_at
+                ) VALUES (?, ?, 'commission', ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    f"seller-ledger-{uuid.uuid4().hex}",
+                    order["seller_uid"],
+                    f"{source_prefix}:commission",
+                    order_id,
+                    -order["commission_paise"],
+                    f"VORTEX commission for order {order_id}",
+                    actor_uid,
+                    int(time.time() * 1000),
+                ),
+            )
+
+    @staticmethod
+    def payroll_month(value):
+        if not isinstance(value, str) or not re.fullmatch(r"\d{4}-\d{2}", value):
+            raise ValueError("Choose a valid payroll month (YYYY-MM).")
+        try:
+            datetime.date.fromisoformat(f"{value}-01")
+        except ValueError:
+            raise ValueError("Choose a valid payroll month (YYYY-MM).") from None
+        current = datetime.datetime.now(
+            datetime.timezone(datetime.timedelta(hours=5, minutes=30))
+        ).strftime("%Y-%m")
+        if value > current:
+            raise ValueError("Payroll cannot be recorded for a future month.")
+        return value
 
     @staticmethod
     def shop_seller_commission(connection, seller_uid, price_paise, quantity):
@@ -5200,6 +5842,764 @@ class AadiHandler(BaseHTTPRequestHandler):
             print(f"[Aadi] Could not load owner order queue: {error}")
             return self.send_json(503, {"error": "The live order queue could not be loaded."})
 
+    def get_owner_finance(self):
+        if not self.require_vortex_owner():
+            return
+        now = datetime.datetime.now(
+            datetime.timezone(datetime.timedelta(hours=5, minutes=30))
+        )
+        month = now.strftime("%Y-%m")
+        today_start = int(
+            now.replace(hour=0, minute=0, second=0, microsecond=0).timestamp() * 1000
+        )
+        try:
+            with connect_database() as connection:
+                riders = connection.execute(
+                    "SELECT * FROM vortex_delivery_riders ORDER BY active DESC, name COLLATE NOCASE"
+                ).fetchall()
+                for rider in riders:
+                    connection.execute(
+                        """
+                        INSERT OR IGNORE INTO vortex_rider_payroll_periods (
+                            rider_id, period_month, base_salary_paise, created_at
+                        ) VALUES (?, ?, ?, ?)
+                        """,
+                        (rider["id"], month, rider["monthly_salary_paise"], int(time.time() * 1000)),
+                    )
+                sellers = connection.execute(
+                    """
+                    SELECT p.firebase_uid, p.business_name, p.collection_name,
+                           p.market_tier, p.phone, p.status,
+                           COALESCE(SUM(CASE WHEN l.entry_type = 'sale'
+                               THEN l.amount_paise ELSE 0 END), 0) AS gross_sales_paise,
+                           COALESCE(SUM(CASE WHEN l.entry_type = 'return_sale'
+                               THEN -l.amount_paise ELSE 0 END), 0) AS returned_sales_paise,
+                           COALESCE(SUM(CASE WHEN l.entry_type = 'commission'
+                               THEN -l.amount_paise ELSE 0 END), 0) AS commission_paise,
+                           COALESCE(SUM(CASE WHEN l.entry_type = 'commission_reversal'
+                               THEN l.amount_paise ELSE 0 END), 0) AS commission_reversed_paise,
+                           COALESCE(SUM(CASE WHEN l.entry_type = 'payout'
+                               THEN -l.amount_paise ELSE 0 END), 0) AS paid_paise,
+                           COALESCE(SUM(l.amount_paise), 0) AS balance_paise,
+                           COALESCE(SUM(CASE WHEN l.entry_type = 'sale'
+                               AND l.created_at >= ? THEN l.amount_paise ELSE 0 END), 0)
+                               AS today_sales_paise,
+                           COALESCE(SUM(CASE WHEN l.entry_type = 'commission'
+                               AND l.created_at >= ? THEN -l.amount_paise ELSE 0 END), 0)
+                               AS today_commission_paise,
+                           (SELECT COALESCE(SUM(o.total_paise), 0) FROM shop_orders o
+                               WHERE o.seller_uid = p.firebase_uid
+                                 AND o.status = 'Delivered' AND o.payment_status != 'paid')
+                               AS pending_payment_paise
+                    FROM vortex_seller_profiles p
+                    LEFT JOIN vortex_seller_ledger l ON l.seller_uid = p.firebase_uid
+                    WHERE p.firebase_uid IS NOT NULL AND p.status IN ('approved', 'blocked')
+                    GROUP BY p.firebase_uid
+                    ORDER BY p.business_name COLLATE NOCASE
+                    """,
+                    (today_start, today_start),
+                ).fetchall()
+                seller_summaries = []
+                for seller in sellers:
+                    cash_with_rider = connection.execute(
+                        """
+                        SELECT COALESCE(SUM(total_paise), 0)
+                        FROM shop_orders
+                        WHERE seller_uid = ? AND payment_method = 'COD'
+                          AND status IN ('Out for Delivery', 'Delivered')
+                          AND cash_handover_at IS NULL
+                        """,
+                        (seller["firebase_uid"],),
+                    ).fetchone()[0]
+                    seller_summaries.append({
+                        "sellerUid": seller["firebase_uid"],
+                        "businessName": seller["business_name"],
+                        "collectionName": seller["collection_name"],
+                        "marketTier": seller["market_tier"],
+                        "phone": seller["phone"],
+                        "status": seller["status"],
+                        "grossSalesPaise": seller["gross_sales_paise"],
+                        "returnedSalesPaise": seller["returned_sales_paise"],
+                        "commissionPaise": seller["commission_paise"],
+                        "commissionReversedPaise": seller["commission_reversed_paise"],
+                        "paidPaise": seller["paid_paise"],
+                        "balancePaise": seller["balance_paise"],
+                        "todaySalesPaise": seller["today_sales_paise"],
+                        "todayCommissionPaise": seller["today_commission_paise"],
+                        "pendingPaymentPaise": seller["pending_payment_paise"],
+                        "cashWithRiderPaise": cash_with_rider,
+                    })
+                rider_summaries = []
+                for rider in riders:
+                    period = connection.execute(
+                        """
+                        SELECT base_salary_paise FROM vortex_rider_payroll_periods
+                        WHERE rider_id = ? AND period_month = ?
+                        """,
+                        (rider["id"], month),
+                    ).fetchone()
+                    adjustments = connection.execute(
+                        """
+                        SELECT
+                            COALESCE(SUM(CASE WHEN adjustment_type = 'bonus'
+                                THEN amount_paise ELSE 0 END), 0) AS bonus_paise,
+                            COALESCE(SUM(CASE WHEN adjustment_type = 'advance'
+                                THEN amount_paise ELSE 0 END), 0) AS advance_paise,
+                            COALESCE(SUM(CASE WHEN adjustment_type = 'deduction'
+                                THEN amount_paise ELSE 0 END), 0) AS deduction_paise
+                        FROM vortex_rider_payroll_adjustments
+                        WHERE rider_id = ? AND period_month = ?
+                        """,
+                        (rider["id"], month),
+                    ).fetchone()
+                    paid = connection.execute(
+                        """
+                        SELECT COALESCE(SUM(amount_paise), 0)
+                        FROM vortex_rider_payments
+                        WHERE rider_id = ? AND period_month = ?
+                        """,
+                        (rider["id"], month),
+                    ).fetchone()[0]
+                    cash_with_rider = connection.execute(
+                        """
+                        SELECT COALESCE(SUM(total_paise), 0)
+                        FROM shop_orders
+                        WHERE delivery_rider_id = ? AND payment_method = 'COD'
+                          AND status IN ('Out for Delivery', 'Delivered')
+                          AND cash_handover_at IS NULL
+                        """,
+                        (rider["id"],),
+                    ).fetchone()[0]
+                    base_salary = period["base_salary_paise"] if period else rider["monthly_salary_paise"]
+                    due = (
+                        base_salary + adjustments["bonus_paise"]
+                        - adjustments["advance_paise"] - adjustments["deduction_paise"] - paid
+                    )
+                    rider_summaries.append({
+                        "id": rider["id"],
+                        "name": rider["name"],
+                        "phone": rider["phone"],
+                        "monthlySalaryPaise": rider["monthly_salary_paise"],
+                        "periodBaseSalaryPaise": base_salary,
+                        "active": bool(rider["active"]),
+                        "bonusPaise": adjustments["bonus_paise"],
+                        "advancePaise": adjustments["advance_paise"],
+                        "deductionPaise": adjustments["deduction_paise"],
+                        "paidPaise": paid,
+                        "duePaise": max(0, due),
+                        "cashWithRiderPaise": cash_with_rider,
+                    })
+                payouts = connection.execute(
+                    """
+                    SELECT p.*, s.business_name
+                    FROM vortex_seller_payouts p
+                    LEFT JOIN vortex_seller_profiles s ON s.firebase_uid = p.seller_uid
+                    ORDER BY p.paid_at DESC LIMIT 50
+                    """
+                ).fetchall()
+                rider_payments = connection.execute(
+                    """
+                    SELECT p.*, r.name AS rider_name
+                    FROM vortex_rider_payments p
+                    LEFT JOIN vortex_delivery_riders r ON r.id = p.rider_id
+                    ORDER BY p.paid_at DESC LIMIT 50
+                    """
+                ).fetchall()
+            return self.send_json(200, {
+                "periodMonth": month,
+                "sellers": seller_summaries,
+                "riders": rider_summaries,
+                "sellerPayouts": [
+                    {
+                        "id": row["id"],
+                        "businessName": row["business_name"] or "Seller",
+                        "amountPaise": row["amount_paise"],
+                        "paymentMethod": row["payment_method"],
+                        "reference": row["reference"],
+                        "note": row["note"],
+                        "paidAt": row["paid_at"],
+                    } for row in payouts
+                ],
+                "riderPayments": [
+                    {
+                        "id": row["id"],
+                        "riderName": row["rider_name"] or "Rider",
+                        "periodMonth": row["period_month"],
+                        "amountPaise": row["amount_paise"],
+                        "reference": row["reference"],
+                        "paidAt": row["paid_at"],
+                    } for row in rider_payments
+                ],
+            })
+        except sqlite3.Error as error:
+            print(f"[Aadi] Could not load VORTEX owner finance: {error}")
+            return self.send_json(503, {"error": "The finance and payroll ledger could not be loaded."})
+
+    def create_owner_seller_payout(self):
+        if not self.require_vortex_owner():
+            return
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            if not 1 <= length <= 2048:
+                raise ValueError("The seller payout request is invalid.")
+            request = json.loads(self.rfile.read(length))
+            if not isinstance(request, dict):
+                raise ValueError("The seller payout request must be an object.")
+            seller_uid = request.get("sellerUid")
+            if not isinstance(seller_uid, str) or not 1 <= len(seller_uid) <= 128:
+                raise ValueError("Choose a valid seller.")
+            amount_paise = parse_rupees_to_paise(
+                request.get("amountRupees"), "payout", maximum_paise=100_000_000
+            )
+            payment_method = request.get("paymentMethod")
+            if payment_method not in {"UPI", "Bank transfer", "Cash"}:
+                raise ValueError("Choose UPI, bank transfer, or cash.")
+            reference = request.get("reference", "")
+            note = request.get("note", "")
+            if not isinstance(reference, str) or len(reference.strip()) > 100:
+                raise ValueError("The payout reference must be 100 characters or fewer.")
+            if not isinstance(note, str) or len(note.strip()) > 200:
+                raise ValueError("The payout note must be 200 characters or fewer.")
+            if payment_method != "Cash" and not reference.strip():
+                raise ValueError("Enter the UTR or bank transaction reference.")
+            if payment_method == "Cash" and not note.strip():
+                raise ValueError("Add a note for a cash payout.")
+            with connect_database() as connection:
+                connection.execute("BEGIN IMMEDIATE")
+                seller = connection.execute(
+                    "SELECT firebase_uid FROM vortex_seller_profiles WHERE firebase_uid = ?",
+                    (seller_uid,),
+                ).fetchone()
+                if not seller:
+                    return self.send_json(404, {"error": "This seller account was not found."})
+                balance = connection.execute(
+                    "SELECT COALESCE(SUM(amount_paise), 0) FROM vortex_seller_ledger WHERE seller_uid = ?",
+                    (seller_uid,),
+                ).fetchone()[0]
+                if amount_paise > balance:
+                    return self.send_json(
+                        409,
+                        {"error": "The payout exceeds the seller's confirmed available balance."},
+                    )
+                payout_id = f"seller-payout-{uuid.uuid4().hex}"
+                paid_at = int(time.time() * 1000)
+                connection.execute(
+                    """
+                    INSERT INTO vortex_seller_payouts (
+                        id, seller_uid, amount_paise, payment_method, reference,
+                        note, paid_by, paid_at
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        payout_id, seller_uid, amount_paise, payment_method,
+                        reference.strip(), note.strip(), self.firebase_uid(), paid_at,
+                    ),
+                )
+                connection.execute(
+                    """
+                    INSERT INTO vortex_seller_ledger (
+                        id, seller_uid, entry_type, source_key, payout_id,
+                        amount_paise, note, created_by, created_at
+                    ) VALUES (?, ?, 'payout', ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        f"seller-ledger-{uuid.uuid4().hex}", seller_uid,
+                        f"payout:{payout_id}", payout_id, -amount_paise,
+                        f"Recorded seller payout ({payment_method})",
+                        self.firebase_uid(), paid_at,
+                    ),
+                )
+            return self.send_json(201, {
+                "payoutId": payout_id,
+                "amountPaise": amount_paise,
+                "remainingBalancePaise": balance - amount_paise,
+            })
+        except (json.JSONDecodeError, UnicodeDecodeError) as error:
+            return self.send_json(400, {"error": f"Invalid seller payout JSON: {error}"})
+        except ValueError as error:
+            return self.send_json(400, {"error": str(error)})
+        except sqlite3.Error as error:
+            print(f"[Aadi] Could not record seller payout: {error}")
+            return self.send_json(503, {"error": "The seller payout could not be recorded."})
+
+    def save_owner_rider(self, rider_id=None):
+        if not self.require_vortex_owner():
+            return
+        is_update = rider_id is not None
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            if not 1 <= length <= 2048:
+                raise ValueError("The delivery rider details are invalid.")
+            request = json.loads(self.rfile.read(length))
+            if not isinstance(request, dict):
+                raise ValueError("The delivery rider details must be an object.")
+            name = request.get("name")
+            phone = request.get("phone")
+            if not isinstance(name, str) or not 2 <= len(name.strip()) <= 80:
+                raise ValueError("Enter the rider name (2 to 80 characters).")
+            if not isinstance(phone, str) or not re.fullmatch(r"[6-9]\d{9}", phone.strip()):
+                raise ValueError("Enter a valid 10-digit Indian mobile number.")
+            salary = parse_rupees_to_paise(
+                request.get("monthlySalaryRupees"), "monthly salary",
+                allow_zero=True, maximum_paise=100_000_000,
+            )
+            now_ms = int(time.time() * 1000)
+            if rider_id:
+                active = request.get("active", True)
+                if not isinstance(active, bool):
+                    raise ValueError("Choose whether this rider is active.")
+                with connect_database() as connection:
+                    connection.execute("BEGIN IMMEDIATE")
+                    current = connection.execute(
+                        "SELECT id FROM vortex_delivery_riders WHERE id = ?", (rider_id,)
+                    ).fetchone()
+                    if not current:
+                        return self.send_json(404, {"error": "This delivery rider was not found."})
+                    connection.execute(
+                        """
+                        UPDATE vortex_delivery_riders
+                        SET name = ?, phone = ?, monthly_salary_paise = ?, active = ?, updated_at = ?
+                        WHERE id = ?
+                        """,
+                        (name.strip(), phone.strip(), salary, int(active), now_ms, rider_id),
+                    )
+                    month = datetime.datetime.now(
+                        datetime.timezone(datetime.timedelta(hours=5, minutes=30))
+                    ).strftime("%Y-%m")
+                    has_payroll_activity = connection.execute(
+                        """
+                        SELECT 1 FROM vortex_rider_payroll_adjustments
+                        WHERE rider_id = ? AND period_month = ?
+                        UNION ALL
+                        SELECT 1 FROM vortex_rider_payments
+                        WHERE rider_id = ? AND period_month = ? LIMIT 1
+                        """,
+                        (rider_id, month, rider_id, month),
+                    ).fetchone()
+                    if not has_payroll_activity:
+                        connection.execute(
+                            """
+                            UPDATE vortex_rider_payroll_periods
+                            SET base_salary_paise = ?
+                            WHERE rider_id = ? AND period_month = ?
+                            """,
+                            (salary, rider_id, month),
+                        )
+            else:
+                rider_id = f"rider-{uuid.uuid4().hex}"
+                month = datetime.datetime.now(
+                    datetime.timezone(datetime.timedelta(hours=5, minutes=30))
+                ).strftime("%Y-%m")
+                with connect_database() as connection:
+                    connection.execute("BEGIN IMMEDIATE")
+                    connection.execute(
+                        """
+                        INSERT INTO vortex_delivery_riders (
+                            id, name, phone, monthly_salary_paise, created_at, updated_at
+                        ) VALUES (?, ?, ?, ?, ?, ?)
+                        """,
+                        (rider_id, name.strip(), phone.strip(), salary, now_ms, now_ms),
+                    )
+                    connection.execute(
+                        """
+                        INSERT INTO vortex_rider_payroll_periods (
+                            rider_id, period_month, base_salary_paise, created_at
+                        ) VALUES (?, ?, ?, ?)
+                        """,
+                        (rider_id, month, salary, now_ms),
+                    )
+            return self.send_json(200 if is_update else 201, {
+                "riderId": rider_id,
+                "name": name.strip(),
+                "monthlySalaryPaise": salary,
+            })
+        except (json.JSONDecodeError, UnicodeDecodeError) as error:
+            return self.send_json(400, {"error": f"Invalid rider details JSON: {error}"})
+        except ValueError as error:
+            return self.send_json(400, {"error": str(error)})
+        except sqlite3.Error as error:
+            print(f"[Aadi] Could not save delivery rider: {error}")
+            return self.send_json(503, {"error": "The delivery rider could not be saved."})
+
+    def record_owner_rider_adjustment(self, rider_id):
+        if not self.require_vortex_owner():
+            return
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            if not 1 <= length <= 2048:
+                raise ValueError("The payroll adjustment is invalid.")
+            request = json.loads(self.rfile.read(length))
+            if not isinstance(request, dict):
+                raise ValueError("The payroll adjustment must be an object.")
+            month = self.payroll_month(request.get("periodMonth"))
+            kind = request.get("kind")
+            if kind not in {"bonus", "advance", "deduction"}:
+                raise ValueError("Choose a bonus, advance, or deduction.")
+            amount = parse_rupees_to_paise(
+                request.get("amountRupees"), "adjustment", maximum_paise=100_000_000
+            )
+            note = request.get("note")
+            if not isinstance(note, str) or not 3 <= len(note.strip()) <= 200:
+                raise ValueError("Add a payroll adjustment note (3 to 200 characters).")
+            with connect_database() as connection:
+                connection.execute("BEGIN IMMEDIATE")
+                rider = connection.execute(
+                    "SELECT monthly_salary_paise FROM vortex_delivery_riders WHERE id = ?",
+                    (rider_id,),
+                ).fetchone()
+                if not rider:
+                    return self.send_json(404, {"error": "This delivery rider was not found."})
+                now_ms = int(time.time() * 1000)
+                connection.execute(
+                    """
+                    INSERT OR IGNORE INTO vortex_rider_payroll_periods (
+                        rider_id, period_month, base_salary_paise, created_at
+                    ) VALUES (?, ?, ?, ?)
+                    """,
+                    (rider_id, month, rider["monthly_salary_paise"], now_ms),
+                )
+                base = connection.execute(
+                    """
+                    SELECT base_salary_paise FROM vortex_rider_payroll_periods
+                    WHERE rider_id = ? AND period_month = ?
+                    """,
+                    (rider_id, month),
+                ).fetchone()["base_salary_paise"]
+                totals = connection.execute(
+                    """
+                    SELECT
+                        COALESCE(SUM(CASE WHEN adjustment_type = 'bonus'
+                            THEN amount_paise ELSE 0 END), 0) AS bonus,
+                        COALESCE(SUM(CASE WHEN adjustment_type IN ('advance', 'deduction')
+                            THEN amount_paise ELSE 0 END), 0) AS deductions
+                    FROM vortex_rider_payroll_adjustments
+                    WHERE rider_id = ? AND period_month = ?
+                    """,
+                    (rider_id, month),
+                ).fetchone()
+                paid = connection.execute(
+                    """
+                    SELECT COALESCE(SUM(amount_paise), 0)
+                    FROM vortex_rider_payments WHERE rider_id = ? AND period_month = ?
+                    """,
+                    (rider_id, month),
+                ).fetchone()[0]
+                due = base + totals["bonus"] - totals["deductions"] - paid
+                if kind != "bonus" and amount > due:
+                    return self.send_json(
+                        409, {"error": "This adjustment exceeds the rider's unpaid payroll balance."}
+                    )
+                connection.execute(
+                    """
+                    INSERT INTO vortex_rider_payroll_adjustments (
+                        id, rider_id, period_month, adjustment_type, amount_paise,
+                        note, created_by, created_at
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        f"rider-adjustment-{uuid.uuid4().hex}", rider_id, month,
+                        kind, amount, note.strip(), self.firebase_uid(), now_ms,
+                    ),
+                )
+            return self.send_json(201, {"riderId": rider_id, "periodMonth": month})
+        except (json.JSONDecodeError, UnicodeDecodeError) as error:
+            return self.send_json(400, {"error": f"Invalid payroll adjustment JSON: {error}"})
+        except ValueError as error:
+            return self.send_json(400, {"error": str(error)})
+        except sqlite3.Error as error:
+            print(f"[Aadi] Could not record rider payroll adjustment: {error}")
+            return self.send_json(503, {"error": "The rider payroll adjustment could not be recorded."})
+
+    def record_owner_rider_payment(self, rider_id):
+        if not self.require_vortex_owner():
+            return
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            if not 1 <= length <= 2048:
+                raise ValueError("The rider payroll payment is invalid.")
+            request = json.loads(self.rfile.read(length))
+            if not isinstance(request, dict):
+                raise ValueError("The rider payroll payment must be an object.")
+            month = self.payroll_month(request.get("periodMonth"))
+            amount = parse_rupees_to_paise(
+                request.get("amountRupees"), "payroll payment",
+                maximum_paise=100_000_000,
+            )
+            reference = request.get("reference")
+            if not isinstance(reference, str) or not 1 <= len(reference.strip()) <= 100:
+                raise ValueError("Enter the transfer or receipt reference (1 to 100 characters).")
+            with connect_database() as connection:
+                connection.execute("BEGIN IMMEDIATE")
+                rider = connection.execute(
+                    "SELECT monthly_salary_paise FROM vortex_delivery_riders WHERE id = ?",
+                    (rider_id,),
+                ).fetchone()
+                if not rider:
+                    return self.send_json(404, {"error": "This delivery rider was not found."})
+                now_ms = int(time.time() * 1000)
+                connection.execute(
+                    """
+                    INSERT OR IGNORE INTO vortex_rider_payroll_periods (
+                        rider_id, period_month, base_salary_paise, created_at
+                    ) VALUES (?, ?, ?, ?)
+                    """,
+                    (rider_id, month, rider["monthly_salary_paise"], now_ms),
+                )
+                base = connection.execute(
+                    """
+                    SELECT base_salary_paise FROM vortex_rider_payroll_periods
+                    WHERE rider_id = ? AND period_month = ?
+                    """,
+                    (rider_id, month),
+                ).fetchone()["base_salary_paise"]
+                adjustments = connection.execute(
+                    """
+                    SELECT
+                        COALESCE(SUM(CASE WHEN adjustment_type = 'bonus'
+                            THEN amount_paise ELSE 0 END), 0) AS bonus,
+                        COALESCE(SUM(CASE WHEN adjustment_type IN ('advance', 'deduction')
+                            THEN amount_paise ELSE 0 END), 0) AS deductions
+                    FROM vortex_rider_payroll_adjustments
+                    WHERE rider_id = ? AND period_month = ?
+                    """,
+                    (rider_id, month),
+                ).fetchone()
+                paid = connection.execute(
+                    """
+                    SELECT COALESCE(SUM(amount_paise), 0)
+                    FROM vortex_rider_payments WHERE rider_id = ? AND period_month = ?
+                    """,
+                    (rider_id, month),
+                ).fetchone()[0]
+                due = base + adjustments["bonus"] - adjustments["deductions"] - paid
+                if amount > due:
+                    return self.send_json(
+                        409, {"error": "This payment exceeds the rider's unpaid payroll balance."}
+                    )
+                payment_id = f"rider-payment-{uuid.uuid4().hex}"
+                connection.execute(
+                    """
+                    INSERT INTO vortex_rider_payments (
+                        id, rider_id, period_month, amount_paise, reference,
+                        paid_by, paid_at
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        payment_id, rider_id, month, amount, reference.strip(),
+                        self.firebase_uid(), now_ms,
+                    ),
+                )
+            return self.send_json(201, {"paymentId": payment_id, "remainingDuePaise": due - amount})
+        except (json.JSONDecodeError, UnicodeDecodeError) as error:
+            return self.send_json(400, {"error": f"Invalid payroll payment JSON: {error}"})
+        except ValueError as error:
+            return self.send_json(400, {"error": str(error)})
+        except sqlite3.Error as error:
+            print(f"[Aadi] Could not record rider payroll payment: {error}")
+            return self.send_json(503, {"error": "The rider payroll payment could not be recorded."})
+
+    def assign_owner_order_rider(self, order_id):
+        if not self.require_vortex_owner():
+            return
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            if not 1 <= length <= 1024:
+                raise ValueError("Choose a delivery rider for this order.")
+            request = json.loads(self.rfile.read(length))
+            if not isinstance(request, dict):
+                raise ValueError("The delivery assignment is invalid.")
+            rider_id = request.get("riderId")
+            if not isinstance(rider_id, str) or not re.fullmatch(r"rider-[a-f0-9]{32}", rider_id):
+                raise ValueError("Choose an active delivery rider.")
+            with connect_database() as connection:
+                connection.execute("BEGIN IMMEDIATE")
+                selected = connection.execute(
+                    "SELECT checkout_reference FROM shop_orders WHERE id = ?", (order_id,)
+                ).fetchone()
+                if not selected:
+                    return self.send_json(404, {"error": "This order was not found."})
+                rider = connection.execute(
+                    "SELECT id, name FROM vortex_delivery_riders WHERE id = ? AND active = 1",
+                    (rider_id,),
+                ).fetchone()
+                if not rider:
+                    return self.send_json(400, {"error": "Choose an active delivery rider."})
+                if selected["checkout_reference"]:
+                    orders = connection.execute(
+                        "SELECT id, status FROM shop_orders WHERE checkout_reference = ?",
+                        (selected["checkout_reference"],),
+                    ).fetchall()
+                else:
+                    orders = connection.execute(
+                        "SELECT id, status FROM shop_orders WHERE id = ?", (order_id,)
+                    ).fetchall()
+                if any(order["status"] not in {"Accepted", "Packed"} for order in orders):
+                    return self.send_json(
+                        409, {"error": "Assign a rider after accepting the order and before dispatch."}
+                    )
+                connection.executemany(
+                    """
+                    UPDATE shop_orders SET delivery_rider_id = ?, delivery_rider_name = ?
+                    WHERE id = ?
+                    """,
+                    [(rider["id"], rider["name"], order["id"]) for order in orders],
+                )
+            return self.send_json(200, {
+                "orderId": order_id, "deliveryRiderId": rider["id"],
+                "deliveryRiderName": rider["name"],
+            })
+        except (json.JSONDecodeError, UnicodeDecodeError) as error:
+            return self.send_json(400, {"error": f"Invalid delivery assignment JSON: {error}"})
+        except ValueError as error:
+            return self.send_json(400, {"error": str(error)})
+        except sqlite3.Error as error:
+            print(f"[Aadi] Could not assign delivery rider: {error}")
+            return self.send_json(503, {"error": "The delivery rider could not be assigned."})
+
+    def verify_owner_order_payment(self, order_id):
+        if not self.require_vortex_owner():
+            return
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            if not 1 <= length <= 1024:
+                raise ValueError("Enter the verified UPI transaction reference.")
+            request = json.loads(self.rfile.read(length))
+            if not isinstance(request, dict):
+                raise ValueError("The payment verification details are invalid.")
+            reference = request.get("reference")
+            if not isinstance(reference, str) or not re.fullmatch(r"[A-Za-z0-9/-]{1,50}", reference.strip()):
+                raise ValueError("Enter a valid UPI UTR/reference (up to 50 letters, numbers, / or -).")
+            with connect_database() as connection:
+                connection.execute("BEGIN IMMEDIATE")
+                selected = connection.execute(
+                    "SELECT * FROM shop_orders WHERE id = ?", (order_id,)
+                ).fetchone()
+                if not selected:
+                    return self.send_json(404, {"error": "This order was not found."})
+                if selected["checkout_reference"]:
+                    orders = connection.execute(
+                        "SELECT * FROM shop_orders WHERE checkout_reference = ? ORDER BY created_at, id",
+                        (selected["checkout_reference"],),
+                    ).fetchall()
+                else:
+                    orders = [selected]
+                if any(
+                    order["payment_method"] != "UPI_QR"
+                    or order["payment_status"] != "PAYMENT_PENDING_VERIFICATION"
+                    or order["status"] in {"Rejected", "Returned"}
+                    for order in orders
+                ):
+                    return self.send_json(
+                        409, {"error": "Only an unreturned UPI QR order awaiting verification can be confirmed."}
+                    )
+                connection.execute(
+                    """
+                    UPDATE shop_orders SET payment_status = 'paid',
+                        upi_reference = ?, payment_id = ?
+                    WHERE checkout_reference = ? AND ? != ''
+                    """,
+                    (reference.strip(), reference.strip(), selected["checkout_reference"], selected["checkout_reference"]),
+                ) if selected["checkout_reference"] else connection.execute(
+                    """
+                    UPDATE shop_orders SET payment_status = 'paid',
+                        upi_reference = ?, payment_id = ?
+                    WHERE id = ?
+                    """,
+                    (reference.strip(), reference.strip(), order_id),
+                )
+                for order in orders:
+                    updated = connection.execute(
+                        "SELECT * FROM shop_orders WHERE id = ?", (order["id"],)
+                    ).fetchone()
+                    self.insert_seller_order_ledger(connection, updated, self.firebase_uid())
+            return self.send_json(200, {"orderId": selected["checkout_reference"] or order_id, "paymentStatus": "paid"})
+        except (json.JSONDecodeError, UnicodeDecodeError) as error:
+            return self.send_json(400, {"error": f"Invalid payment verification JSON: {error}"})
+        except ValueError as error:
+            return self.send_json(400, {"error": str(error)})
+        except sqlite3.Error as error:
+            print(f"[Aadi] Could not verify customer payment: {error}")
+            return self.send_json(503, {"error": "The customer payment could not be verified."})
+
+    def record_owner_cod_handover(self, order_id):
+        if not self.require_vortex_owner():
+            return
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            if not 1 <= length <= 1024:
+                raise ValueError("Confirm the cash handed over by the delivery rider.")
+            request = json.loads(self.rfile.read(length))
+            if not isinstance(request, dict):
+                raise ValueError("The COD handover details are invalid.")
+            received = request.get("amountPaise")
+            if isinstance(received, bool) or not isinstance(received, int) or received <= 0:
+                raise ValueError("Enter the exact COD amount received in paise.")
+            with connect_database() as connection:
+                connection.execute("BEGIN IMMEDIATE")
+                selected = connection.execute(
+                    "SELECT * FROM shop_orders WHERE id = ?", (order_id,)
+                ).fetchone()
+                if not selected:
+                    return self.send_json(404, {"error": "This order was not found."})
+                if selected["checkout_reference"]:
+                    orders = connection.execute(
+                        "SELECT * FROM shop_orders WHERE checkout_reference = ? ORDER BY created_at, id",
+                        (selected["checkout_reference"],),
+                    ).fetchall()
+                else:
+                    orders = [selected]
+                expected = sum(order["total_paise"] for order in orders)
+                if received != expected:
+                    return self.send_json(
+                        409, {"error": "The amount received does not match this COD order total."}
+                    )
+                if any(
+                    order["payment_method"] != "COD"
+                    or order["status"] != "Delivered"
+                    or order["payment_status"] == "paid"
+                    or order["cash_handover_at"] is not None
+                    for order in orders
+                ):
+                    return self.send_json(
+                        409, {"error": "Only delivered COD orders awaiting cash handover can be reconciled."}
+                    )
+                now_ms = int(time.time() * 1000)
+                if selected["checkout_reference"]:
+                    connection.execute(
+                        """
+                        UPDATE shop_orders SET payment_status = 'paid',
+                            cash_handover_at = ?, cash_handover_by = ?
+                        WHERE checkout_reference = ?
+                        """,
+                        (now_ms, self.firebase_uid(), selected["checkout_reference"]),
+                    )
+                else:
+                    connection.execute(
+                        """
+                        UPDATE shop_orders SET payment_status = 'paid',
+                            cash_handover_at = ?, cash_handover_by = ?
+                        WHERE id = ?
+                        """,
+                        (now_ms, self.firebase_uid(), order_id),
+                    )
+                for order in orders:
+                    updated = connection.execute(
+                        "SELECT * FROM shop_orders WHERE id = ?", (order["id"],)
+                    ).fetchone()
+                    self.insert_seller_order_ledger(connection, updated, self.firebase_uid())
+            return self.send_json(200, {
+                "orderId": selected["checkout_reference"] or order_id,
+                "paymentStatus": "paid",
+                "amountPaise": expected,
+            })
+        except (json.JSONDecodeError, UnicodeDecodeError) as error:
+            return self.send_json(400, {"error": f"Invalid COD handover JSON: {error}"})
+        except ValueError as error:
+            return self.send_json(400, {"error": str(error)})
+        except sqlite3.Error as error:
+            print(f"[Aadi] Could not reconcile COD handover: {error}")
+            return self.send_json(503, {"error": "The COD handover could not be recorded."})
+
     def resolve_owner_order(self, order_id, action):
         if not self.require_admin_access():
             return
@@ -5244,6 +6644,12 @@ class AadiHandler(BaseHTTPRequestHandler):
                         409,
                         {"error": f"This order cannot move to {status} from its current status."},
                     )
+                if action == "out-for-delivery" and any(
+                    not order["delivery_rider_id"] for order in orders
+                ):
+                    return self.send_json(
+                        409, {"error": "Assign an active delivery rider before dispatching this order."}
+                    )
                 group_id = checkout_reference or order_id
                 order_ids = [order["id"] for order in orders]
                 buyer_uid = orders[0]["buyer_uid"]
@@ -5267,6 +6673,14 @@ class AadiHandler(BaseHTTPRequestHandler):
                         "UPDATE shop_orders SET status = ?, returned_at = ? WHERE id = ?",
                         (status, now if action == "return" else None, order_id),
                     )
+                ledger_orders = connection.execute(
+                    "SELECT * FROM shop_orders WHERE id IN ({})".format(
+                        ",".join("?" for _ in order_ids)
+                    ),
+                    order_ids,
+                ).fetchall()
+                for order in ledger_orders:
+                    self.insert_seller_order_ledger(connection, order, self.firebase_uid())
                 connection.execute(
                     """
                     INSERT INTO owner_messages (
@@ -5344,6 +6758,13 @@ class AadiHandler(BaseHTTPRequestHandler):
             raise RuntimeError("Razorpay payment gateway is not configured.")
         return key_id, key_secret
 
+    def get_marketplace_payment_config(self):
+        configured = bool(
+            os.environ.get("RAZORPAY_KEY_ID", "").strip()
+            and os.environ.get("RAZORPAY_KEY_SECRET", "").strip()
+        )
+        return self.send_json(200, {"razorpayAvailable": configured})
+
     @staticmethod
     def razorpay_api_request(method, path, payload=None):
         key_id, key_secret = AadiHandler.razorpay_configuration()
@@ -5380,14 +6801,84 @@ class AadiHandler(BaseHTTPRequestHandler):
             return self.send_json(401, {"error": "Sign in to Vortex before paying."})
         try:
             length = int(self.headers.get("Content-Length", "0"))
-            if not 1 <= length <= 2048:
+            if not 1 <= length <= 8192:
                 raise ValueError("The payment request is invalid.")
             request = json.loads(self.rfile.read(length))
             if not isinstance(request, dict):
                 raise ValueError("The payment request must be an object.")
-            amount = request.get("amountPaise")
-            if isinstance(amount, bool) or not isinstance(amount, int) or not 100 <= amount <= 10_000_000:
-                raise ValueError("The payment amount is invalid.")
+            cart_checkout = "items" in request
+            quantities = {}
+            if cart_checkout:
+                items = request.get("items")
+                if not isinstance(items, list) or not 1 <= len(items) <= 20:
+                    raise ValueError("Choose one or more valid V-Shop cart items.")
+                for item in items:
+                    if not isinstance(item, dict):
+                        raise ValueError("Each cart item must include a product and quantity.")
+                    product_id = item.get("productId")
+                    quantity = item.get("quantity")
+                    if (
+                        not isinstance(product_id, str)
+                        or not re.fullmatch(r"shop-[a-f0-9]{32}", product_id)
+                        or isinstance(quantity, bool)
+                        or not isinstance(quantity, int)
+                        or not 1 <= quantity <= 99
+                        or product_id in quantities
+                    ):
+                        raise ValueError("Choose valid cart products and quantities (1 to 99).")
+                    quantities[product_id] = quantity
+            else:
+                product_ids = request.get("productIds")
+                if (
+                    not isinstance(product_ids, list)
+                    or not 1 <= len(product_ids) <= 20
+                    or any(
+                        not isinstance(item, str)
+                        or not re.fullmatch(r"shop-[a-f0-9]{32}", item)
+                        for item in product_ids
+                    )
+                    or len(set(product_ids)) != len(product_ids)
+                ):
+                    raise ValueError("Choose one or more valid V-Shop products.")
+                quantities = {product_id: 1 for product_id in product_ids}
+            uid = str(getattr(self, "_firebase_user", {}).get("uid", ""))
+            config = self.shop_config()
+            products = []
+            with connect_database() as connection:
+                self_order_allowed = None
+                for product_id in quantities:
+                    product = connection.execute(
+                        "SELECT * FROM shop_products WHERE id = ? AND active = 1",
+                        (product_id,),
+                    ).fetchone()
+                    if not product:
+                        raise ValueError("One or more V-Shop listings are no longer available.")
+                    if product["seller_uid"] == uid:
+                        if self_order_allowed is None:
+                            self_order_allowed = self.can_place_shop_self_order(connection, uid)
+                        if not self_order_allowed:
+                            raise ValueError("You cannot order your own listing.")
+                    if product["pickup_pin"] != config["pinCode"]:
+                        raise ValueError("One or more sellers are outside the local delivery area.")
+                    products.append(product)
+            subtotal = sum(
+                product["price_paise"] * quantities[product["id"]]
+                for product in products
+            )
+            amount = (
+                subtotal + (1500 if subtotal < 19_900 else 0)
+                if cart_checkout
+                else sum(
+                    product["price_paise"] + config["deliveryFeePaise"]
+                    for product in products
+                )
+            )
+            if not 100 <= amount <= 10_000_000:
+                raise ValueError("The server-calculated payment total is outside the supported range.")
+            session_items = [
+                {"productId": product_id, "quantity": quantity}
+                for product_id, quantity in sorted(quantities.items())
+            ]
             key_id, _ = self.razorpay_configuration()
             result = self.razorpay_api_request(
                 "POST",
@@ -5402,6 +6893,22 @@ class AadiHandler(BaseHTTPRequestHandler):
             order_id = result.get("id")
             if not isinstance(order_id, str) or not re.fullmatch(r"[A-Za-z0-9_]{8,40}", order_id):
                 raise RuntimeError("Razorpay returned an invalid order ID.")
+            if result.get("amount") != amount or result.get("currency") != "INR":
+                raise RuntimeError("Razorpay returned an order with an unexpected amount.")
+            created_at = int(time.time() * 1000)
+            with connect_database() as connection:
+                connection.execute(
+                    """
+                    INSERT INTO shop_payment_sessions (
+                        razorpay_order_id, buyer_uid, items_json, amount_paise, created_at
+                    ) VALUES (?, ?, ?, ?, ?)
+                    """,
+                    (
+                        order_id, uid,
+                        json.dumps(session_items, separators=(",", ":"), sort_keys=True),
+                        amount, created_at,
+                    ),
+                )
             return self.send_json(200, {
                 "keyId": key_id,
                 "orderId": order_id,
@@ -5412,6 +6919,9 @@ class AadiHandler(BaseHTTPRequestHandler):
             return self.send_json(400, {"error": f"Invalid payment JSON: {error}"})
         except ValueError as error:
             return self.send_json(400, {"error": str(error)})
+        except sqlite3.Error as error:
+            print(f"[Aadi] Could not save Razorpay payment session: {error}")
+            return self.send_json(503, {"error": "The payment session could not be saved."})
         except RuntimeError as error:
             print(f"[Aadi] Razorpay order creation failed: {error}")
             return self.send_json(503, {"error": "The payment gateway is unavailable."})
@@ -5433,7 +6943,12 @@ class AadiHandler(BaseHTTPRequestHandler):
         if not hmac.compare_digest(expected, signature):
             raise ValueError("The Razorpay payment signature could not be verified.")
         result = AadiHandler.razorpay_api_request("GET", f"orders/{order_id}")
-        if result.get("status") != "paid" or result.get("amount_paid") != result.get("amount"):
+        if (
+            result.get("id") != order_id
+            or result.get("currency") != "INR"
+            or result.get("status") != "paid"
+            or result.get("amount_paid") != result.get("amount")
+        ):
             raise ValueError("The Razorpay order has not been paid.")
 
     def create_marketplace_checkout(self):
@@ -5475,9 +6990,9 @@ class AadiHandler(BaseHTTPRequestHandler):
                 if (
                     not isinstance(product_ids, list)
                     or not 1 <= len(product_ids) <= 20
-                    or len(set(product_ids)) != len(product_ids)
                     or any(not isinstance(item, str) or not re.fullmatch(r"shop-[a-f0-9]{32}", item)
                            for item in product_ids)
+                    or len(set(product_ids)) != len(product_ids)
                 ):
                     raise ValueError("Choose one or more valid V-Shop products.")
                 quantities = {product_id: 1 for product_id in product_ids}
@@ -5547,8 +7062,6 @@ class AadiHandler(BaseHTTPRequestHandler):
             if cart_checkout and payment_method == "UPI_QR":
                 payment_status = "PAYMENT_PENDING_VERIFICATION"
             if payment_method == "RAZORPAY":
-                if cart_checkout:
-                    raise ValueError("Choose COD or UPI QR for V-Cart checkout.")
                 payment_order_id = request.get("razorpayOrderId", "")
                 payment_id = request.get("razorpayPaymentId", "")
                 signature = request.get("razorpaySignature", "")
@@ -5671,8 +7184,33 @@ class AadiHandler(BaseHTTPRequestHandler):
                 if cart_checkout and total != expected_total_paise:
                     raise ValueError("Product prices changed. Reopen checkout to review the updated total.")
                 if payment_method == "RAZORPAY":
+                    payment_session = connection.execute(
+                        """
+                        SELECT * FROM shop_payment_sessions
+                        WHERE razorpay_order_id = ? AND buyer_uid = ?
+                        """,
+                        (payment_order_id, uid),
+                    ).fetchone()
+                    expected_payment_items = [
+                        {"productId": product_id, "quantity": quantity}
+                        for product_id, quantity in sorted(quantities.items())
+                    ]
+                    if (
+                        not payment_session
+                        or payment_session["consumed_at"] is not None
+                        or int(time.time() * 1000) - payment_session["created_at"] > 30 * 60 * 1000
+                        or payment_session["amount_paise"] != total
+                        or json.loads(payment_session["items_json"]) != expected_payment_items
+                    ):
+                        raise ValueError(
+                            "This payment does not match a recent V-Shop checkout. Contact VORTEX support if money was charged."
+                        )
                     remote_order = self.razorpay_api_request("GET", f"orders/{payment_order_id}")
-                    if remote_order.get("amount") != total or remote_order.get("currency") != "INR":
+                    if (
+                        remote_order.get("amount") != total
+                        or remote_order.get("amount_paid") != total
+                        or remote_order.get("currency") != "INR"
+                    ):
                         raise ValueError("The Razorpay amount does not match the checkout total.")
                 created_at = int(time.time() * 1000)
                 orders = []
@@ -5722,6 +7260,14 @@ class AadiHandler(BaseHTTPRequestHandler):
                     orders.append(self.shop_order_record(connection.execute(
                         "SELECT * FROM shop_orders WHERE id = ?", (order_id,)
                     ).fetchone()))
+                if payment_method == "RAZORPAY":
+                    connection.execute(
+                        """
+                        UPDATE shop_payment_sessions SET consumed_at = ?
+                        WHERE razorpay_order_id = ? AND buyer_uid = ? AND consumed_at IS NULL
+                        """,
+                        (created_at, payment_order_id, uid),
+                    )
                 connection.execute(
                     """
                     INSERT INTO shop_checkout_rate_limits (buyer_uid, phone_key, created_at)
@@ -6574,10 +8120,14 @@ class AadiHandler(BaseHTTPRequestHandler):
             return self.get_shop_dashboard()
         if request_path == "/api/shop/seller-dashboard":
             return self.get_shop_seller_dashboard()
+        if request_path == "/api/marketplace/payment/config":
+            return self.get_marketplace_payment_config()
         if request_path == "/api/vortex-owner/seller-access":
             return self.get_owner_seller_access()
         if request_path == "/api/vortex-owner/orders":
             return self.get_owner_order_queue()
+        if request_path == "/api/vortex-owner/finance":
+            return self.get_owner_finance()
         if request_path == "/api/admin/users":
             return self.get_admin_users()
         if request_path == "/api/aadi/status":
@@ -7113,11 +8663,43 @@ class AadiHandler(BaseHTTPRequestHandler):
                 seller_block.group(2) == "block",
             )
         owner_order = re.fullmatch(
-            r"/api/vortex-owner/orders/(VS-[0-9]{6}-[A-F0-9]{8})/(accept|reject|packed|out-for-delivery|delivered)",
+            r"/api/vortex-owner/orders/(VS-[0-9]{6}-[A-F0-9]{8})/(accept|reject|packed|out-for-delivery|delivered|return)",
             request_path,
         )
         if owner_order:
             return self.resolve_owner_order(owner_order.group(1), owner_order.group(2))
+        owner_order_action = re.fullmatch(
+            r"/api/vortex-owner/orders/(VS-[0-9]{6}-[A-F0-9]{8})/(assign-rider|verify-payment|cash-handover)",
+            request_path,
+        )
+        if owner_order_action:
+            handlers = {
+                "assign-rider": self.assign_owner_order_rider,
+                "verify-payment": self.verify_owner_order_payment,
+                "cash-handover": self.record_owner_cod_handover,
+            }
+            return handlers[owner_order_action.group(2)](owner_order_action.group(1))
+        if request_path == "/api/vortex-owner/seller-payouts":
+            return self.create_owner_seller_payout()
+        if request_path == "/api/vortex-owner/riders":
+            return self.save_owner_rider()
+        rider = re.fullmatch(
+            r"/api/vortex-owner/riders/(rider-[a-f0-9]{32})/(adjustments|payments)",
+            request_path,
+        )
+        if rider:
+            handler = (
+                self.record_owner_rider_adjustment
+                if rider.group(2) == "adjustments"
+                else self.record_owner_rider_payment
+            )
+            return handler(rider.group(1))
+        rider_update = re.fullmatch(
+            r"/api/vortex-owner/riders/(rider-[a-f0-9]{32})",
+            request_path,
+        )
+        if rider_update:
+            return self.save_owner_rider(rider_update.group(1))
         if request_path == "/api/marketplace/payment/order":
             return self.create_razorpay_payment_order()
         if request_path == "/api/marketplace/checkout":
@@ -7135,6 +8717,8 @@ class AadiHandler(BaseHTTPRequestHandler):
             return self.register_vortex_account_device()
         if request_path == "/api/account/profile":
             return self.sync_vortex_account_profile()
+        if request_path == "/api/account/delete":
+            return self.delete_vortex_account()
         if request_path == "/api/demo-id":
             if not self.local_uploads_enabled() or not self.media_authorized():
                 return self.send_json(403, {"error": "Simulated V-User IDs are available only on the enabled private Wi-Fi network."})
@@ -7377,6 +8961,13 @@ def main():
             raise SystemExit(f"Firebase production configuration is invalid: {error}") from error
     validate_railway_persistence()
     initialize_database()
+    if os.environ.get("VORTEX_BACKUP_BUCKET", "").strip():
+        from scripts.railway_data_backup import start_scheduled_backup
+
+        start_scheduled_backup()
+        print("Encrypted Google Cloud Storage backup rotation is enabled.")
+    elif public_api:
+        print("Encrypted off-site backups are disabled; set VORTEX_BACKUP_BUCKET to enable them.")
     server = ThreadingHTTPServer((host, port), AadiHandler)
     print(f"Aadi is ready at http://{host}:{port}")
     upload_watcher = None

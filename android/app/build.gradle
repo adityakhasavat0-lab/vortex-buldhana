@@ -1,5 +1,13 @@
 apply plugin: 'com.android.application'
 
+def playSigningValues = [
+    keystore: System.getenv("VORTEX_PLAY_UPLOAD_KEYSTORE")?.trim(),
+    storePassword: System.getenv("VORTEX_PLAY_UPLOAD_STORE_PASSWORD")?.trim(),
+    keyAlias: System.getenv("VORTEX_PLAY_UPLOAD_KEY_ALIAS")?.trim(),
+    keyPassword: System.getenv("VORTEX_PLAY_UPLOAD_KEY_PASSWORD")?.trim()
+]
+def playSigningConfigured = playSigningValues.values().every { value -> value }
+
 android {
     namespace "com.vortex.app"
     compileSdk rootProject.ext.compileSdkVersion
@@ -7,8 +15,8 @@ android {
         applicationId "com.vortex.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 5
-        versionName "1.1.0"
+        versionCode 14
+        versionName "1.1.3"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -16,8 +24,21 @@ android {
             ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        if (playSigningConfigured) {
+            playRelease {
+                storeFile file(playSigningValues.keystore)
+                storePassword playSigningValues.storePassword
+                keyAlias playSigningValues.keyAlias
+                keyPassword playSigningValues.keyPassword
+            }
+        }
+    }
     buildTypes {
         release {
+            if (playSigningConfigured) {
+                signingConfig signingConfigs.playRelease
+            }
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
@@ -52,4 +73,17 @@ try {
     }
 } catch(Exception e) {
     logger.info("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
+}
+
+gradle.taskGraph.whenReady { taskGraph ->
+    def releaseTasks = taskGraph.allTasks.findAll {
+        it.project == project && it.name.toLowerCase().contains("release")
+    }
+    if (releaseTasks && !playSigningConfigured) {
+        throw new GradleException(
+            "Play release tasks require VORTEX_PLAY_UPLOAD_KEYSTORE, " +
+                "VORTEX_PLAY_UPLOAD_STORE_PASSWORD, VORTEX_PLAY_UPLOAD_KEY_ALIAS, " +
+                "and VORTEX_PLAY_UPLOAD_KEY_PASSWORD."
+        )
+    }
 }

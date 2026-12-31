@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Delete your VORTEX account</title>
+  <style>
+    :root { color-scheme: dark; font-family: Inter, system-ui, sans-serif; background: #080b14; color: #e5e7eb; }
+    body { margin: 0; padding: 24px 14px; }
+    main { width: min(100%, 560px); margin: auto; padding: clamp(20px, 5vw, 36px); border: 1px solid #493779; border-radius: 20px; background: radial-gradient(circle at top right, #7c3aed25, transparent 45%), #101526; box-shadow: 0 20px 70px #0007; }
+    h1 { margin-top: 0; color: #ddd6fe; }
+    p, li { color: #cbd5e1; line-height: 1.6; }
+    a { color: #67e8f9; }
+    label { display: grid; gap: 7px; margin: 12px 0; color: #cbd5e1; font-size: 14px; }
+    input { min-height: 42px; padding: 10px 12px; border: 1px solid #374151; border-radius: 10px; background: #0b1020; color: #fff; font: inherit; }
+    button { min-height: 44px; padding: 10px 14px; border: 0; border-radius: 11px; background: linear-gradient(110deg, #8b5cf6, #22d3ee); color: #080b14; cursor: pointer; font: inherit; font-weight: 800; }
+    button:disabled { cursor: not-allowed; opacity: .45; }
+    .danger { background: #ef476f; color: #fff; }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; }
+    #deletion-panel, #email-sign-in { margin-top: 20px; padding-top: 16px; border-top: 1px solid #374151; }
+    #status { min-height: 24px; color: #a5f3fc; overflow-wrap: anywhere; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <main>
+    <p><strong>VORTEX</strong> · Account &amp; Privacy</p>
+    <h1>Delete your VORTEX account</h1>
+    <p>Sign in to the account you want to delete, then type <strong>DELETE</strong> to confirm. We remove the account, profile, user content, listings, and associated media from active VORTEX systems within 30 days. Active shop orders are cancelled; legally required order records may be retained in anonymized form.</p>
+    <p>The request is authenticated with Firebase. We never ask for your password by email. If you cannot sign in, contact <a href="mailto:vortexowner7@gmail.com?subject=VORTEX%20account%20deletion%20request">vortexowner7@gmail.com</a> from the account's verified address, or explain how we can verify ownership.</p>
+    <div id="sign-in-panel" class="actions" hidden>
+      <button id="google-sign-in" type="button">Continue with Google</button>
+    </div>
+    <form id="email-sign-in" hidden>
+      <label>Email<input name="email" type="email" autocomplete="username" required></label>
+      <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+      <button type="submit">Sign in with email</button>
+    </form>
+    <section id="deletion-panel" hidden>
+      <p>Signed in as <strong id="signed-in-account"></strong></p>
+      <label>Type DELETE to confirm<input id="delete-confirmation" autocomplete="off" spellcheck="false"></label>
+      <button id="delete-account" class="danger" type="button" disabled>Delete account permanently</button>
+    </section>
+    <p id="status" role="status" aria-live="polite">Checking secure sign-in…</p>
+    <p><a href="/">Open VORTEX</a> · <a href="/privacy">Privacy Policy</a> · <a href="/terms">Terms</a></p>
+  </main>
+  <script src="/firebase-auth.bundle.js"></script>
+  <script>
+    (() => {
+      const status = document.querySelector("#status");
+      const signInPanel = document.querySelector("#sign-in-panel");
+      const emailForm = document.querySelector("#email-sign-in");
+      const deletionPanel = document.querySelector("#deletion-panel");
+      const deleteButton = document.querySelector("#delete-account");
+      const confirmation = document.querySelector("#delete-confirmation");
+      let currentUser = null;
+      let nativeApiBaseUrlPromise;
+
+      async function accountDeletionUrl(path) {
+        if (window.Capacitor?.isNativePlatform?.() !== true) return path;
+        if (!nativeApiBaseUrlPromise) {
+          nativeApiBaseUrlPromise = fetch("/vortex-config.json", { cache: "no-store" })
+            .then(async (response) => {
+              if (!response.ok) {
+                throw new Error(`VORTEX API config could not be loaded (${response.status}).`);
+              }
+              const config = await response.json();
+              if (typeof config.apiBaseUrl !== "string" || !config.apiBaseUrl) {
+                throw new Error("The packaged VORTEX API URL is missing.");
+              }
+              const apiBaseUrl = new URL(config.apiBaseUrl);
+              if (apiBaseUrl.protocol !== "https:") {
+                throw new Error("The packaged VORTEX API URL must use HTTPS.");
+              }
+              return apiBaseUrl;
+            });
+        }
+        return new URL(path, await nativeApiBaseUrlPromise).href;
+      }
+
+      function renderUser(user) {
+        currentUser = user && user.isAnonymous !== true ? user : null;
+        signInPanel.hidden = Boolean(currentUser);
+        emailForm.hidden = Boolean(currentUser);
+        deletionPanel.hidden = !currentUser;
+        document.querySelector("#signed-in-account").textContent =
+          currentUser?.email || currentUser?.phoneNumber || currentUser?.uid || "";
+        deleteButton.disabled = !currentUser || confirmation.value !== "DELETE";
+      }
+
+      async function signInGoogle() {
+        const user = await window.VortexFirebaseAuth.signInGoogle();
+        if (user) renderUser(user);
+        status.textContent = user ? "Signed in. Confirm the account before deletion." : "Finish Google sign-in to continue.";
+      }
+
+      async function initialize() {
+        const configuration = await window.VortexFirebaseAuth.configurationStatus();
+        if (!configuration.configured) {
+          status.textContent = "Secure sign-in is unavailable. Contact vortexowner7@gmail.com to request account deletion.";
+          return;
+        }
+        try {
+          await window.VortexFirebaseAuth.completeGoogleRedirect();
+        } catch (error) {
+          status.textContent = `Google sign-in could not be completed: ${error.message}`;
+        }
+        await window.VortexFirebaseAuth.observeAuth(renderUser);
+        status.textContent = "Sign in to the account you want to delete.";
+      }
+
+      document.querySelector("#google-sign-in").addEventListener("click", async () => {
+        try {
+          await signInGoogle();
+        } catch (error) {
+          status.textContent = `Google sign-in failed: ${error.message}`;
+        }
+      });
+
+      emailForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const button = emailForm.querySelector("button");
+        button.disabled = true;
+        try {
+          const user = await window.VortexFirebaseAuth.signInEmail(
+            emailForm.elements.email.value,
+            emailForm.elements.password.value,
+          );
+          renderUser(user);
+          status.textContent = "Signed in. Confirm the account before deletion.";
+        } catch (error) {
+          status.textContent = `Email sign-in failed: ${error.message}`;
+        } finally {
+          button.disabled = false;
+        }
+      });
+
+      confirmation.addEventListener("input", () => {
+        deleteButton.disabled = !currentUser || confirmation.value !== "DELETE";
+      });
+
+      deleteButton.addEventListener("click", async () => {
+        if (!currentUser || confirmation.value !== "DELETE") return;
+        deleteButton.disabled = true;
+        status.textContent = "Deleting account data…";
+        try {
+          const token = await window.VortexFirebaseAuth.getIdToken();
+          const response = await fetch(await accountDeletionUrl("/api/account/delete"), {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "X-Firebase-ID-Token": `Bearer ${token}`,
+            },
+            body: JSON.stringify({ confirm: true }),
+            cache: "no-store",
+          });
+          const result = await response.json();
+          if (!response.ok || result.deleted !== true) {
+            throw new Error(result.error || `Account deletion failed (${response.status}).`);
+          }
+          let signOutError = "";
+          try {
+            await window.VortexFirebaseAuth.signOutCurrentUser();
+          } catch (error) {
+            signOutError = ` The server deleted the account, but this device could not sign out: ${error.message}`;
+          }
+          renderUser(null);
+          status.textContent = `Account deleted. ${result.anonymizedOrderRecords} order record(s) were anonymized.${signOutError}`;
+        } catch (error) {
+          status.textContent = `Account deletion failed: ${error.message}`;
+          deleteButton.disabled = !currentUser || confirmation.value !== "DELETE";
+        }
+      });
+
+      initialize().catch((error) => {
+        console.error("Could not initialize secure account deletion.", error);
+        status.textContent = `Secure account deletion could not start: ${error.message}`;
+      });
+    })();
+  </script>
+</body>
+</html>

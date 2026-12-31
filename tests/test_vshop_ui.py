@@ -11,6 +11,9 @@ class VShopPageTests(unittest.TestCase):
         cls.owner_js = (Path(__file__).resolve().parents[1] / "static" / "vortex-owner.js").read_text(
             encoding="utf-8"
         )
+        cls.marketplace_js = (Path(__file__).resolve().parents[1] / "static" / "marketplace.js").read_text(
+            encoding="utf-8"
+        )
         cls.owner_html = (Path(__file__).resolve().parents[1] / "static" / "vortex-owner.html").read_text(
             encoding="utf-8"
         )
@@ -124,7 +127,7 @@ class VShopPageTests(unittest.TestCase):
 
     def test_demo_upi_qr_is_unavailable_at_checkout(self):
         self.assertIn('upiRadio.disabled = shopConfig.upiQrIsDemo', self.index)
-        self.assertIn('Choose Cash on Delivery.', (Path(__file__).resolve().parents[1] / "agent.py").read_text(
+        self.assertIn('Choose COD.', (Path(__file__).resolve().parents[1] / "static" / "index.html").read_text(
             encoding="utf-8"
         ))
 
@@ -137,7 +140,8 @@ class VShopPageTests(unittest.TestCase):
         for route in ("/privacy", "/terms", "/account-deletion"):
             with self.subTest(route=route):
                 self.assertIn(f'"{route}":', backend)
-        self.assertIn('fetch("/api/account/delete"', deletion_page)
+        self.assertIn('accountDeletionUrl("/api/account/delete")', deletion_page)
+        self.assertIn('apiBaseUrl.protocol !== "https:"', deletion_page)
         self.assertIn('X-Firebase-ID-Token', deletion_page)
         self.assertIn("within 30 days", privacy_page)
         self.assertIn("vortexowner7@gmail.com", privacy_page)
@@ -154,7 +158,7 @@ class VShopPageTests(unittest.TestCase):
         self.assertIn("When encrypted off-site backups are enabled", privacy_page)
         self.assertIn("up to 395 days", privacy_page)
         self.assertIn("VORTEX_BACKUP_ENCRYPTION_KEY", readme)
-        self.assertIn("30 dated daily objects and 12 monthly objects", readme)
+        self.assertIn("retaining up to 30 dated daily objects and 12 monthly objects", readme)
         self.assertIn("--confirm-replace", readme)
         self.assertIn("COPY scripts/railway_data_backup.py", (root / "Dockerfile").read_text(encoding="utf-8"))
 
@@ -202,7 +206,25 @@ class VShopPageTests(unittest.TestCase):
     def test_vshop_dashboard_links_owner_to_delivery_desk(self):
         self.assertIn('id="shop-open-order-dispatch"', self.index)
         self.assertIn("!guestOwnerIdentity()", self.index)
-        self.assertIn('window.location.assign("/vortex-owner")', self.index)
+        self.assertIn("window.Capacitor?.isNativePlatform?.() === true", self.index)
+        self.assertIn('? "/vortex-owner.html"', self.index)
+        self.assertIn(': "/vortex-owner"', self.index)
+
+    def test_native_owner_and_marketplace_pages_use_the_secure_api_url(self):
+        for name, script in (("owner", self.owner_js), ("marketplace", self.marketplace_js)):
+            with self.subTest(script=name):
+                self.assertIn("window.Capacitor?.isNativePlatform?.()", script)
+                self.assertIn('fetch("/vortex-config.json"', script)
+                self.assertIn('apiBaseUrl.protocol !== "https:"', script)
+                self.assertIn("new URL(path, await nativeApiBaseUrlPromise)", script)
+        self.assertIn(
+            "const vortexNativeApp = window.Capacitor?.isNativePlatform?.() === true;",
+            self.index,
+        )
+        self.assertIn(
+            'if (!vortexNativeApp && ["localhost", "127.0.0.1", "[::1]"].includes(window.location.hostname)) return "";',
+            self.index,
+        )
 
     def test_aditya_delivery_desk_replaces_live_and_is_owner_locked(self):
         for marker in (
@@ -272,6 +294,40 @@ class VShopPageTests(unittest.TestCase):
         self.assertIn("status = 'Returned'", backend)
         self.assertIn('data-order-action="return"', self.owner_js)
         self.assertIn('id="return-queue"', self.owner_html)
+
+    def test_owner_finance_panel_tracks_settlements_rider_payroll_and_safe_payments(self):
+        for marker in (
+            'id="owner-finance-section"',
+            'id="owner-seller-finance"',
+            'id="rider-create-form"',
+            'id="owner-rider-finance"',
+            'id="owner-finance-history"',
+            "COD is not seller-payable until cash is reconciled",
+        ):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, self.owner_html)
+        for marker in (
+            "/api/vortex-owner/finance",
+            "/api/vortex-owner/seller-payouts",
+            "/api/vortex-owner/riders",
+            "/assign-rider",
+            "cash-handover",
+            "insert_seller_order_ledger",
+            "vortex_rider_payroll_adjustments",
+            "source_key TEXT NOT NULL UNIQUE",
+        ):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, self.owner_js + (Path(__file__).resolve().parents[1] / "agent.py").read_text(
+                    encoding="utf-8"
+                ))
+        self.assertIn('id="cart-razorpay-option"', self.index)
+        self.assertIn("/api/marketplace/payment/config", self.index)
+        self.assertIn("JSON.stringify({ items })", self.index)
+        marketplace = (Path(__file__).resolve().parents[1] / "static" / "marketplace.js").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn("JSON.stringify({ productIds: state.cart })", marketplace)
+        self.assertNotIn("amountPaise: cartTotal()", marketplace)
 
     def test_direct_vshop_checkout_collects_contact_and_delivery_schedule(self):
         for marker in (

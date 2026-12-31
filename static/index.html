@@ -4464,6 +4464,7 @@
             <div class="cart-payment-options" role="group" aria-label="Payment mode">
               <label><input type="radio" name="cart-payment" value="COD" checked> Cash on Delivery (COD)</label>
               <label><input type="radio" name="cart-payment" value="UPI_QR"><span id="cart-upi-option-label">UPI QR</span></label>
+              <label id="cart-razorpay-option" hidden><input type="radio" name="cart-payment" value="RAZORPAY"> Secure online payment</label>
             </div>
             <section class="cart-upi-qr-panel" id="cart-upi-qr-panel" aria-label="UPI payment QR" hidden>
               <img id="cart-upi-qr-image" alt="Owner-configured UPI payment QR">
@@ -5140,6 +5141,7 @@
         }
       });
       let vortexApiBaseOrigin = window.location.origin;
+      const vortexNativeApp = window.Capacitor?.isNativePlatform?.() === true;
       const vortexApiBaseUrlPromise = window.location.protocol === "file:"
         ? Promise.resolve("")
         : vortexNativeFetch("/vortex-config.json", { cache: "no-store" })
@@ -5150,7 +5152,7 @@
           if (apiUrl.protocol !== "https:" || apiUrl.username || apiUrl.password) {
             throw new Error("The cloud API base URL must use HTTPS.");
           }
-          if (["localhost", "127.0.0.1", "[::1]"].includes(window.location.hostname)) return "";
+          if (!vortexNativeApp && ["localhost", "127.0.0.1", "[::1]"].includes(window.location.hostname)) return "";
           vortexApiBaseOrigin = apiUrl.origin;
           return apiUrl.origin;
         })
@@ -21940,6 +21942,14 @@
               ...config,
               upiQrImageUrl: new URL(config.upiQrImageUrl, vortexApiBaseOrigin).href
             };
+            const razorpayOption = document.querySelector("#cart-razorpay-option");
+            try {
+              const paymentConfig = await guestApiFetch("/api/marketplace/payment/config");
+              razorpayOption.hidden = paymentConfig.razorpayAvailable !== true;
+            } catch (error) {
+              razorpayOption.hidden = true;
+              console.error("Online checkout is unavailable because payment configuration could not be loaded.", error);
+            }
             const productIds = selected.map((item) => item.id);
             const productResult = await guestApiFetch(
               `/api/shop/products?productIds=${encodeURIComponent(productIds.join(","))}&limit=48&offset=0`,
@@ -22113,6 +22123,27 @@
           if (!isUpi) document.querySelector("#cart-upi-reference").value = "";
           guestState.payment = isUpi ? "UPI" : "COD";
           localStorage.setItem(guestStorageKeys.payment, guestState.payment);
+        }
+
+        let razorpayCheckoutScriptPromise = null;
+        function loadRazorpayCheckoutScript() {
+          if (window.Razorpay) return Promise.resolve();
+          if (razorpayCheckoutScriptPromise) return razorpayCheckoutScriptPromise;
+          razorpayCheckoutScriptPromise = new Promise((resolve, reject) => {
+            const script = document.createElement("script");
+            script.src = "https://checkout.razorpay.com/v1/checkout.js";
+            script.async = true;
+            script.addEventListener("load", () => {
+              if (window.Razorpay) resolve();
+              else reject(new Error("Razorpay Checkout did not initialize."));
+            }, { once: true });
+            script.addEventListener("error", () => {
+              razorpayCheckoutScriptPromise = null;
+              reject(new Error("Secure online checkout could not load. Choose COD or retry."));
+            }, { once: true });
+            document.head.append(script);
+          });
+          return razorpayCheckoutScriptPromise;
         }
 
         function guestToggleWishlist(productId) {
@@ -22450,7 +22481,9 @@
             } else if (action === "support") {
               document.querySelector("#guest-support-modal").hidden = false;
             } else if (action === "owner" && guestOwnerIdentity()) {
-              window.location.assign("/vortex-owner");
+              window.location.assign(window.Capacitor?.isNativePlatform?.() === true
+                ? "/vortex-owner.html"
+                : "/vortex-owner");
             }
           });
           document.querySelectorAll("[data-guest-scroll]").forEach((button) => {
@@ -22481,7 +22514,9 @@
           document.querySelector("#guest-sign-in").addEventListener("click", () =>
             openAuthModal("Sign in or add a Vortex account.", "login"));
           document.querySelector("#guest-owner-link").addEventListener("click", () =>
-            window.location.assign("/vortex-owner"));
+            window.location.assign(window.Capacitor?.isNativePlatform?.() === true
+              ? "/vortex-owner.html"
+              : "/vortex-owner"));
           document.querySelector("#guest-settings").addEventListener("click", () => {
             document.querySelector("#guest-account-menu").hidden =
               !document.querySelector("#guest-account-menu").hidden;
@@ -22633,12 +22668,51 @@
               const buyer = await ensureFirebaseProfile();
               if (!buyer) throw new Error("Sign in to place your V-Cart order.");
               const paymentMethod = new FormData(form).get("cart-payment");
+              const items = selected.map((item) => ({ productId: item.id, quantity: item.quantity }));
+              let razorpayPayment = {};
+              if (paymentMethod === "RAZORPAY") {
+                status.textContent = "Preparing secure online payment…";
+                const paymentOrder = await guestApiFetch("/api/marketplace/payment/order", {
+                  method: "POST",
+                  body: JSON.stringify({ items }),
+                });
+                await loadRazorpayCheckoutScript();
+                const paymentResult = await new Promise((resolve, reject) => {
+                  const checkout = new window.Razorpay({
+                    key: paymentOrder.keyId,
+                    amount: paymentOrder.amountPaise,
+                    currency: paymentOrder.currency,
+                    order_id: paymentOrder.orderId,
+                    name: "VORTEX",
+                    description: "Buldhana V-Shop order",
+                    prefill: {
+                      name: document.querySelector("#cart-buyer-name").value.trim(),
+                      contact: document.querySelector("#cart-buyer-phone").value.trim(),
+                      email: buyer.email || "",
+                    },
+                    handler: resolve,
+                    modal: {
+                      ondismiss: () => reject(new Error("Payment cancelled. Your cart is still saved.")),
+                    },
+                  });
+                  checkout.on("payment.failed", (failure) => {
+                    reject(new Error(failure.error?.description || "Online payment failed. Your cart is still saved."));
+                  });
+                  checkout.open();
+                });
+                razorpayPayment = {
+                  razorpayOrderId: paymentResult.razorpay_order_id,
+                  razorpayPaymentId: paymentResult.razorpay_payment_id,
+                  razorpaySignature: paymentResult.razorpay_signature,
+                };
+              }
+              status.textContent = "Saving your Buldhana order…";
               const response = await guestApiFetch("/api/marketplace/checkout", {
                 method: "POST",
                 body: JSON.stringify({
                   checkoutReference: form.dataset.checkoutReference,
                   expectedTotalPaise: Number(form.dataset.expectedTotalPaise),
-                  items: selected.map((item) => ({ productId: item.id, quantity: item.quantity })),
+                  items,
                   buyerUsername: buyer.username,
                   buyerName: document.querySelector("#cart-buyer-name").value.trim(),
                   buyerPhone: document.querySelector("#cart-buyer-phone").value.trim(),
@@ -22651,6 +22725,7 @@
                   upiReference: paymentMethod === "UPI_QR"
                     ? document.querySelector("#cart-upi-reference").value.trim()
                     : "",
+                  ...razorpayPayment,
                 }),
               });
               if (!Array.isArray(response.orders) || response.orders.length !== selected.length) {
@@ -22672,7 +22747,9 @@
               document.querySelector("#cart-confirmation-payment-status").textContent =
                 paymentMethod === "UPI_QR"
                   ? `Payment status: ${firstOrder.paymentStatus}`
-                  : `Payment status: COD · ${firstOrder.paymentStatus || "pending"}`;
+                  : paymentMethod === "RAZORPAY"
+                    ? `Payment status: online · ${firstOrder.paymentStatus || "pending"}`
+                    : `Payment status: COD · ${firstOrder.paymentStatus || "pending"}`;
               document.querySelector("#cart-confirmation-slots").textContent =
                 `Buldhana delivery ETA: ${formatGuestOrderEta(firstOrder.deliveryDate, firstOrder.deliverySlot)}`;
               const itemIds = document.querySelector("#cart-confirmation-order-items");
@@ -23324,7 +23401,9 @@
         });
         document.querySelector("#shop-sell-open").addEventListener("click", () => void openShopSellModal());
         document.querySelector("#shop-dashboard-add").addEventListener("click", () => void openShopSellModal());
-        shopOpenOrderDispatch.addEventListener("click", () => window.location.assign("/vortex-owner"));
+        shopOpenOrderDispatch.addEventListener("click", () => window.location.assign(
+          window.Capacitor?.isNativePlatform?.() === true ? "/vortex-owner.html" : "/vortex-owner",
+        ));
         document.querySelector("#seller-panel-button").addEventListener("click", () =>
           showView("earning-store"));
         document.querySelector("#shop-location-open").addEventListener("click", () =>
@@ -28812,10 +28891,14 @@
         }
 
         vortexOwnerButton?.addEventListener("click", () => {
-          window.location.assign("/vortex-owner");
+          window.location.assign(window.Capacitor?.isNativePlatform?.() === true
+            ? "/vortex-owner.html"
+            : "/vortex-owner");
         });
         document.querySelector("#aditya-dispatch-button").addEventListener("click", () => {
-          window.location.assign("/vortex-owner");
+          window.location.assign(window.Capacitor?.isNativePlatform?.() === true
+            ? "/vortex-owner.html"
+            : "/vortex-owner");
         });
         demoUserInspectorButton?.addEventListener("click", () => {
           demoUserInspector.hidden = false;

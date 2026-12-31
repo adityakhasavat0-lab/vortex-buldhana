@@ -12,6 +12,8 @@
     sellerState: { requests: [], approved: [], blocked: [], sellerProfiles: [], notifications: [] },
     reports: [],
     orders: [],
+    returnCandidates: [],
+    finance: { sellers: [], riders: [], sellerPayouts: [], riderPayments: [] },
     orderFilter: "all",
     isOwner: false,
     ordersLoaded: false,
@@ -57,6 +59,27 @@
     })[character]);
   }
 
+  let nativeApiBaseUrlPromise;
+  async function apiRequestUrl(path) {
+    if (window.Capacitor?.isNativePlatform?.() !== true) return path;
+    if (!nativeApiBaseUrlPromise) {
+      nativeApiBaseUrlPromise = fetch("/vortex-config.json", { cache: "no-store" })
+        .then(async (response) => {
+          if (!response.ok) throw new Error(`VORTEX API config could not be loaded (${response.status}).`);
+          const config = await response.json();
+          if (typeof config.apiBaseUrl !== "string" || !config.apiBaseUrl) {
+            throw new Error("The packaged VORTEX API URL is missing.");
+          }
+          const apiBaseUrl = new URL(config.apiBaseUrl);
+          if (apiBaseUrl.protocol !== "https:") {
+            throw new Error("The packaged VORTEX API URL must use HTTPS.");
+          }
+          return apiBaseUrl;
+        });
+    }
+    return new URL(path, await nativeApiBaseUrlPromise).href;
+  }
+
   async function apiFetch(path, options = {}) {
     const headers = new Headers(options.headers || {});
     if (options.body && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
@@ -64,7 +87,7 @@
       const token = await auth.getIdToken();
       headers.set("Authorization", `Bearer ${token}`);
     }
-    const response = await fetch(path, { ...options, headers, cache: "no-store" });
+    const response = await fetch(await apiRequestUrl(path), { ...options, headers, cache: "no-store" });
     let result;
     try {
       result = await response.json();
@@ -391,7 +414,12 @@
         groups.set(groupId, group);
       }
       group.orderIds.push(order.id);
-      group.items.push({ title: order.title, quantity: Number(order.quantity) || 1 });
+      group.items.push({
+        orderId: order.id,
+        title: order.title,
+        quantity: Number(order.quantity) || 1,
+        status: order.status,
+      });
       group.itemCount += Number(order.quantity) || 1;
       group.totalPaise += Number(order.totalPaise) || 0;
       group.commissionPaise += Number(order.commissionPaise) || 0;
@@ -449,10 +477,35 @@
       Packed: [["out-for-delivery", "Out for Delivery", "accept"]],
       "Out for Delivery": [["delivered", "Delivered", "accept"]],
     }[order.status] || [];
-    return actions.map(([action, label, style]) => `
+    const buttons = actions.map(([action, label, style]) => `
       <button type="button" class="${style}" data-order-action="${action}"
         data-order-id="${escapeHtml(order.id)}" data-buyer-uid="${escapeHtml(order.buyerUid)}"
         data-buyer-username="${escapeHtml(order.buyerUsername)}">${label}</button>`).join("");
+    const activeRiders = state.finance.riders.filter((rider) => rider.active);
+    const assignRider = ["Accepted", "Packed"].includes(order.status)
+      ? `<div class="rider-assignment">
+          <label class="visually-hidden" for="rider-${escapeHtml(order.id)}">Delivery rider for order ${escapeHtml(order.id)}</label>
+          <select id="rider-${escapeHtml(order.id)}" data-rider-select aria-label="Choose delivery rider">
+            <option value="">Choose rider</option>
+            ${activeRiders.map((rider) => `<option value="${escapeHtml(rider.id)}" ${rider.id === order.deliveryRiderId ? "selected" : ""}>${escapeHtml(rider.name)}</option>`).join("")}
+          </select>
+          <button type="button" data-assign-rider="${escapeHtml(order.id)}" ${activeRiders.length ? "" : "disabled"}>Assign rider</button>
+        </div>`
+      : "";
+    const verifyPayment = order.paymentMethod === "UPI_QR"
+      && order.paymentStatus === "PAYMENT_PENDING_VERIFICATION"
+      && !["Rejected", "Returned"].includes(order.status)
+      ? `<div class="order-payment-verify">
+          <input type="text" maxlength="50" data-payment-reference placeholder="Verified UPI UTR" aria-label="Verified UPI reference">
+          <button type="button" class="accept" data-order-action="verify-payment" data-order-id="${escapeHtml(order.id)}">Verify UPI</button>
+        </div>`
+      : "";
+    const cashHandover = order.paymentMethod === "COD"
+      && order.status === "Delivered"
+      && !order.cashHandoverAt
+      ? `<button type="button" class="accept" data-order-action="cash-handover"
+          data-order-id="${escapeHtml(order.id)}" data-total-paise="${Number(order.totalPaise) || 0}">Confirm cash received · ${formatOrderAmount(order.totalPaise)}</button>`
+      : "";
     const returns = order.items
       .filter((item) => item.status === "Delivered")
       .map((item) => `
@@ -460,7 +513,7 @@
           data-order-id="${escapeHtml(item.orderId)}" data-buyer-uid="${escapeHtml(order.buyerUid)}"
           data-buyer-username="${escapeHtml(order.buyerUsername)}">Mark returned · ${escapeHtml(item.title)}</button>`)
       .join("");
-    return buttons + returns;
+    return assignRider + buttons + verifyPayment + cashHandover + returns;
   }
 
   function renderOrderCard(order) {
@@ -490,7 +543,8 @@
         <small>Order ${escapeHtml(order.id)} · @${escapeHtml(order.buyerUsername)} · ${escapeHtml(order.status)}</small>
         <small>Call: ${contact} · ${escapeHtml(order.dropAddress || "Buldhana 443001")}</small>
         <small>${order.itemCount} item(s) · ${formatOrderAmount(order.totalPaise)} · ${escapeHtml(method)}</small>
-        <small>VORTEX commission ledger: ${formatOrderAmount(order.commissionPaise)} · manual COD settlement</small>
+        <small>VORTEX commission ledger: ${formatOrderAmount(order.commissionPaise)} · delivery rider: ${escapeHtml(order.deliveryRiderName || "not assigned")}</small>
+        <small>Cash handover: ${order.cashHandoverAt ? "reconciled at VORTEX Center" : (method === "COD" ? "awaiting VORTEX Center handover" : "not applicable")}</small>
         <small class="${paymentClass}">${escapeHtml(paymentStatus)}${reference}</small>
         <small>Delivery ETA: ${escapeHtml(orderEta(order))}</small>
         <ul class="order-items">${items}</ul>
@@ -498,6 +552,103 @@
       </div>
       <div class="row-actions">${orderActionButtons(order)}</div>`;
     return row;
+  }
+
+  function renderFinance() {
+    const sellerContainer = $("#owner-seller-finance");
+    const riderContainer = $("#owner-rider-finance");
+    const historyContainer = $("#owner-finance-history");
+    sellerContainer.replaceChildren();
+    riderContainer.replaceChildren();
+    historyContainer.replaceChildren();
+    $("#payroll-period").textContent = state.finance.periodMonth || "";
+
+    if (!state.finance.sellers.length) empty(sellerContainer, "No approved seller accounts have a settlement balance yet.");
+    state.finance.sellers.forEach((seller) => {
+      const card = document.createElement("article");
+      card.className = "finance-card";
+      const balance = Number(seller.balancePaise) || 0;
+      const payoutDisabled = balance <= 0;
+      card.innerHTML = `
+        <header>
+          <div>
+            <strong>${escapeHtml(seller.businessName)}</strong>
+            <small>${escapeHtml(seller.collectionName)} · ${escapeHtml(seller.marketTier)} market · ${escapeHtml(seller.status)}</small>
+          </div>
+          <b class="finance-balance">${formatOrderAmount(balance)} payable</b>
+        </header>
+        <div class="finance-metrics">
+          <span>Confirmed sales <b>${formatOrderAmount(seller.grossSalesPaise)}</b></span>
+          <span>Returns <b>${formatOrderAmount(seller.returnedSalesPaise)}</b></span>
+          <span>Commission <b>${formatOrderAmount(seller.commissionPaise)}</b></span>
+          <span>Commission reversed <b>${formatOrderAmount(seller.commissionReversedPaise)}</b></span>
+          <span>Already paid <b>${formatOrderAmount(seller.paidPaise)}</b></span>
+          <span>Today sales <b>${formatOrderAmount(seller.todaySalesPaise)}</b></span>
+          <span>Today commission <b>${formatOrderAmount(seller.todayCommissionPaise)}</b></span>
+          <span>Payment awaiting verification <b>${formatOrderAmount(seller.pendingPaymentPaise)}</b></span>
+          <span>COD cash outstanding <b>${formatOrderAmount(seller.cashWithRiderPaise)}</b></span>
+        </div>
+        <form class="finance-form seller-payout-form" data-seller-uid="${escapeHtml(seller.sellerUid)}">
+          <label>Pay now (₹)<input name="amountRupees" type="number" min="0.01" max="${Math.max(0, balance) / 100}" step="0.01" value="${Math.max(0, balance) / 100}" required ${payoutDisabled ? "disabled" : ""}></label>
+          <label>Method<select name="paymentMethod" ${payoutDisabled ? "disabled" : ""}><option>UPI</option><option>Bank transfer</option><option>Cash</option></select></label>
+          <label>UTR / transaction reference<input name="reference" maxlength="100" ${payoutDisabled ? "disabled" : ""}></label>
+          <label>Note (cash payouts require a note)<input name="note" maxlength="200" ${payoutDisabled ? "disabled" : ""}></label>
+          <button type="submit" class="accept" ${payoutDisabled ? "disabled" : ""}>Record payout</button>
+        </form>`;
+      sellerContainer.append(card);
+    });
+
+    if (!state.finance.riders.length) empty(riderContainer, "Add a delivery rider to assign orders and manage monthly pay.");
+    state.finance.riders.forEach((rider) => {
+      const card = document.createElement("article");
+      card.className = "finance-card";
+      card.innerHTML = `
+        <header>
+          <div><strong>${escapeHtml(rider.name)}</strong><small>${escapeHtml(rider.phone)} · ${rider.active ? "active" : "inactive"}</small></div>
+          <b class="finance-balance">${formatOrderAmount(rider.duePaise)} payroll due</b>
+        </header>
+        <div class="finance-metrics">
+          <span>Monthly salary <b>${formatOrderAmount(rider.periodBaseSalaryPaise)}</b></span>
+          <span>Bonus <b>${formatOrderAmount(rider.bonusPaise)}</b></span>
+          <span>Advances <b>${formatOrderAmount(rider.advancePaise)}</b></span>
+          <span>Deductions <b>${formatOrderAmount(rider.deductionPaise)}</b></span>
+          <span>Paid this month <b>${formatOrderAmount(rider.paidPaise)}</b></span>
+          <span>COD cash with rider <b>${formatOrderAmount(rider.cashWithRiderPaise)}</b></span>
+        </div>
+        <form class="finance-form rider-config-form" data-rider-id="${escapeHtml(rider.id)}">
+          <label>Name<input name="name" maxlength="80" value="${escapeHtml(rider.name)}" required></label>
+          <label>Phone<input name="phone" type="tel" inputmode="numeric" maxlength="10" pattern="[6-9][0-9]{9}" value="${escapeHtml(rider.phone)}" required></label>
+          <label>Monthly salary (₹)<input name="monthlySalaryRupees" type="number" min="0" max="1000000" step="0.01" value="${(Number(rider.monthlySalaryPaise) || 0) / 100}" required></label>
+          <label class="finance-check"><input name="active" type="checkbox" ${rider.active ? "checked" : ""}> Active for new deliveries</label>
+          <button type="submit">Save rider</button>
+        </form>
+        <form class="finance-form rider-adjustment-form" data-rider-id="${escapeHtml(rider.id)}">
+          <input type="hidden" name="periodMonth" value="${escapeHtml(state.finance.periodMonth)}">
+          <label>Adjustment<select name="kind"><option value="advance">Advance</option><option value="deduction">Deduction</option><option value="bonus">Bonus</option></select></label>
+          <label>Amount (₹)<input name="amountRupees" type="number" min="0.01" max="1000000" step="0.01" required></label>
+          <label>Reason<input name="note" maxlength="200" minlength="3" required></label>
+          <button type="submit">Add adjustment</button>
+        </form>
+        <form class="finance-form rider-payment-form" data-rider-id="${escapeHtml(rider.id)}">
+          <input type="hidden" name="periodMonth" value="${escapeHtml(state.finance.periodMonth)}">
+          <label>Pay salary (₹)<input name="amountRupees" type="number" min="0.01" max="${Math.max(0, Number(rider.duePaise) || 0) / 100}" step="0.01" required ${rider.duePaise <= 0 ? "disabled" : ""}></label>
+          <label>Transfer / receipt reference<input name="reference" maxlength="100" required ${rider.duePaise <= 0 ? "disabled" : ""}></label>
+          <button type="submit" class="accept" ${rider.duePaise <= 0 ? "disabled" : ""}>Record salary payment</button>
+        </form>`;
+      riderContainer.append(card);
+    });
+
+    const history = [
+      ...state.finance.sellerPayouts.map((entry) => ({ ...entry, kind: "Seller payout", name: entry.businessName })),
+      ...state.finance.riderPayments.map((entry) => ({ ...entry, kind: `Rider payroll · ${entry.periodMonth}`, name: entry.riderName })),
+    ].sort((left, right) => Number(right.paidAt) - Number(left.paidAt));
+    if (!history.length) empty(historyContainer, "No seller or rider payments have been recorded yet.");
+    history.slice(0, 50).forEach((entry) => {
+      const row = document.createElement("div");
+      row.className = "finance-history-row";
+      row.innerHTML = `<div><strong>${escapeHtml(entry.kind)} · ${escapeHtml(entry.name)}</strong><small>${escapeHtml(entry.paymentMethod || "Payroll")} · ${escapeHtml(entry.reference || "No reference")}</small></div><div><b>${formatOrderAmount(entry.amountPaise)}</b><small>${escapeHtml(new Date(Number(entry.paidAt)).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }))}</small></div>`;
+      historyContainer.append(row);
+    });
   }
 
   function tomorrowPackingList() {
@@ -655,8 +806,10 @@
         ? groupCheckoutOrders(result.orders).filter((order) => !previousOrderIds.has(order.id))
         : [];
       state.orders = result.orders;
+      state.returnCandidates = Array.isArray(result.returnCandidates) ? result.returnCandidates : [];
       state.ordersLoaded = true;
       renderOrders();
+      renderReturnCandidates();
       const count = groupCheckoutOrders(state.orders).length;
       status.textContent = `${count} active checkout${count === 1 ? "" : "s"}`;
       if (newOrders.length) {
@@ -736,9 +889,50 @@
   }
 
   async function refreshOwnerData() {
-    const refreshes = [refreshSellerAccess(), refreshContentReports(), refreshOrders()];
+    const refreshes = [
+      refreshSellerAccess(),
+      refreshContentReports(),
+      refreshOrders(),
+      refreshFinance(),
+    ];
     if (state.isOwner) refreshes.push(refreshOwnerCatalog());
     await Promise.all(refreshes);
+  }
+
+  async function refreshFinance() {
+    try {
+      const result = await apiFetch("/api/vortex-owner/finance");
+      state.finance = {
+        periodMonth: result.periodMonth || "",
+        sellers: Array.isArray(result.sellers) ? result.sellers : [],
+        riders: Array.isArray(result.riders) ? result.riders : [],
+        sellerPayouts: Array.isArray(result.sellerPayouts) ? result.sellerPayouts : [],
+        riderPayments: Array.isArray(result.riderPayments) ? result.riderPayments : [],
+      };
+      renderFinance();
+      renderOrders();
+    } catch (error) {
+      empty($("#owner-seller-finance"), `Could not load seller finance: ${error.message}`);
+      empty($("#owner-rider-finance"), `Could not load delivery payroll: ${error.message}`);
+    }
+  }
+
+  async function submitFinanceForm(form, path, successMessage) {
+    const submit = form.querySelector('button[type="submit"]');
+    submit.disabled = true;
+    try {
+      const fields = new FormData(form);
+      const payload = Object.fromEntries(fields.entries());
+      if (fields.has("active")) payload.active = fields.get("active") === "on";
+      await apiFetch(path, { method: "POST", body: JSON.stringify(payload) });
+      form.reset();
+      toast(successMessage);
+      await Promise.all([refreshFinance(), refreshOrders()]);
+    } catch (error) {
+      toast(error.message);
+    } finally {
+      submit.disabled = false;
+    }
   }
 
   async function requestSellerAccess() {
@@ -800,12 +994,22 @@
     const action = button.dataset.orderAction;
     const orderId = button.dataset.orderId;
     try {
+      let body = {};
+      if (action === "verify-payment") {
+        const reference = button.closest(".order-row")?.querySelector("[data-payment-reference]")?.value.trim();
+        if (!reference) throw new Error("Enter the UPI reference you verified in your bank account.");
+        body = { reference };
+      } else if (action === "cash-handover") {
+        if (!window.confirm(`Confirm that ${formatOrderAmount(button.dataset.totalPaise)} COD cash was received at the VORTEX Center?`)) return;
+        body = { amountPaise: Number(button.dataset.totalPaise) };
+      }
       const result = await apiFetch(
         `/api/vortex-owner/orders/${orderId}/${action}`,
-        { method: "POST", body: "{}" },
+        { method: "POST", body: JSON.stringify(body) },
       );
       const deliveryUpdates = [];
-      if (realtime && state.ownerUid && result.buyerUid && result.buyerUid !== state.ownerUid) {
+      if (!["verify-payment", "cash-handover"].includes(action)
+        && realtime && state.ownerUid && result.buyerUid && result.buyerUid !== state.ownerUid) {
         try {
           const conversationId = await realtime.ensureConversation(state.ownerUid, result.buyerUid);
           await realtime.sendMessage(state.ownerUid, conversationId, result.message);
@@ -828,7 +1032,7 @@
           deliveryUpdates.push(`In-app notification could not sync: ${error.message}`);
         }
       }
-      await refreshOrders();
+      await Promise.all([refreshOrders(), refreshFinance()]);
       const label = {
         accept: "accepted",
         reject: "rejected",
@@ -836,6 +1040,8 @@
         "out-for-delivery": "marked out for delivery",
         delivered: "marked delivered",
         return: "marked returned to the VORTEX Center",
+        "verify-payment": "UPI payment verified",
+        "cash-handover": "COD cash reconciled at the VORTEX Center",
       }[action] || "updated";
       toast(`Order ${label}.${deliveryUpdates.length ? ` ${deliveryUpdates.join(" ")}` : ""}`);
     } catch (error) {
@@ -871,6 +1077,11 @@
     });
     $("#refresh-owner-catalog").addEventListener("click", () => void refreshOwnerCatalog(true));
     $("#refresh-orders").addEventListener("click", refreshOrders);
+    $("#refresh-owner-finance").addEventListener("click", refreshFinance);
+    $("#rider-create-form").addEventListener("submit", (event) => {
+      event.preventDefault();
+      void submitFinanceForm(event.currentTarget, "/api/vortex-owner/riders", "Delivery rider added.");
+    });
     $("#enable-order-alerts").addEventListener("click", async () => {
       if (!("Notification" in window)) {
         toast("Browser notifications are not supported here. Keep this page open to see in-app order alerts.");
@@ -944,6 +1155,49 @@
       if (report) void resolveContentReport(report.dataset.reportId, report.dataset.reportAction);
       const order = target.closest("[data-order-action]");
       if (order) void resolveOrder(order);
+      const assignRider = target.closest("[data-assign-rider]");
+      if (assignRider) {
+        const riderId = assignRider.closest(".order-row")?.querySelector("[data-rider-select]")?.value;
+        if (!riderId) {
+          toast("Choose an active delivery rider first.");
+          return;
+        }
+        void apiFetch(`/api/vortex-owner/orders/${assignRider.dataset.assignRider}/assign-rider`, {
+          method: "POST",
+          body: JSON.stringify({ riderId }),
+        }).then(async () => {
+          toast("Delivery rider assigned.");
+          await Promise.all([refreshOrders(), refreshFinance()]);
+        }).catch((error) => toast(error.message));
+      }
+    });
+    document.addEventListener("submit", (event) => {
+      const form = event.target;
+      if (!(form instanceof HTMLFormElement)) return;
+      event.preventDefault();
+      if (form.matches(".seller-payout-form")) {
+        void submitFinanceForm(form, "/api/vortex-owner/seller-payouts", "Seller payout recorded.");
+      } else if (form.matches(".rider-config-form")) {
+        void submitFinanceForm(
+          form,
+          `/api/vortex-owner/riders/${encodeURIComponent(form.dataset.riderId)}`,
+          "Delivery rider details saved.",
+        );
+      } else if (form.matches(".rider-adjustment-form")) {
+        void submitFinanceForm(
+          form,
+          `/api/vortex-owner/riders/${encodeURIComponent(form.dataset.riderId)}/adjustments`,
+          "Payroll adjustment recorded.",
+        );
+      } else if (form.matches(".rider-payment-form")) {
+        void submitFinanceForm(
+          form,
+          `/api/vortex-owner/riders/${encodeURIComponent(form.dataset.riderId)}/payments`,
+          "Rider payroll payment recorded.",
+        );
+      } else {
+        event.preventDefault();
+      }
     });
   }
 

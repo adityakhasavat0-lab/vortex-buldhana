@@ -13,7 +13,7 @@ class VCartPageTests(unittest.TestCase):
         self.assertIn('id="view-cart" data-view="cart"', self.index)
         self.assertIn('data-destination="cart" aria-label="V-Cart"', self.index)
         self.assertNotIn('data-destination="camera" aria-label="V-Studio"', self.index)
-        self.assertIn('"shop", "cart", "live"', self.index)
+        self.assertIn('"menu", "shop", "cart", "earning-store"', self.index)
 
     def test_cart_controls_cover_selection_quantity_saved_items_and_checkout(self):
         for identifier in (

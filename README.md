@@ -462,3 +462,28 @@ an access token and HTTPS.
   tools. Web content cannot grant it new permissions or code execution.
 - Browser speech recognition availability depends on the browser and its privacy
   settings. Cloud use requires HTTPS; local use is on `localhost`.
+
+## Encrypted Railway backups and restore
+
+Off-site backups are optional. To enable them, configure
+`VORTEX_BACKUP_BUCKET` with a private Google Cloud Storage bucket and
+`VORTEX_BACKUP_ENCRYPTION_KEY` with a URL-safe base64-encoded random 32-byte
+key. Generate the key locally; store it as a private Railway variable and keep
+a recovery copy outside Railway. Losing the key makes the backups unrecoverable.
+The Firebase service account needs object create/read/list/delete permissions,
+bucket metadata access, and access to the Firebase RTDB
+`accountDeletionTombstones` path.
+
+The bucket must be private and must not have versioning, soft-delete, or a
+retention lock that prevents expiration. VORTEX writes AES-256-GCM encrypted
+SQLite snapshots and completed locally stored uploads, retaining up to 30 dated daily objects and 12 monthly objects.
+Firebase- and Telegram-hosted media is not included. Restore only while the
+service is stopped and the persistent volume is mounted:
+
+```powershell
+python scripts/railway_data_backup.py restore vortex-backups/daily/YYYY-MM-DD.vortex.enc --confirm-replace
+```
+
+The restore validates the archive and database, keeps rollback copies while
+account-deletion tombstones are replayed, and rolls back if that replay fails.
+Temporary disk space is required for the snapshot, archive, and encrypted file.

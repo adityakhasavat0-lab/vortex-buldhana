@@ -1,9 +1,10 @@
 {
-    "appId":  "com.vortex.app",
-    "appName":  "Vortex",
-    "webDir":  "www",
-    "server":  {
-                   "url":  "http://10.135.79.102:8000",
-                   "cleartext":  true
-               }
+  "appId": "com.vortex.app",
+  "appName": "Vortex",
+  "webDir": "www",
+  "plugins": {
+    "FirebaseAuthentication": {
+      "providers": ["google.com", "phone"]
+    }
+  }
 }

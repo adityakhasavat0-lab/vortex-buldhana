@@ -22,7 +22,31 @@ laptop. Scan the QR from the phone on the same Wi-Fi to download and install the
 updated APK. Android may ask to allow installs from the browser. The package ID
 stays `com.vortex.app`; version code increases for updates.
 
-The build script updates `server.url` to the current private Wi-Fi address in
-`capacitor.config.json`. Rebuild the APK after changing networks or if the
-laptop's address changes. The generated QR image and APK remain in ignored
-build/data directories.
+The debug build temporarily points Capacitor at the current private Wi-Fi
+address, then restores the source configuration. Never use that LAN debug APK
+as a Play Store release.
+
+## Google Play release bundle
+
+The Play build packages the web assets and uses the public HTTPS API URL in
+`static/vortex-config.json`; the committed Capacitor config has no remote or
+cleartext server override. Set the private signing values in the current
+PowerShell process, and keep the upload keystore and passwords outside the
+repository:
+
+```powershell
+$env:VORTEX_PLAY_UPLOAD_KEYSTORE = "C:\secure\path\vortex-upload.jks"
+$env:VORTEX_PLAY_UPLOAD_STORE_PASSWORD = "<store password>"
+$env:VORTEX_PLAY_UPLOAD_KEY_ALIAS = "<key alias>"
+$env:VORTEX_PLAY_UPLOAD_KEY_PASSWORD = "<key password>"
+.\scripts\build-android-play.ps1
+```
+
+Before building, provide the ignored Firebase Web config at
+`static/firebase-config.json` and the matching Android
+`android/app/google-services.json`. The script verifies their Firebase project
+and package IDs, requires a valid signing setup, checks the packaged HTTPS API
+URL, and verifies the signed AAB. It increments the Android version code only
+after a successful build. It does not upload or publish to Play Console; register
+the Play App Signing certificate with Firebase before Google sign-in release
+testing.

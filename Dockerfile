@@ -34,6 +34,7 @@ COPY system_content.py ./system_content.py
 COPY telegram_storage.py ./telegram_storage.py
 COPY scripts/run_server.py ./scripts/run_server.py
 COPY scripts/seed_shop_demo_products.py ./scripts/seed_shop_demo_products.py
+COPY scripts/railway_data_backup.py ./scripts/railway_data_backup.py
 COPY owner_diagnostics.py ./owner_diagnostics.py
 COPY --from=web-build /build/static ./static
 

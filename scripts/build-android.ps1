@@ -19,26 +19,35 @@ if ([string]::IsNullOrWhiteSpace($env:JAVA_HOME) -or -not (Test-Path (Join-Path 
   throw "Java was not found. Install Android Studio or set JAVA_HOME to a supported JDK."
 }
 $configPath = Join-Path $root "capacitor.config.json"
-$config = Get-Content $configPath -Raw | ConvertFrom-Json
-$config.server.url = "http://$($network.Address):8000"
-$json = $config | ConvertTo-Json -Depth 20
-[System.IO.File]::WriteAllText($configPath, $json, (New-Object System.Text.UTF8Encoding($false)))
+$originalCapacitorConfig = [System.IO.File]::ReadAllText($configPath)
 $appGradlePath = Join-Path $root "android\app\build.gradle"
-$appGradle = Get-Content $appGradlePath -Raw
-if ($appGradle -notmatch '(?m)^(\s*versionCode\s+)(\d+)') {
-  throw "Could not find the Android versionCode in android/app/build.gradle."
-}
-$nextVersionCode = [int]$Matches[2] + 1
-$versionReplacement = '${1}' + $nextVersionCode
-$appGradle = [regex]::Replace(
-  $appGradle,
-  '(?m)^(\s*versionCode\s+)\d+',
-  $versionReplacement
-)
-[System.IO.File]::WriteAllText($appGradlePath, $appGradle, (New-Object System.Text.UTF8Encoding($false)))
+$originalAppGradle = [System.IO.File]::ReadAllText($appGradlePath)
+$versionCodeChanged = $false
+$debugBuildSucceeded = $false
 
 Push-Location $root
 try {
+  $config = $originalCapacitorConfig | ConvertFrom-Json
+  if (-not ($config.PSObject.Properties.Name -contains "server")) {
+    $config | Add-Member -NotePropertyName "server" -NotePropertyValue ([pscustomobject]@{})
+  }
+  $config.server | Add-Member -NotePropertyName "url" -NotePropertyValue "http://$($network.Address):8000" -Force
+  $config.server | Add-Member -NotePropertyName "cleartext" -NotePropertyValue $true -Force
+  $json = $config | ConvertTo-Json -Depth 20
+  [System.IO.File]::WriteAllText($configPath, $json, (New-Object System.Text.UTF8Encoding($false)))
+  $appGradle = $originalAppGradle
+  if ($appGradle -notmatch '(?m)^(\s*versionCode\s+)(\d+)') {
+    throw "Could not find the Android versionCode in android/app/build.gradle."
+  }
+  $nextVersionCode = [int]$Matches[2] + 1
+  $versionReplacement = '${1}' + $nextVersionCode
+  $appGradle = [regex]::Replace(
+    $appGradle,
+    '(?m)^(\s*versionCode\s+)\d+',
+    $versionReplacement
+  )
+  [System.IO.File]::WriteAllText($appGradlePath, $appGradle, (New-Object System.Text.UTF8Encoding($false)))
+  $versionCodeChanged = $true
   if (-not $SkipWebBuild) {
     & npm.cmd run build
     if ($LASTEXITCODE -ne 0) { throw "The Vortex web build failed." }
@@ -49,6 +58,7 @@ try {
   try {
     & .\gradlew.bat assembleDebug
     if ($LASTEXITCODE -ne 0) { throw "The Android debug APK build failed." }
+    $debugBuildSucceeded = $true
   }
   finally {
     Pop-Location
@@ -60,5 +70,21 @@ try {
   Write-Host "Android server URL: http://$($network.Address):8000"
 }
 finally {
-  Pop-Location
+  try {
+    [System.IO.File]::WriteAllText(
+      $configPath,
+      $originalCapacitorConfig,
+      (New-Object System.Text.UTF8Encoding($false))
+    )
+    if ($versionCodeChanged -and -not $debugBuildSucceeded) {
+      [System.IO.File]::WriteAllText(
+        $appGradlePath,
+        $originalAppGradle,
+        (New-Object System.Text.UTF8Encoding($false))
+      )
+    }
+  }
+  finally {
+    Pop-Location
+  }
 }

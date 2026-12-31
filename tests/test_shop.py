@@ -4,10 +4,12 @@ import hashlib
 import hmac
 import io
 import json
+import sys
 import tempfile
+import types
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import agent
 from scripts import seed_shop_demo_products
@@ -118,6 +120,39 @@ class VortexShopTests(unittest.TestCase):
         status, response = handler.responses[-1]
         self.assertEqual(status, 201)
         return response["product"]
+
+    def owner_handler(self, body=None, path=""):
+        owner = self.request_handler(
+            body,
+            uid=agent.VORTEX_OWNER_UID,
+            role="admin",
+            approved=False,
+            path=path,
+        )
+        owner.require_vortex_owner = lambda: True
+        return owner
+
+    def create_cart_order(self, product, quantity=1, payment_method="COD", suffix="00000001"):
+        subtotal = product["pricePaise"] * quantity
+        total = subtotal + (1500 if subtotal < 19_900 else 0)
+        checkout = self.request_handler(
+            {
+                "items": [{"productId": product["id"], "quantity": quantity}],
+                "checkoutReference": f"VS-250101-{suffix}",
+                "expectedTotalPaise": total,
+                "buyerUsername": "buyer.user",
+                "buyerName": "Buyer Example",
+                "buyerPhone": "9876543210",
+                "dropAddress": "12 Ganesh Nagar, Buldhana",
+                "dropCity": "Buldhana",
+                "dropPin": "443001",
+                "paymentMethod": payment_method,
+            },
+            uid=f"buyer-{suffix}",
+        )
+        checkout.create_marketplace_checkout()
+        self.assertEqual(checkout.responses[-1][0], 201)
+        return checkout.responses[-1][1]["orders"]
 
     @staticmethod
     def seller_profile_request(**overrides):
@@ -234,7 +269,21 @@ class VortexShopTests(unittest.TestCase):
         self.assertEqual(dashboard["seller"]["commissionPaisePerItem"], 500)
 
         owner = self.request_handler(uid="owner-uid", role="admin", approved=False)
-        for action in ("accept", "packed", "out-for-delivery", "delivered"):
+        for action in ("accept", "packed"):
+            owner.resolve_owner_order(orders[0]["id"], action)
+            self.assertEqual(owner.responses[-1][0], 200)
+        rider_create = self.owner_handler({
+            "name": "Seller Test Rider",
+            "phone": "9876543211",
+            "monthlySalaryRupees": "12000",
+        })
+        rider_create.save_owner_rider()
+        assignment = self.owner_handler({
+            "riderId": rider_create.responses[-1][1]["riderId"],
+        })
+        assignment.assign_owner_order_rider(orders[0]["id"])
+        self.assertEqual(assignment.responses[-1][0], 200)
+        for action in ("out-for-delivery", "delivered"):
             owner.resolve_owner_order(orders[0]["id"], action)
             self.assertEqual(owner.responses[-1][0], 200)
         owner.resolve_owner_order(orders[1]["id"], "return")
@@ -768,6 +817,19 @@ class VortexShopTests(unittest.TestCase):
             f"{order_id}|{payment_id}".encode("utf-8"),
             hashlib.sha256,
         ).hexdigest()
+        with agent.connect_database() as connection:
+            connection.execute(
+                """
+                INSERT INTO shop_payment_sessions (
+                    razorpay_order_id, buyer_uid, items_json, amount_paise, created_at
+                ) VALUES (?, ?, ?, ?, ?)
+                """,
+                (
+                    order_id, "buyer-uid",
+                    json.dumps([{"productId": product["id"], "quantity": 1}]),
+                    product["pricePaise"] + 5000, int(datetime.datetime.now().timestamp() * 1000),
+                ),
+            )
         checkout = self.request_handler(
             {
                 "productIds": [product["id"]],
@@ -790,6 +852,7 @@ class VortexShopTests(unittest.TestCase):
             agent.AadiHandler,
             "razorpay_api_request",
             return_value={
+                "id": order_id,
                 "status": "paid",
                 "amount": product["pricePaise"] + 5000,
                 "amount_paid": product["pricePaise"] + 5000,
@@ -801,6 +864,239 @@ class VortexShopTests(unittest.TestCase):
         self.assertEqual(status, 201)
         self.assertEqual(response["orders"][0]["paymentMethod"], "RAZORPAY")
         self.assertEqual(response["orders"][0]["paymentStatus"], "paid")
+
+    def test_razorpay_order_amount_comes_from_server_cart_and_binds_product_ids(self):
+        first = self.create_product(price_paise=12500)
+        second = self.create_product(price_paise=12500)
+        payment = self.request_handler(
+            {
+                "items": [{"productId": first["id"], "quantity": 1}],
+                "amountPaise": 1,
+            },
+            uid="buyer-uid",
+        )
+        with patch.object(
+            agent.AadiHandler,
+            "razorpay_configuration",
+            return_value=("key-id", "test-secret"),
+        ), patch.object(
+            agent.AadiHandler,
+            "razorpay_api_request",
+            return_value={"id": "order_22345678", "amount": 14000, "currency": "INR"},
+        ) as request_order:
+            payment.create_razorpay_payment_order()
+        self.assertEqual(payment.responses[-1][0], 200)
+        self.assertEqual(payment.responses[-1][1]["amountPaise"], 14000)
+        self.assertEqual(request_order.call_args.args[2]["amount"], 14000)
+        with agent.connect_database() as connection:
+            session = connection.execute(
+                "SELECT * FROM shop_payment_sessions WHERE razorpay_order_id = ?",
+                ("order_22345678",),
+            ).fetchone()
+        self.assertEqual(session["buyer_uid"], "buyer-uid")
+        self.assertEqual(session["amount_paise"], 14000)
+
+        mismatched = self.request_handler(
+            {
+                "items": [{"productId": second["id"], "quantity": 1}],
+                "checkoutReference": "VS-250101-00000002",
+                "expectedTotalPaise": 14000,
+                "buyerUsername": "buyer.user",
+                "buyerName": "Buyer Example",
+                "buyerPhone": "9876543210",
+                "dropAddress": "12 Ganesh Nagar, Buldhana",
+                "dropCity": "Buldhana",
+                "dropPin": "443001",
+                "paymentMethod": "RAZORPAY",
+                "razorpayOrderId": "order_22345678",
+                "razorpayPaymentId": "pay_22345678",
+                "razorpaySignature": "a" * 64,
+            },
+            uid="buyer-uid",
+        )
+        with patch.object(agent.AadiHandler, "verify_razorpay_payment"), patch.object(
+            agent.AadiHandler, "razorpay_api_request"
+        ) as get_order:
+            mismatched.create_marketplace_checkout()
+        self.assertEqual(mismatched.responses[-1][0], 400)
+        self.assertIn("does not match", mismatched.responses[-1][1]["error"])
+        get_order.assert_not_called()
+
+    def test_seller_ledger_requires_delivery_and_confirmed_cash_and_reverses_returns_once(self):
+        self.create_approved_seller_profile("5")
+        product = self.create_product(price_paise=25000)
+        order = self.create_cart_order(product, quantity=2)[0]
+        with agent.connect_database() as connection:
+            connection.execute(
+                "UPDATE shop_orders SET status = 'Delivered' WHERE id = ?",
+                (order["id"],),
+            )
+            row = connection.execute(
+                "SELECT * FROM shop_orders WHERE id = ?", (order["id"],)
+            ).fetchone()
+            agent.AadiHandler.insert_seller_order_ledger(connection, row, "owner")
+            self.assertEqual(
+                connection.execute("SELECT COUNT(*) FROM vortex_seller_ledger").fetchone()[0],
+                0,
+            )
+            connection.execute(
+                "UPDATE shop_orders SET payment_status = 'paid' WHERE id = ?",
+                (order["id"],),
+            )
+            row = connection.execute(
+                "SELECT * FROM shop_orders WHERE id = ?", (order["id"],)
+            ).fetchone()
+            agent.AadiHandler.insert_seller_order_ledger(connection, row, "owner")
+            self.assertEqual(
+                connection.execute("SELECT COUNT(*) FROM vortex_seller_ledger").fetchone()[0],
+                0,
+            )
+            connection.execute(
+                "UPDATE shop_orders SET cash_handover_at = 1 WHERE id = ?",
+                (order["id"],),
+            )
+            row = connection.execute(
+                "SELECT * FROM shop_orders WHERE id = ?", (order["id"],)
+            ).fetchone()
+            agent.AadiHandler.insert_seller_order_ledger(connection, row, "owner")
+            balance = connection.execute(
+                "SELECT SUM(amount_paise) FROM vortex_seller_ledger WHERE seller_uid = ?",
+                ("seller-uid",),
+            ).fetchone()[0]
+            self.assertEqual(balance, 49000)
+            connection.execute(
+                "UPDATE shop_orders SET status = 'Returned', returned_at = 2 WHERE id = ?",
+                (order["id"],),
+            )
+            row = connection.execute(
+                "SELECT * FROM shop_orders WHERE id = ?", (order["id"],)
+            ).fetchone()
+            agent.AadiHandler.insert_seller_order_ledger(connection, row, "owner")
+            agent.AadiHandler.insert_seller_order_ledger(connection, row, "owner")
+            balance = connection.execute(
+                "SELECT SUM(amount_paise) FROM vortex_seller_ledger WHERE seller_uid = ?",
+                ("seller-uid",),
+            ).fetchone()[0]
+            count = connection.execute(
+                "SELECT COUNT(*) FROM vortex_seller_ledger WHERE seller_uid = ?",
+                ("seller-uid",),
+            ).fetchone()[0]
+        self.assertEqual(balance, 0)
+        self.assertEqual(count, 4)
+
+    def test_owner_seller_payout_is_audited_and_cannot_exceed_balance(self):
+        self.create_approved_seller_profile()
+        with agent.connect_database() as connection:
+            connection.execute(
+                """
+                INSERT INTO vortex_seller_ledger (
+                    id, seller_uid, entry_type, source_key, amount_paise,
+                    note, created_by, created_at
+                ) VALUES ('ledger-sale', 'seller-uid', 'sale', 'test:sale', 10000,
+                    'confirmed sale', 'owner', 1)
+                """
+            )
+        payout = self.owner_handler({
+            "sellerUid": "seller-uid",
+            "amountRupees": "75.00",
+            "paymentMethod": "UPI",
+            "reference": "UTR-12345",
+        })
+        payout.create_owner_seller_payout()
+        self.assertEqual(payout.responses[-1][0], 201)
+        self.assertEqual(payout.responses[-1][1]["remainingBalancePaise"], 2500)
+        excessive = self.owner_handler({
+            "sellerUid": "seller-uid",
+            "amountRupees": "30",
+            "paymentMethod": "UPI",
+            "reference": "UTR-67890",
+        })
+        excessive.create_owner_seller_payout()
+        self.assertEqual(excessive.responses[-1][0], 409)
+        finance = self.owner_handler()
+        finance.get_owner_finance()
+        seller = next(item for item in finance.responses[-1][1]["sellers"] if item["sellerUid"] == "seller-uid")
+        self.assertEqual(seller["balancePaise"], 2500)
+        self.assertEqual(len(finance.responses[-1][1]["sellerPayouts"]), 1)
+
+    def test_rider_payroll_adjustments_and_payments_cannot_overpay(self):
+        rider_create = self.owner_handler({
+            "name": "Rider One",
+            "phone": "9876543210",
+            "monthlySalaryRupees": "20000.00",
+        })
+        rider_create.save_owner_rider()
+        self.assertEqual(rider_create.responses[-1][0], 201)
+        rider_id = rider_create.responses[-1][1]["riderId"]
+        for kind, amount in (("bonus", "500"), ("advance", "2000")):
+            adjustment = self.owner_handler({
+                "periodMonth": datetime.datetime.now(
+                    datetime.timezone(datetime.timedelta(hours=5, minutes=30))
+                ).strftime("%Y-%m"),
+                "kind": kind,
+                "amountRupees": amount,
+                "note": f"Monthly {kind}",
+            })
+            adjustment.record_owner_rider_adjustment(rider_id)
+            self.assertEqual(adjustment.responses[-1][0], 201)
+        payment_body = {
+            "periodMonth": datetime.datetime.now(
+                datetime.timezone(datetime.timedelta(hours=5, minutes=30))
+            ).strftime("%Y-%m"),
+            "amountRupees": "18500",
+            "reference": "PAYROLL-UTR-1",
+        }
+        payment = self.owner_handler(payment_body)
+        payment.record_owner_rider_payment(rider_id)
+        self.assertEqual(payment.responses[-1][0], 201)
+        overpayment = self.owner_handler({**payment_body, "amountRupees": "0.01"})
+        overpayment.record_owner_rider_payment(rider_id)
+        self.assertEqual(overpayment.responses[-1][0], 409)
+        finance = self.owner_handler()
+        finance.get_owner_finance()
+        rider = next(item for item in finance.responses[-1][1]["riders"] if item["id"] == rider_id)
+        self.assertEqual(rider["duePaise"], 0)
+        self.assertEqual(rider["paidPaise"], 1_850_000)
+
+    def test_cod_seller_balance_unlocks_only_after_owner_reconciles_rider_cash(self):
+        self.create_approved_seller_profile("5")
+        product = self.create_product(price_paise=25000)
+        order = self.create_cart_order(product, suffix="00000003")[0]
+        owner = self.owner_handler()
+        rider_create = self.owner_handler({
+            "name": "Delivery Rider",
+            "phone": "9876543211",
+            "monthlySalaryRupees": "12000",
+        })
+        rider_create.save_owner_rider()
+        rider_id = rider_create.responses[-1][1]["riderId"]
+        for action in ("accept", "packed"):
+            owner.resolve_owner_order(order["id"], action)
+            self.assertEqual(owner.responses[-1][0], 200)
+        assignment = self.owner_handler({"riderId": rider_id})
+        assignment.assign_owner_order_rider(order["id"])
+        self.assertEqual(assignment.responses[-1][0], 200)
+        owner.resolve_owner_order(order["id"], "out-for-delivery")
+        self.assertEqual(owner.responses[-1][0], 200)
+        owner.resolve_owner_order(order["id"], "delivered")
+        self.assertEqual(owner.responses[-1][0], 200)
+        with agent.connect_database() as connection:
+            self.assertEqual(
+                connection.execute("SELECT COUNT(*) FROM vortex_seller_ledger").fetchone()[0],
+                0,
+            )
+        handover = self.owner_handler({"amountPaise": 25000})
+        handover.record_owner_cod_handover(order["id"])
+        self.assertEqual(handover.responses[-1][0], 200)
+        with agent.connect_database() as connection:
+            balance = connection.execute(
+                "SELECT SUM(amount_paise) FROM vortex_seller_ledger WHERE seller_uid = ?",
+                ("seller-uid",),
+            ).fetchone()[0]
+        self.assertEqual(balance, 24500)
+        duplicate = self.owner_handler({"amountPaise": 25000})
+        duplicate.record_owner_cod_handover(order["id"])
+        self.assertEqual(duplicate.responses[-1][0], 409)
 
     def test_upi_qr_configuration_defaults_to_demo_and_accepts_owner_environment(self):
         with patch.dict(
@@ -823,6 +1119,135 @@ class VortexShopTests(unittest.TestCase):
         self.assertFalse(live["upiQrIsDemo"])
         self.assertEqual(live["upiQrImageUrl"], "https://payments.example/upi.png")
         self.assertEqual(live["upiQrLabel"], "VORTEX official UPI")
+
+    def test_account_deletion_anonymizes_orders_and_finance_records(self):
+        product = self.create_product(seller_uid="deleted-account")
+        checkout = self.request_handler(
+            {
+                "items": [{"productId": product["id"], "quantity": 1}],
+                "checkoutReference": "VS-250101-00000001",
+                "expectedTotalPaise": 14000,
+                "buyerUsername": "surviving.buyer",
+                "buyerName": "Surviving Buyer",
+                "buyerPhone": "9876543210",
+                "dropAddress": "8 Station Road, Buldhana",
+                "deliveryDate": "2099-12-31",
+                "deliverySlot": "6 PM",
+                "dropCity": "Buldhana",
+                "dropPin": "443001",
+                "paymentMethod": "COD",
+            },
+            uid="surviving-buyer",
+            role="user",
+            approved=False,
+        )
+        checkout.create_marketplace_checkout()
+        self.assertEqual(checkout.responses[-1][0], 201)
+        now = int(datetime.datetime.now(datetime.timezone.utc).timestamp() * 1000)
+        with agent.connect_database() as connection:
+            connection.execute(
+                """
+                INSERT INTO vortex_seller_ledger (
+                    id, seller_uid, entry_type, source_key, amount_paise,
+                    created_by, created_at
+                ) VALUES ('ledger-delete', 'deleted-account', 'sale',
+                    'source-delete', 12500, 'deleted-account', ?)
+                """,
+                (now,),
+            )
+            connection.execute(
+                """
+                INSERT INTO vortex_seller_payouts (
+                    id, seller_uid, amount_paise, payment_method, reference,
+                    paid_by, paid_at
+                ) VALUES ('payout-delete', 'deleted-account', 1000, 'UPI',
+                    'private-reference', 'owner-uid', ?)
+                """,
+                (now,),
+            )
+            connection.execute(
+                """
+                INSERT INTO shop_payment_sessions (
+                    razorpay_order_id, buyer_uid, items_json, amount_paise, created_at
+                ) VALUES ('razorpay-delete', 'deleted-account', '[]', 1000, ?)
+                """,
+                (now,),
+            )
+
+        deleted_order_count = agent.delete_vortex_account_local_data("deleted-account")
+
+        self.assertEqual(deleted_order_count, 1)
+        with agent.connect_database() as connection:
+            order = connection.execute(
+                "SELECT * FROM shop_orders WHERE checkout_reference = ?",
+                ("VS-250101-00000001",),
+            ).fetchone()
+            ledger = connection.execute(
+                "SELECT seller_uid, created_by FROM vortex_seller_ledger WHERE id = 'ledger-delete'"
+            ).fetchone()
+            payout = connection.execute(
+                "SELECT seller_uid, reference FROM vortex_seller_payouts WHERE id = 'payout-delete'"
+            ).fetchone()
+            self.assertEqual(order["seller_uid"], "")
+            self.assertEqual(order["seller_username"], "deleted-account")
+            self.assertEqual(order["seller_phone"], "")
+            self.assertEqual(order["pickup_address"], "")
+            self.assertEqual(order["buyer_uid"], "surviving-buyer")
+            self.assertEqual(ledger["seller_uid"], "deleted-account")
+            self.assertEqual(ledger["created_by"], "deleted-account")
+            self.assertEqual(payout["seller_uid"], "deleted-account")
+            self.assertEqual(payout["reference"], "")
+            self.assertIsNone(connection.execute(
+                "SELECT 1 FROM shop_payment_sessions WHERE buyer_uid = 'deleted-account'"
+            ).fetchone())
+            self.assertIsNone(connection.execute(
+                "SELECT 1 FROM vortex_accounts WHERE firebase_uid = 'deleted-account'"
+            ).fetchone())
+
+    def test_account_deletion_endpoint_requires_confirmation_and_cleans_services(self):
+        firebase_admin = types.ModuleType("firebase_admin")
+        firebase_admin.auth = types.SimpleNamespace(
+            revoke_refresh_tokens=Mock(),
+            delete_user=Mock(),
+        )
+        firebase_admin.get_app = Mock(return_value=object())
+        handler = self.request_handler(
+            {"confirm": True},
+            uid="account-to-delete",
+            role="user",
+            approved=False,
+        )
+        events = []
+        with (
+            patch.dict(sys.modules, {"firebase_admin": firebase_admin}),
+            patch.object(
+                agent.AadiHandler,
+                "write_account_deletion_tombstone",
+                side_effect=lambda _uid: events.append("tombstone"),
+            ),
+            patch.object(
+                agent.AadiHandler,
+                "delete_firebase_account_data",
+                side_effect=lambda _uid: events.append("firebase"),
+            ),
+            patch.object(
+                agent.AadiHandler,
+                "delete_account_upload_data",
+                side_effect=lambda _uid: events.append("uploads"),
+            ),
+            patch("agent.delete_vortex_account_local_data", return_value=1),
+        ):
+            handler.delete_vortex_account()
+
+        self.assertEqual(handler.responses[-1], (
+            200,
+            {"deleted": True, "anonymizedOrderRecords": 1},
+        ))
+        self.assertEqual(events, ["tombstone", "firebase", "uploads"])
+        firebase_admin.auth.delete_user.assert_called_once_with(
+            "account-to-delete",
+            app=firebase_admin.get_app.return_value,
+        )
 
     def test_product_mrp_is_returned_and_cannot_be_lower_than_selling_price(self):
         product = self.create_product(mrp_paise=25000)
@@ -1082,6 +1507,18 @@ class VortexShopTests(unittest.TestCase):
         self.assertEqual(owner.responses[-1][0], 200)
         owner.resolve_owner_order(order_ids[0], "delivered")
         self.assertEqual(owner.responses[-1][0], 409)
+        owner.resolve_owner_order(order_ids[0], "out-for-delivery")
+        self.assertEqual(owner.responses[-1][0], 409)
+        rider_create = self.owner_handler({
+            "name": "Dispatch Rider",
+            "phone": "9876543211",
+            "monthlySalaryRupees": "12000",
+        })
+        rider_create.save_owner_rider()
+        rider_id = rider_create.responses[-1][1]["riderId"]
+        assignment = self.owner_handler({"riderId": rider_id})
+        assignment.assign_owner_order_rider(order_ids[0])
+        self.assertEqual(assignment.responses[-1][0], 200)
         owner.resolve_owner_order(order_ids[0], "out-for-delivery")
         self.assertEqual(owner.responses[-1][0], 200)
         owner.resolve_owner_order(order_ids[0], "delivered")
