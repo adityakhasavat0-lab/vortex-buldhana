@@ -19368,7 +19368,8 @@
         let shopConfig = {
           city: "Buldhana",
           pinCode: "443001",
-          deliveryFeePaise: 5000,
+          deliveryFeePaise: 1500,
+          freeDeliveryThresholdPaise: 19900,
           upiQrImageUrl: "/vortex-upi-qr-preview.svg",
           upiQrLabel: "DEMO / PREVIEW — replace with the real bank QR before accepting UPI",
           upiQrIsDemo: true,
@@ -19376,6 +19377,10 @@
           mapBounds: DEFAULT_SHOP_MAP_BOUNDS,
           areaZones: DEFAULT_SHOP_AREA_ZONES
         };
+        function shopDeliveryFeeForSubtotal(subtotal) {
+          return subtotal > 0 && subtotal < shopConfig.freeDeliveryThresholdPaise
+            ? shopConfig.deliveryFeePaise : 0;
+        }
         let shopCategory = "";
         let shopMarketTier = "local";
         let shopTrending = false;
@@ -20544,6 +20549,7 @@
             const areaZones = result.areaZones || DEFAULT_SHOP_AREA_ZONES;
             if (!Array.isArray(result.products) || typeof result.city !== "string"
                 || !/^\d{6}$/.test(result.pinCode) || !Number.isSafeInteger(result.deliveryFeePaise)
+                || !Number.isSafeInteger(result.freeDeliveryThresholdPaise)
                 || !Number.isFinite(mapCenter.lat) || !Number.isFinite(mapCenter.lng)
                 || !mapBounds || !["south", "west", "north", "east"].every((key) =>
                   Number.isFinite(mapBounds[key]))
@@ -20557,6 +20563,7 @@
               city: result.city,
               pinCode: result.pinCode,
               deliveryFeePaise: result.deliveryFeePaise,
+              freeDeliveryThresholdPaise: result.freeDeliveryThresholdPaise,
               mapCenter,
               mapBounds,
               areaZones
@@ -20952,9 +20959,7 @@
         }
 
         async function loadShopSellerPerformance() {
-          const canSell = !vortexSellerBlocked && (guestOwnerIdentity()
-            || (vortexAccountRole === "approved_seller" && vortexSellerApproved));
-          if (!canSell) {
+          if (!firebaseUserId || !isLoggedIn) {
             shopSellerPerformance.hidden = true;
             shopSellerProfile = null;
             return;
@@ -20963,6 +20968,11 @@
           sellerPerformanceStatus.textContent = "Loading your seller performance…";
           try {
             const response = await fetch("/api/shop/seller-dashboard", { cache: "no-store" });
+            if (response.status === 403) {
+              shopSellerPerformance.hidden = true;
+              shopSellerProfile = null;
+              return;
+            }
             const result = await readVortexApiJson(response, "Seller performance");
             if (!Array.isArray(result.products) || !Array.isArray(result.todayOrders)
                 || !Array.isArray(result.returns) || !Array.isArray(result.trendingProducts)
@@ -20971,6 +20981,16 @@
                 || !Number.isSafeInteger(result.metrics.commissionAccruedPaise)
                 || !Number.isSafeInteger(result.metrics.sellerNetEstimatePaise)) {
               throw new Error("The seller performance response is invalid.");
+            }
+            if (!guestOwnerIdentity() && currentUser) {
+              vortexAccountRole = "approved_seller";
+              vortexSellerApproved = true;
+              vortexSellerBlocked = false;
+              currentUser.role = vortexAccountRole;
+              currentUser.isApprovedSeller = true;
+              currentUser.isBlocked = false;
+              localStorage.setItem(currentUserStorageKey, JSON.stringify(currentUser));
+              updateShopSellerControls();
             }
             renderSellerPerformance(result);
           } catch (error) {
@@ -21030,7 +21050,7 @@
             if (button) button.hidden = !canSell;
           });
           const sellerPanelButton = document.querySelector("#seller-panel-button");
-          if (sellerPanelButton) sellerPanelButton.hidden = !canSell || ownerIdentity;
+          if (sellerPanelButton) sellerPanelButton.hidden = !firebaseUserId || !isLoggedIn || ownerIdentity;
           if (!canSell && sellerPerformancePanel) sellerPerformancePanel.hidden = true;
           document.querySelector("#home-marketing-upload").hidden = !ownerIdentity;
         }
@@ -21762,7 +21782,7 @@
             return total + (Number(product?.pricePaise) || 0) * item.quantity;
           }, 0);
           const selectedCount = selectedItems.reduce((total, item) => total + item.quantity, 0);
-          const deliveryFee = subtotal > 0 && subtotal < 19_900 ? 1_500 : 0;
+          const deliveryFee = shopDeliveryFeeForSubtotal(subtotal);
           document.querySelector("#cart-subtotal").textContent = formatShopPrice(subtotal);
           const proceed = document.querySelector("#cart-proceed");
           proceed.textContent = `Proceed to Buy (${selectedCount} item${selectedCount === 1 ? "" : "s"})`;
@@ -21773,11 +21793,11 @@
           const floatingCart = document.querySelector("#shop-cart-float");
           const progress = document.querySelector("#cart-delivery-progress");
           const progressFill = document.querySelector("#cart-delivery-progress-fill");
-          if (subtotal >= 19_900) {
+          if (subtotal >= shopConfig.freeDeliveryThresholdPaise) {
             deliveryMessage.textContent = "Unlocked: Free Delivery (12 PM & 6 PM Slots)";
             deliveryFeeLabel.textContent = "Free delivery";
           } else if (subtotal > 0) {
-            const remaining = 19_900 - subtotal;
+            const remaining = shopConfig.freeDeliveryThresholdPaise - subtotal;
             deliveryMessage.textContent =
               `Add ${formatShopPrice(remaining)} more for Free Delivery`;
             deliveryFeeLabel.textContent = "₹15 delivery fee";
@@ -21790,9 +21810,9 @@
             `${selectedCount} item${selectedCount === 1 ? "" : "s"} in your cart`;
           document.querySelector("#shop-cart-float-subtotal").textContent = formatShopPrice(subtotal);
           document.querySelector("#shop-cart-float-delivery").textContent =
-            subtotal >= 19_900
+            subtotal >= shopConfig.freeDeliveryThresholdPaise
               ? "FREE Delivery Unlocked!"
-              : `Add ${formatShopPrice(19_900 - subtotal)} for FREE delivery · ₹15 fee`;
+              : `Add ${formatShopPrice(shopConfig.freeDeliveryThresholdPaise - subtotal)} for FREE delivery · ${formatShopPrice(shopConfig.deliveryFeePaise)} fee`;
           const progressValue = Math.min(199, Math.floor(subtotal / 100));
           progress.setAttribute("aria-valuenow", String(progressValue));
           progressFill.style.width = `${progressValue / 199 * 100}%`;
@@ -22055,7 +22075,7 @@
             if (upiRadio.disabled) document.querySelector('input[name="cart-payment"][value="COD"]').checked = true;
             const subtotal = selected.reduce((total, item) =>
               total + (Number(guestCartResolvedProduct(item, productMap)?.pricePaise) || 0) * item.quantity, 0);
-            const fee = subtotal > 0 && subtotal < 19_900 ? 1_500 : 0;
+            const fee = shopDeliveryFeeForSubtotal(subtotal);
             const total = subtotal + fee;
             const summary = document.querySelector("#cart-checkout-summary");
             summary.replaceChildren();
@@ -22952,8 +22972,8 @@
             summary.replaceChildren();
             const rows = [
               [product.title, formatShopPrice(product.pricePaise)],
-              ["Local delivery", formatShopPrice(shopConfig.deliveryFeePaise)],
-              ["Total · COD", formatShopPrice(product.pricePaise + shopConfig.deliveryFeePaise)]
+              ["Local delivery", formatShopPrice(shopDeliveryFeeForSubtotal(product.pricePaise))],
+              ["Total · COD", formatShopPrice(product.pricePaise + shopDeliveryFeeForSubtotal(product.pricePaise))]
             ];
             rows.forEach(([label, amount], index) => {
               const row = document.createElement("div");

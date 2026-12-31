@@ -398,7 +398,8 @@ class VortexShopTests(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertEqual(response["city"], "Buldhana")
         self.assertEqual(response["pinCode"], "443001")
-        self.assertEqual(response["deliveryFeePaise"], 5000)
+        self.assertEqual(response["deliveryFeePaise"], 1500)
+        self.assertEqual(response["freeDeliveryThresholdPaise"], 19900)
         self.assertEqual(response["products"][0]["id"], product["id"])
         self.assertEqual(response["products"][0]["marketTier"], "local")
         self.assertEqual(response["products"][0]["images"], [])
@@ -531,6 +532,28 @@ class VortexShopTests(unittest.TestCase):
         self.assertEqual(len(response["orders"]), 1)
         self.assertEqual(response["orders"][0]["paymentMethod"], "COD")
         self.assertEqual(response["orders"][0]["paymentStatus"], "pending")
+        self.assertEqual(response["orders"][0]["deliveryFeePaise"], 1500)
+        self.assertEqual(response["orders"][0]["totalPaise"], product["pricePaise"] + 1500)
+
+    def test_marketplace_single_product_checkout_gets_free_delivery_at_threshold(self):
+        product = self.create_product(price_paise=19_900)
+        checkout = self.request_handler(
+            {
+                "productIds": [product["id"]],
+                "buyerUsername": "buyer.user",
+                "dropAddress": "12 Ganesh Nagar, Buldhana",
+                "dropCity": "Buldhana",
+                "dropPin": "443001",
+                "paymentMethod": "COD",
+            },
+            uid="buyer-uid",
+        )
+        checkout.create_marketplace_checkout()
+
+        status, response = checkout.responses[-1]
+        self.assertEqual(status, 201)
+        self.assertEqual(response["orders"][0]["deliveryFeePaise"], 0)
+        self.assertEqual(response["orders"][0]["totalPaise"], 19_900)
 
     def test_cart_checkout_persists_quantity_and_applies_free_delivery_threshold(self):
         product = self.create_product()
@@ -827,7 +850,8 @@ class VortexShopTests(unittest.TestCase):
                 (
                     order_id, "buyer-uid",
                     json.dumps([{"productId": product["id"], "quantity": 1}]),
-                    product["pricePaise"] + 5000, int(datetime.datetime.now().timestamp() * 1000),
+                    product["pricePaise"] + agent.AadiHandler.shop_delivery_fee_paise(product["pricePaise"]),
+                    int(datetime.datetime.now().timestamp() * 1000),
                 ),
             )
         checkout = self.request_handler(
@@ -854,8 +878,8 @@ class VortexShopTests(unittest.TestCase):
             return_value={
                 "id": order_id,
                 "status": "paid",
-                "amount": product["pricePaise"] + 5000,
-                "amount_paid": product["pricePaise"] + 5000,
+                "amount": product["pricePaise"] + agent.AadiHandler.shop_delivery_fee_paise(product["pricePaise"]),
+                "amount_paid": product["pricePaise"] + agent.AadiHandler.shop_delivery_fee_paise(product["pricePaise"]),
                 "currency": "INR",
             },
         ):
@@ -1316,6 +1340,38 @@ class VortexShopTests(unittest.TestCase):
         normal.get_admin_users()
         self.assertEqual(normal.responses[-1][0], 403)
 
+    def test_admin_role_changes_keep_approved_seller_index_in_sync(self):
+        self.request_handler(uid="partner-uid", role="user", approved=False)
+        approve = self.request_handler(
+            {"role": "approved_seller", "isApprovedSeller": True},
+            uid="admin-uid",
+            role="admin",
+            approved=False,
+        )
+        approve.set_admin_user_role("partner-uid")
+        self.assertEqual(approve.responses[-1][0], 200)
+        with agent.connect_database() as connection:
+            approved = connection.execute(
+                "SELECT 1 FROM approved_sellers WHERE user_id = ?",
+                ("partner-uid",),
+            ).fetchone()
+        self.assertIsNotNone(approved)
+
+        revoke = self.request_handler(
+            {"role": "user", "isApprovedSeller": False},
+            uid="admin-uid",
+            role="admin",
+            approved=False,
+        )
+        revoke.set_admin_user_role("partner-uid")
+        self.assertEqual(revoke.responses[-1][0], 200)
+        with agent.connect_database() as connection:
+            approved = connection.execute(
+                "SELECT 1 FROM approved_sellers WHERE user_id = ?",
+                ("partner-uid",),
+            ).fetchone()
+        self.assertIsNone(approved)
+
     def test_owner_can_confirm_seller_access_request(self):
         self.request_handler(uid="owner-uid", role="admin", approved=False)
         normal = self.request_handler(uid="partner-uid", role="user", approved=False)
@@ -1355,6 +1411,27 @@ class VortexShopTests(unittest.TestCase):
             seller["userId"] == "partner-uid"
             for seller in admin.responses[-1][1]["approved"]
         ))
+        approved_seller = next(
+            seller for seller in admin.responses[-1][1]["approved"]
+            if seller["userId"] == "partner-uid"
+        )
+        self.assertTrue(approved_seller["name"] or approved_seller["username"])
+
+        with agent.connect_database() as connection:
+            connection.execute(
+                """
+                UPDATE vortex_accounts
+                SET role = 'user', is_approved_seller = 0
+                WHERE firebase_uid = ?
+                """,
+                ("partner-uid",),
+            )
+        seller_panel = object.__new__(agent.AadiHandler)
+        seller_panel._firebase_user = {"uid": "partner-uid"}
+        seller_panel.responses = []
+        seller_panel.send_json = lambda status, value: seller_panel.responses.append((status, value))
+        seller_panel.get_shop_seller_dashboard()
+        self.assertEqual(seller_panel.responses[-1][0], 200)
 
     def test_approved_seller_cannot_create_another_access_request(self):
         self.request_handler(uid="owner-uid", role="admin", approved=False)
@@ -1841,7 +1918,7 @@ class VortexShopTests(unittest.TestCase):
         self.assertIsNone(order["deliveryLat"])
         self.assertIsNone(order["deliveryLng"])
         self.assertEqual(order["areaZone"], "")
-        self.assertEqual(order["totalPaise"], 17500)
+        self.assertEqual(order["totalPaise"], 14000)
         self.assertEqual(order["status"], "Awaiting local delivery assignment")
         seller_dashboard = self.request_handler(uid="seller-uid")
         seller_dashboard.get_shop_dashboard()

@@ -11,7 +11,12 @@
     cart: readJson("vortex.marketplace.cart", []),
     wishlist: readJson("vortex.marketplace.wishlist", []),
     reviews: readJson("vortex.marketplace.reviews", {}),
-    config: { city: "Buldhana", pinCode: "443001", deliveryFeePaise: 5000 },
+    config: {
+      city: "Buldhana",
+      pinCode: "443001",
+      deliveryFeePaise: 1500,
+      freeDeliveryThresholdPaise: 19900,
+    },
     firebaseUser: null,
     role: "user",
     approvedSeller: false,
@@ -177,7 +182,12 @@
     try {
       state.config = await apiFetch("/api/shop/config");
     } catch {
-      state.config = { city: "Buldhana", pinCode: "443001", deliveryFeePaise: 5000 };
+      state.config = {
+        city: "Buldhana",
+        pinCode: "443001",
+        deliveryFeePaise: 1500,
+        freeDeliveryThresholdPaise: 19900,
+      };
     }
   }
 
@@ -292,10 +302,10 @@
   }
 
   function cartTotal() {
-    return cartProducts().reduce(
-      (total, product) => total + product.pricePaise + state.config.deliveryFeePaise,
-      0,
-    );
+    const subtotal = cartProducts().reduce((total, product) => total + product.pricePaise, 0);
+    const deliveryFee = subtotal > 0 && subtotal < state.config.freeDeliveryThresholdPaise
+      ? state.config.deliveryFeePaise : 0;
+    return subtotal + deliveryFee;
   }
 
   function renderCart() {

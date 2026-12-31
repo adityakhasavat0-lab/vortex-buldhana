@@ -95,6 +95,8 @@ SHOP_CATEGORIES = {
     "Second-Hand",
 }
 SHOP_MAP_CENTER = (20.5292, 76.1845)
+SHOP_FREE_DELIVERY_THRESHOLD_PAISE = 19_900
+SHOP_BELOW_THRESHOLD_DELIVERY_FEE_PAISE = 1_500
 SHOP_CHECKOUT_RATE_WINDOW_SECONDS = 600
 SHOP_CHECKOUT_RATE_LIMIT = 5
 SHOP_MAP_BOUNDS = {
@@ -3266,12 +3268,20 @@ class AadiHandler(BaseHTTPRequestHandler):
                 """,
                 (uid,),
             ).fetchone()
+            approval = connection.execute(
+                "SELECT 1 FROM approved_sellers WHERE user_id = ?",
+                (uid,),
+            ).fetchone()
         if account is None:
+            if approval:
+                return "approved_seller", True
             return "user", False
         role = account["role"] if account["role"] in {"user", "approved_seller", "admin"} else "user"
         if uid == VORTEX_OWNER_UID:
             role = "admin"
-        approved = account["is_approved_seller"] == 1
+        approved = account["is_approved_seller"] == 1 or approval is not None
+        if approved and role != "admin":
+            role = "approved_seller"
         return role, approved
 
     def require_shop_seller_access(self, unauthenticated_message="Sign in to Vortex before managing products."):
@@ -3560,6 +3570,10 @@ class AadiHandler(BaseHTTPRequestHandler):
                     )
                 ) else "user",
             )
+            role, seller_approved = self.vortex_account_role()
+            if role == "approved_seller" and seller_approved:
+                result["role"] = role
+                result["isApprovedSeller"] = True
             if self.link_approved_seller_profile(uid, firebase_user):
                 result["role"] = "approved_seller"
                 result["isApprovedSeller"] = True
@@ -4208,12 +4222,6 @@ class AadiHandler(BaseHTTPRequestHandler):
         pin_code = os.environ.get("VORTEX_SHOP_PIN_CODE", "443001").strip()
         if pin_code != "443001":
             pin_code = "443001"
-        try:
-            delivery_fee_paise = int(os.environ.get("VORTEX_SHOP_DELIVERY_FEE_PAISE", "5000"))
-        except ValueError:
-            delivery_fee_paise = 5000
-        if not 0 <= delivery_fee_paise <= 10_000_000:
-            delivery_fee_paise = 5000
         qr_image_url = os.environ.get("VORTEX_UPI_QR_IMAGE_URL", "").strip()
         qr_label = os.environ.get("VORTEX_UPI_QR_LABEL", "").strip()[:120]
         qr_is_demo = not bool(qr_image_url)
@@ -4245,7 +4253,8 @@ class AadiHandler(BaseHTTPRequestHandler):
         return {
             "city": city,
             "pinCode": pin_code,
-            "deliveryFeePaise": delivery_fee_paise,
+            "deliveryFeePaise": SHOP_BELOW_THRESHOLD_DELIVERY_FEE_PAISE,
+            "freeDeliveryThresholdPaise": SHOP_FREE_DELIVERY_THRESHOLD_PAISE,
             "upiQrImageUrl": qr_image_url,
             "upiQrLabel": qr_label,
             "upiQrIsDemo": qr_is_demo,
@@ -4256,6 +4265,16 @@ class AadiHandler(BaseHTTPRequestHandler):
                 for name, latitude, longitude in SHOP_AREA_ZONES
             ],
         }
+
+    @staticmethod
+    def shop_delivery_fee_paise(subtotal_paise):
+        if subtotal_paise < 0:
+            raise ValueError("The order subtotal cannot be negative.")
+        return (
+            SHOP_BELOW_THRESHOLD_DELIVERY_FEE_PAISE
+            if 0 < subtotal_paise < SHOP_FREE_DELIVERY_THRESHOLD_PAISE
+            else 0
+        )
 
     @staticmethod
     def shop_public_product(row):
@@ -4969,6 +4988,22 @@ class AadiHandler(BaseHTTPRequestHandler):
                 )
                 if result.rowcount != 1:
                     return self.send_json(404, {"error": "This Vortex account was not found."})
+                if role == "approved_seller":
+                    connection.execute(
+                        """
+                        INSERT INTO approved_sellers (user_id, approved_by, approved_at)
+                        VALUES (?, ?, ?)
+                        ON CONFLICT(user_id) DO UPDATE SET
+                            approved_by = excluded.approved_by,
+                            approved_at = excluded.approved_at
+                        """,
+                        (target_uid, uid, int(time.time() * 1000)),
+                    )
+                else:
+                    connection.execute(
+                        "DELETE FROM approved_sellers WHERE user_id = ?",
+                        (target_uid,),
+                    )
             return self.send_json(200, {"role": role, "isApprovedSeller": approved})
         except (json.JSONDecodeError, UnicodeDecodeError) as error:
             return self.send_json(400, {"error": f"Invalid role JSON: {error}"})
@@ -5070,7 +5105,15 @@ class AadiHandler(BaseHTTPRequestHandler):
                 ).fetchall()
                 approved = connection.execute(
                     """
-                    SELECT a.user_id, a.approved_at, v.profile_json
+                    SELECT a.user_id, a.approved_at, v.profile_json,
+                           (SELECT requester_name
+                            FROM seller_access_requests AS r
+                            WHERE r.requester_uid = a.user_id AND r.status = 'approved'
+                            ORDER BY r.updated_at DESC LIMIT 1) AS requester_name,
+                           (SELECT requester_username
+                            FROM seller_access_requests AS r
+                            WHERE r.requester_uid = a.user_id AND r.status = 'approved'
+                            ORDER BY r.updated_at DESC LIMIT 1) AS requester_username
                     FROM approved_sellers AS a
                     LEFT JOIN vortex_accounts AS v ON v.firebase_uid = a.user_id
                     ORDER BY a.approved_at DESC LIMIT 100
@@ -5121,8 +5164,13 @@ class AadiHandler(BaseHTTPRequestHandler):
                 } for row in requests],
                 "approved": [{
                     "userId": row["user_id"],
-                    "name": profile_for(row).get("displayName", ""),
-                    "username": profile_for(row).get("username", ""),
+                    "name": (
+                        profile_for(row).get("displayName")
+                        or profile_for(row).get("name")
+                        or row["requester_name"]
+                        or ""
+                    ),
+                    "username": profile_for(row).get("username") or row["requester_username"] or "",
                     "approvedAt": row["approved_at"],
                 } for row in approved],
                 "blocked": [{
@@ -5773,7 +5821,7 @@ class AadiHandler(BaseHTTPRequestHandler):
                     raise ValueError("You cannot place an order for your own listing.")
                 if product["pickup_pin"] != config["pinCode"]:
                     raise ValueError("This seller is outside the current local delivery area.")
-                delivery_fee = config["deliveryFeePaise"]
+                delivery_fee = self.shop_delivery_fee_paise(product["price_paise"])
                 total = product["price_paise"] + delivery_fee
                 commission_paise = self.shop_seller_commission(
                     connection, product["seller_uid"], product["price_paise"], 1
@@ -6871,14 +6919,7 @@ class AadiHandler(BaseHTTPRequestHandler):
                 product["price_paise"] * quantities[product["id"]]
                 for product in products
             )
-            amount = (
-                subtotal + (1500 if subtotal < 19_900 else 0)
-                if cart_checkout
-                else sum(
-                    product["price_paise"] + config["deliveryFeePaise"]
-                    for product in products
-                )
-            )
+            amount = subtotal + self.shop_delivery_fee_paise(subtotal)
             if not 100 <= amount <= 10_000_000:
                 raise ValueError("The server-calculated payment total is outside the supported range.")
             session_items = [
@@ -7178,15 +7219,8 @@ class AadiHandler(BaseHTTPRequestHandler):
                     product["price_paise"] * quantities[product["id"]]
                     for product in products
                 )
-                if cart_checkout:
-                    cart_delivery_fee = 1500 if subtotal < 19_900 else 0
-                    total = subtotal + cart_delivery_fee
-                else:
-                    cart_delivery_fee = 0
-                    total = sum(
-                        product["price_paise"] + config["deliveryFeePaise"]
-                        for product in products
-                    )
+                cart_delivery_fee = self.shop_delivery_fee_paise(subtotal)
+                total = subtotal + cart_delivery_fee
                 if cart_checkout and total != expected_total_paise:
                     raise ValueError("Product prices changed. Reopen checkout to review the updated total.")
                 if payment_method == "RAZORPAY":
@@ -7227,9 +7261,7 @@ class AadiHandler(BaseHTTPRequestHandler):
                         else f"VS-{time.strftime('%y%m%d')}-{secrets.token_hex(4).upper()}"
                     )
                     quantity = quantities[product["id"]]
-                    delivery_fee = (
-                        cart_delivery_fee if index == 0 else 0
-                    ) if cart_checkout else config["deliveryFeePaise"]
+                    delivery_fee = cart_delivery_fee if index == 0 else 0
                     commission_paise = self.shop_seller_commission(
                         connection, product["seller_uid"], product["price_paise"], quantity
                     )

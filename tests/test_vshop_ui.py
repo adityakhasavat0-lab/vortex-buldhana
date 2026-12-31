@@ -50,6 +50,23 @@ class VShopPageTests(unittest.TestCase):
         self.assertIn("|| (vortexAccountRole === \"approved_seller\" && vortexSellerApproved)", self.index)
         self.assertIn("currentUser?.id === vortexOwnerUid", self.index)
 
+    def test_seller_panel_refreshes_approval_from_authoritative_api(self):
+        seller_panel = self.index.split("async function loadShopSellerPerformance()", 1)[1]
+        seller_panel = seller_panel.split("async function loadShopDashboard()", 1)[0]
+        self.assertIn('fetch("/api/shop/seller-dashboard"', seller_panel)
+        self.assertIn("if (response.status === 403)", seller_panel)
+        self.assertIn('vortexAccountRole = "approved_seller";', seller_panel)
+        self.assertIn("vortexSellerApproved = true;", seller_panel)
+        self.assertIn("sellerPanelButton.hidden = !firebaseUserId || !isLoggedIn || ownerIdentity;", self.index)
+
+    def test_checkout_ui_uses_server_delivery_policy_for_cart_and_single_item(self):
+        self.assertIn("freeDeliveryThresholdPaise: 19900", self.index)
+        self.assertIn("function shopDeliveryFeeForSubtotal(subtotal)", self.index)
+        self.assertIn("shopDeliveryFeeForSubtotal(subtotal)", self.index)
+        self.assertIn("shopDeliveryFeeForSubtotal(product.pricePaise)", self.index)
+        self.assertIn("freeDeliveryThresholdPaise: 19900", self.marketplace_js)
+        self.assertIn("return subtotal + deliveryFee;", self.marketplace_js)
+
     def test_shop_cards_save_add_and_open_a_working_quick_view(self):
         for marker in (
             "main.dataset.shopQuickView = product.id;",
