@@ -21019,13 +21019,14 @@
           const canSell = !vortexSellerBlocked
             && (ownerIdentity
               || (vortexAccountRole === "approved_seller" && vortexSellerApproved));
+          const sellerPerformancePanel = document.querySelector("#shop-seller-performance");
           ["shop-sell-open", "shop-dashboard-add", "profile-shop-sell-open"].forEach((id) => {
             const button = document.querySelector(`#${id}`);
             if (button) button.hidden = !canSell;
           });
           const sellerPanelButton = document.querySelector("#seller-panel-button");
           if (sellerPanelButton) sellerPanelButton.hidden = !canSell || ownerIdentity;
-          if (!canSell) shopSellerPerformance.hidden = true;
+          if (!canSell && sellerPerformancePanel) sellerPerformancePanel.hidden = true;
           document.querySelector("#home-marketing-upload").hidden = !ownerIdentity;
         }
 
