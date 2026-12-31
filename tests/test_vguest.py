@@ -33,6 +33,11 @@ class VGuestPageTests(unittest.TestCase):
         self.assertIn('id="guest-owner-link"', self.index)
         self.assertIn('"#guest-seller-request").addEventListener("click"', self.index)
         self.assertIn('fetch("/api/vortex-owner/seller-access/request"', self.index)
+        settings_position = self.index.index('id="guest-settings"')
+        request_position = self.index.index('id="guest-seller-request"')
+        notifications_position = self.index.index('id="guest-notifications"')
+        self.assertLess(settings_position, request_position)
+        self.assertLess(request_position, notifications_position)
 
     def test_guest_navigation_maps_profile_route_to_guest(self):
         self.assertIn('if (name === "profile") name = "guest";', self.index)
