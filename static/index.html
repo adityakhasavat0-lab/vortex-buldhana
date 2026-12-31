@@ -2955,8 +2955,9 @@
     .guest-support-options button, .guest-support-options a { display: grid; min-height: 40px; place-items: center; padding: 8px 11px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface-raised); color: var(--text); text-decoration: none; font-size: 11px; }
     .stories[hidden], #home-products-retry[hidden], #home-products-empty[hidden], #home-social-empty[hidden] { display: none; }
     body.home-mode #app-content { width: min(100%, 1120px); }
-    .home-page { display: grid; gap: 14px; min-width: 0; padding: 12px 12px 28px; }
+    .home-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; min-width: 0; padding: 12px 12px 28px; }
     .home-trust-strip { display: flex; min-width: 0; align-items: center; justify-content: center; gap: 8px; padding: 9px 12px; border: 1px solid #50e4a644; border-radius: 999px; background: linear-gradient(90deg, #15352d, #172b31, #201934); color: #d4ffe8; box-shadow: 0 0 18px #50e4a616; font-size: 10px; font-weight: 750; text-align: center; }
+    .home-trust-strip > span:last-child { min-width: 0; flex: 1 1 180px; }
     .home-trust-strip i { margin: 0 3px; color: #8fe8be; font-style: normal; }
     .home-trust-icon { color: #95f0c1; font-size: 14px; }
     .home-hero { position: relative; min-width: 0; overflow: hidden; border: 1px solid var(--border); border-radius: 20px; background: var(--surface); box-shadow: var(--card-glow); }
@@ -3051,6 +3052,7 @@
       .home-page { gap: 11px; padding: 9px 9px 24px; }
       .home-trust-strip { gap: 5px; padding: 8px 7px; font-size: 8px; }
       .home-trust-strip i { margin: 0 1px; }
+      .home-trust-strip { justify-content: flex-start; text-align: left; }
       .home-hero-card { min-height: 207px; padding: 16px; }
       .home-hero-orb { right: 1%; width: 115px; height: 115px; }
       .home-market-grid { gap: 7px; }

@@ -56,6 +56,17 @@ class VortexHomePageTests(unittest.TestCase):
             with self.subTest(marker=marker):
                 self.assertIn(marker, self.index)
 
+    def test_home_layout_constrains_intrinsic_content_to_mobile_viewport(self):
+        self.assertIn(
+            ".home-page { display: grid; grid-template-columns: minmax(0, 1fr);",
+            self.index,
+        )
+        self.assertIn(
+            ".home-trust-strip > span:last-child { min-width: 0; flex: 1 1 180px; }",
+            self.index,
+        )
+        self.assertIn(".home-category-chips { display: flex; gap: 7px; overflow-x: auto;", self.index)
+
     def test_api_errors_are_safe_and_file_protocol_shows_a_server_hint(self):
         self.assertIn("async function readVortexApiJson(response, action)", self.index)
         helper = self.index.split("async function readVortexApiJson(response, action)", 1)[1]
